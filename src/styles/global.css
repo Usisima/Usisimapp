@@ -39,6 +39,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .content {
   height: 100%;
   overflow-y: auto;
+  overflow-x: hidden; /* las páginas que entran y salen no deben crear scroll lateral */
   padding: calc(var(--safe-top) + 12px) 16px calc(var(--nav-h) + var(--player-h) + var(--safe-bottom) + 24px);
   position: relative;
   z-index: 1;
@@ -55,7 +56,8 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   display: grid; place-items: center; font-weight: 700; font-size: 14px;
 }
 
-.home-header, .library-header { display: flex; align-items: center; gap: 10px; }
+/* Misma altura en Inicio y Biblioteca: la foto de perfil queda en el mismo sitio */
+.home-header, .library-header { display: flex; align-items: center; gap: 10px; min-height: 40px; }
 .library-header .page-title { flex: 1; }
 .library-header { margin-bottom: 18px; }
 
@@ -223,55 +225,55 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 /* La capa queda siempre en la GPU: si se crea al empezar y se quita al terminar, el navegador
    vuelve a rasterizar el texto en esos dos momentos y parpadea. */
 .page-anim {
-  animation: pageIn .3s cubic-bezier(.22, 1, .36, 1);
   will-change: transform;
   backface-visibility: hidden;
+  animation-duration: .44s;
+  animation-timing-function: cubic-bezier(.32, .72, 0, 1);
+  animation-fill-mode: both;
 }
-.page-anim.from-right { --dx: 40px; }
-.page-anim.from-left  { --dx: -40px; }
-@keyframes pageIn {
-  from { transform: translate3d(var(--dx, 0), 0, 0); }
-  to   { transform: translate3d(0, 0, 0); }
-}
+/* Carrusel: entra la nueva y sale la anterior hacia el lado contrario, sin solaparse */
+.page-anim.enter.fwd  { animation-name: enterFromRight; }
+.page-anim.enter.back { animation-name: enterFromLeft; }
+.page-anim.leave { pointer-events: none; }
+.page-anim.leave.fwd  { animation-name: leaveToLeft; }
+.page-anim.leave.back { animation-name: leaveToRight; }
+/* Recorrido: el ancho de la página + sus márgenes laterales (16 px por lado) + holgura para las
+   sombras y los carruseles que sobresalen; así la que sale desaparece del todo y ambas van juntas */
+.page-anim { --slide: calc(100% + 56px); }
+@keyframes enterFromRight { from { transform: translate3d(var(--slide), 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes enterFromLeft  { from { transform: translate3d(calc(-1 * var(--slide)), 0, 0); } to { transform: translate3d(0, 0, 0); } }
+@keyframes leaveToLeft    { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(calc(-1 * var(--slide)), 0, 0); } }
+@keyframes leaveToRight   { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--slide), 0, 0); } }
+
 
 @media (prefers-reduced-motion: reduce) {
   .slime, .page-anim { animation: none; }
 }
 
-/* ---------- Modelo 3D ---------- */
-.model-tile {
-  width: 100%; margin-top: 16px; padding: 14px;
-  display: flex; align-items: center; gap: 14px;
-  border-radius: 12px;
+/* ---------- Tarjeta de Inicio que abre Letras ---------- */
+.feature-tile {
+  width: 100%; margin-top: 16px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 14px; border-radius: 14px;
 }
-.model-tile .model-thumb {
-  width: 56px; height: 56px; border-radius: 10px; flex-shrink: 0;
-  display: grid; place-items: center; color: #000;
+.feature-tile:active { background: var(--glass); }
+.feature-tile > div:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.feature-tile strong { font-size: 16px; }
+.feature-tile span { font-size: 12px; color: var(--muted); }
+.ft-thumb {
+  position: relative; width: 64px; height: 56px; flex-shrink: 0;
+  display: grid; place-items: center; color: #000; border-radius: 10px;
   background: linear-gradient(135deg, var(--accent), #0891b2);
 }
-.model-tile div:last-child { display: flex; flex-direction: column; gap: 2px; }
-.model-tile strong { font-size: 15px; }
-.model-tile span { font-size: 12px; color: var(--muted); }
-.model-tile:active { background: var(--glass); }
-
-.model-overlay {
-  position: absolute; inset: 0; z-index: 10;
-  display: flex; flex-direction: column;
-  background: radial-gradient(circle at 50% 40%, #1c1c1c, #000 75%);
-  animation: model-in .25s ease-out;
+.ft-thumb:has(img) { background: none; }
+/* Portadas en abanico */
+.ft-thumb img {
+  position: absolute; top: 4px; width: 48px; height: 48px; border-radius: 8px; object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
 }
-.model-header {
-  display: flex; align-items: center; gap: 12px;
-  padding: calc(var(--safe-top) + 12px) 16px 8px;
-}
-.icon-btn.round { border-radius: 50%; }
-.model-canvas { flex: 1; width: 100%; --poster-color: transparent; }
-.model-anims { justify-content: center; padding: 8px 16px 0; }
-.model-hint {
-  text-align: center; font-size: 12px; color: var(--muted);
-  padding: 8px 16px calc(var(--safe-bottom) + 16px);
-}
-@keyframes model-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+.ft-thumb img:nth-child(1) { left: 0; }
+.ft-thumb img:nth-child(2) { left: 8px; transform: rotate(6deg); top: 2px; }
+.ft-thumb img:nth-child(3) { left: 16px; transform: rotate(12deg); top: 0; }
+.lyrics-header { margin-left: -10px; }
 
 /* ---------- Ajustes ---------- */
 .still-bg .slime { animation-play-state: paused; }
@@ -375,7 +377,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 }
 /* Sin la transición de la tarjeta del muro (peleaba con la animación y daba brincos) y sin
    backdrop-filter propio: debajo ya está el fondo desenfocado, y así la GPU solo la mueve. */
-.lb .lb-card { cursor: default; z-index: 1; will-change: transform; transition: none; }
+.lb .lb-card { cursor: default; z-index: 1; transition: none; will-change: transform; }
 .lb .lb-card:active { transform: none; }
 /* Relevo: la copia es idéntica a la del muro; solo se le quita la sombra exterior para no duplicarla */
 .lb .lb-card.ghost .lc-body { box-shadow: inset 0 0 0 .29cqi rgba(255, 255, 255, .24), inset 0 .57cqi 0 rgba(255, 255, 255, .3), inset 0 -.29cqi 0 rgba(255, 255, 255, .06); }

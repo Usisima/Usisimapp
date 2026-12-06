@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 
-// «Atrás» (botón o gesto de Android, y Escape en el navegador): cierra la capa abierta más
+// «Atrás» (botón o gesto de Android, botón atrás del navegador y Escape): cierra la capa abierta más
 // reciente (tarjeta ampliada, hoja, menú lateral...). Si no hay ninguna, vuelve a la pantalla
 // anterior; y si tampoco hay, la app pasa a segundo plano.
 
@@ -28,15 +28,32 @@ export function setBackFallback(f: () => boolean) {
   fallback = f;
 }
 
-export function goBack() {
+/** Ejecuta «atrás»; devuelve false si no había nada que cerrar ni a dónde volver. */
+function runBack() {
   const top = layers[layers.length - 1];
-  if (top) { top.current(); return; }
-  if (fallback()) return;
-  if (Capacitor.isNativePlatform()) CapApp.minimizeApp();
+  if (top) { top.current(); return true; }
+  return fallback();
 }
 
-if (Capacitor.isNativePlatform()) {
+// Plugin nativo disponible (en un APK anterior a @capacitor/app no lo está: se usa el historial)
+const native = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('App');
+
+export function goBack() {
+  if (!runBack() && native) CapApp.minimizeApp();
+}
+
+if (native) {
   CapApp.addListener('backButton', goBack);
 } else {
+  // Sin puente nativo (navegador, o «Usisima Dev», que abre la página del servidor del PC):
+  // el gesto/botón atrás de Android navega el historial. Se deja siempre una entrada de reserva;
+  // al consumirla se hace «atrás» dentro de la app y se repone. Si no había nada que hacer,
+  // se deja salir (en Usisima Dev, a la pantalla de conexión).
+  const KEY = { usisimaBack: true };
+  history.pushState(KEY, '');
+  addEventListener('popstate', () => {
+    if (runBack()) history.pushState(KEY, '');
+    else history.back();
+  });
   addEventListener('keydown', (e) => { if (e.key === 'Escape') goBack(); });
 }

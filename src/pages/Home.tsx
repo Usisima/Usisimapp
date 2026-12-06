@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import Avatar from '../components/Avatar';
 import Card from '../components/Card';
+import type { Tab } from '../components/BottomNav';
+import { NoteIcon } from '../components/Icons';
+import { loadSongs } from '../data/songs';
 import { items, sections, type Item } from '../data/mock';
 
 const chips = ['Todo', 'Colecciones', 'Proyectos', 'Recursos'];
@@ -10,8 +13,9 @@ function greeting() {
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
 }
 
-export default function Home({ onSelect }: { onSelect: (i: Item) => void }) {
+export default function Home({ onSelect, onNavigate }: { onSelect: (i: Item) => void; onNavigate: (t: Tab) => void }) {
   const [chip, setChip] = useState('Todo');
+  const songs = loadSongs();
 
   return (
     <div className="page home">
@@ -33,6 +37,19 @@ export default function Home({ onSelect }: { onSelect: (i: Item) => void }) {
           </button>
         ))}
       </div>
+
+      {/* Tarjeta que abre el muro de letras; muestra las portadas de las últimas canciones */}
+      <button className="feature-tile glass" onClick={() => onNavigate('lyrics')}>
+        <div className="ft-thumb">
+          {songs.length
+            ? songs.slice(0, 3).map((s, i) => <img key={s.id} src={s.cover} alt="" style={{ zIndex: 3 - i }} />)
+            : <NoteIcon />}
+        </div>
+        <div>
+          <strong>Letras</strong>
+          <span>{songs.length ? `${songs.length} ${songs.length === 1 ? 'canción' : 'canciones'} en tu muro` : 'Guarda los versos de tus canciones favoritas'}</span>
+        </div>
+      </button>
 
       {sections.map((s) => (
         <section key={s.title}>

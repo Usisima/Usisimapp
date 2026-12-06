@@ -67,11 +67,11 @@ export default function Profile({ onNavigate }: { onNavigate: (t: Tab) => void }
       <h2>Tus letras</h2>
       {songs.length ? (
         <>
-          <Masonry songs={songs.slice(0, 4)} onCard={() => onNavigate('library')} />
-          <button className="chip pf-more" onClick={() => onNavigate('library')}>Ver el muro completo</button>
+          <Masonry songs={songs.slice(0, 4)} onCard={() => onNavigate('lyrics')} />
+          <button className="chip pf-more" onClick={() => onNavigate('lyrics')}>Ver el muro completo</button>
         </>
       ) : (
-        <p className="empty">Aún no guardas letras. <button className="link" onClick={() => onNavigate('library')}>Añade la primera</button></p>
+        <p className="empty">Aún no guardas letras. <button className="link" onClick={() => onNavigate('lyrics')}>Añade la primera</button></p>
       )}
     </div>
   );

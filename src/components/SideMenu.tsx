@@ -43,7 +43,7 @@ export default function SideMenu({ onNavigate }: { onNavigate: (t: Tab) => void 
         </div>
         <nav className="sm-items">
           <button onClick={() => go('profile')}><UserIcon /> Ver perfil</button>
-          <button onClick={() => go('library')}><NoteIcon /> Tus letras</button>
+          <button onClick={() => go('lyrics')}><NoteIcon /> Tus letras</button>
           <button onClick={() => go('settings')}><GearIcon /> Configuración</button>
         </nav>
       </aside>

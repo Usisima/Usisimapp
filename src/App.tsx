@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Background from './components/Background';
 import BottomNav, { type Tab } from './components/BottomNav';
 import MiniPlayer from './components/MiniPlayer';
@@ -6,62 +6,101 @@ import SideMenu from './components/SideMenu';
 import Home from './pages/Home';
 import Search from './pages/Search';
 import Library from './pages/Library';
+import Lyrics from './pages/Lyrics';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import { items, type Item } from './data/mock';
 import { settingsStore, useSettings } from './data/profile';
 import { setBackFallback } from './lib/back';
 
-// Perfil y Configuración van "a la derecha" de las pestañas de la barra
-const order: Tab[] = ['home', 'search', 'library', 'profile', 'settings'];
+const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
+
+// fwd: la nueva entra por la derecha y la anterior sale por la izquierda; back: al revés
+type Dir = 'fwd' | 'back' | 'static';
+interface Leaving { tab: Tab; dir: Dir; style: CSSProperties }
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
-  // Dirección de entrada de la página; 'static' sin animación. Se decide al navegar, así cambiar
-  // el ajuste no reinicia la animación de la página que ya está en pantalla.
-  const [dir, setDir] = useState<'from-left' | 'from-right' | 'static'>('static');
+  // La dirección se decide al navegar (no con el ajuste), así cambiarlo no reinicia la página actual
+  const [dir, setDir] = useState<Dir>('static');
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [current, setCurrent] = useState<Item>(items[0]);
   const { animatedBg } = useSettings();
   const contentRef = useRef<HTMLElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const tabRef = useRef(tab);
   tabRef.current = tab;
   const history = useRef<Tab[]>([]); // pantallas anteriores, para «atrás»
+  const fromMenu = useRef(new Set<Tab>()); // páginas abiertas desde el menú lateral
 
-  const changeTab = (next: Tab, record = true) => {
+  const changeTab = (next: Tab, record = true, back = false, menu = false) => {
     const cur = tabRef.current;
     if (next === cur) return;
     if (record) history.current = [...history.current.filter((t) => t !== cur), cur].slice(-10);
-    setDir(!settingsStore.get().tabAnim ? 'static' : order.indexOf(next) > order.indexOf(cur) ? 'from-right' : 'from-left');
+    if (menu) fromMenu.current.add(next);
+    else if (record) fromMenu.current.delete(next);
+    // La dirección sigue al usuario. Las páginas del menú lateral entran desde la derecha y, al
+    // salir de ellas (a donde sea, también con «atrás»), la siguiente entra desde la izquierda. Si no: regresar va hacia la izquierda; entre pestañas
+    // de la barra, hacia donde está la pestaña; abrir cualquier otra página, hacia la derecha.
+    const still = !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const d: Dir = still ? 'static'
+      : menu ? 'fwd'
+      : fromMenu.current.has(cur) ? 'back'
+      : back ? 'back'
+      : BAR.includes(cur) && BAR.includes(next) ? (BAR.indexOf(next) > BAR.indexOf(cur) ? 'fwd' : 'back')
+      : 'fwd';
+    // La página actual se queda (misma instancia, con su estado) y sale deslizándose desde donde
+    // estaba el scroll; se saca del flujo para que la nueva empiece arriba.
+    const el = pageRef.current, box = contentRef.current;
+    setLeaving(d !== 'static' && el && box && next !== leaving?.tab
+      ? { tab: cur, dir: d, style: { position: 'absolute', top: el.offsetTop - box.scrollTop, left: el.offsetLeft, width: el.offsetWidth } }
+      : null);
+    setDir(d);
     setTab(next);
-    contentRef.current?.scrollTo({ top: 0 });
   };
+
+  // La nueva página empieza arriba (después de sacar la anterior del flujo)
+  useLayoutEffect(() => { contentRef.current?.scrollTo({ top: 0 }); }, [tab]);
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
   useEffect(() => setBackFallback(() => {
     const prev = history.current.pop() ?? (tabRef.current !== 'home' ? 'home' : undefined);
     if (!prev) return false;
-    changeTab(prev, false);
+    changeTab(prev, false, true);
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), []);
+  }));
 
-  const cls = animatedBg ? 'app' : 'app still-bg';
+  const page = (t: Tab) => {
+    switch (t) {
+      case 'home': return <Home onSelect={setCurrent} onNavigate={(n) => changeTab(n)} />;
+      case 'search': return <Search onSelect={setCurrent} />;
+      case 'library': return <Library onSelect={setCurrent} />;
+      case 'lyrics': return <Lyrics onSelect={setCurrent} />;
+      case 'profile': return <Profile onNavigate={(n) => changeTab(n)} />;
+      case 'settings': return <Settings />;
+    }
+  };
+
+  // Mismas claves (la pestaña) para la que entra y la que sale: React conserva la instancia
+  const shown: { t: Tab; leave: boolean }[] = leaving ? [{ t: leaving.tab, leave: true }, { t: tab, leave: false }] : [{ t: tab, leave: false }];
+
   return (
-    <div className={cls}>
+    <div className={animatedBg ? 'app' : 'app still-bg'}>
       <Background />
       <main className="content" ref={contentRef}>
-        {/* key={tab} remonta el contenedor y dispara la animación de entrada */}
-        <div key={tab} className={`page-anim ${dir}`}>
-          {tab === 'home' && <Home onSelect={setCurrent} />}
-          {tab === 'search' && <Search onSelect={setCurrent} />}
-          {tab === 'library' && <Library onSelect={setCurrent} />}
-          {tab === 'profile' && <Profile onNavigate={(t) => changeTab(t)} />}
-          {tab === 'settings' && <Settings />}
-        </div>
+        {shown.map(({ t, leave }) => leave ? (
+          <div key={t} className={`page-anim leave ${leaving!.dir}`} style={leaving!.style} aria-hidden
+            onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLeaving(null); }}>
+            {page(t)}
+          </div>
+        ) : (
+          <div key={t} ref={pageRef} className={`page-anim enter ${dir}`}>{page(t)}</div>
+        ))}
       </main>
       <MiniPlayer item={current} />
       <BottomNav active={tab} onChange={(t) => changeTab(t)} />
-      <SideMenu onNavigate={(t) => changeTab(t)} />
+      <SideMenu onNavigate={(t) => changeTab(t, true, false, true)} />
     </div>
   );
 }
