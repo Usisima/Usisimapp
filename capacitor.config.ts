@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
   appId: 'com.usisima.app',
   appName: 'Usisima',
   webDir: 'dist',
-  backgroundColor: '#121212',
+  backgroundColor: '#000000',
   ...(liveUrl && {
     server: { url: liveUrl, cleartext: true },
   }),

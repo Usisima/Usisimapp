@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Card from '../components/Card';
+import { CubeIcon } from '../components/Icons';
 import { items, sections, type Item } from '../data/mock';
 
 const chips = ['Todo', 'Colecciones', 'Proyectos', 'Recursos'];
@@ -9,7 +10,7 @@ function greeting() {
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
 }
 
-export default function Home({ onSelect }: { onSelect: (i: Item) => void }) {
+export default function Home({ onSelect, onOpenModel }: { onSelect: (i: Item) => void; onOpenModel: () => void }) {
   const [chip, setChip] = useState('Todo');
 
   return (
@@ -32,6 +33,14 @@ export default function Home({ onSelect }: { onSelect: (i: Item) => void }) {
           </button>
         ))}
       </div>
+
+      <button className="model-tile glass" onClick={onOpenModel}>
+        <div className="model-thumb"><CubeIcon /></div>
+        <div>
+          <strong>Modelo 3D</strong>
+          <span>Toca para verlo y girarlo</span>
+        </div>
+      </button>
 
       {sections.map((s) => (
         <section key={s.title}>

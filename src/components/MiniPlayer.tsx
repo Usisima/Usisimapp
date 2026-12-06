@@ -7,7 +7,7 @@ export default function MiniPlayer({ item }: { item: Item }) {
   const [liked, setLiked] = useState(false);
 
   return (
-    <div className="mini-player" style={{ background: item.color }}>
+    <div className="mini-player glass">
       <div className="cover sm" style={{ background: `linear-gradient(135deg, ${item.color}, #000a)` }} />
       <div className="mini-info">
         <strong>{item.title}</strong>
