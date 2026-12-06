@@ -1,6 +1,7 @@
 import { HomeIcon, LibraryIcon, SearchIcon } from './Icons';
 
-export type Tab = 'home' | 'search' | 'library';
+// profile y settings son páginas sin botón en la barra: se abren desde el menú lateral
+export type Tab = 'home' | 'search' | 'library' | 'profile' | 'settings';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Inicio' },

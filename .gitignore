@@ -17,3 +17,7 @@ android/captures/
 
 # Respaldos automáticos de Blender
 *.blend1
+
+# Visor 3D: se queda solo en local, fuera del repositorio
+src/components/ModelViewer.tsx
+public/models/

@@ -1,6 +1,6 @@
 import { useState } from 'react';
+import Avatar from '../components/Avatar';
 import Card from '../components/Card';
-import { CubeIcon } from '../components/Icons';
 import { items, sections, type Item } from '../data/mock';
 
 const chips = ['Todo', 'Colecciones', 'Proyectos', 'Recursos'];
@@ -10,13 +10,13 @@ function greeting() {
   return h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
 }
 
-export default function Home({ onSelect, onOpenModel }: { onSelect: (i: Item) => void; onOpenModel: () => void }) {
+export default function Home({ onSelect }: { onSelect: (i: Item) => void }) {
   const [chip, setChip] = useState('Todo');
 
   return (
     <div className="page home">
       <header className="home-header">
-        <div className="avatar">U</div>
+        <Avatar />
         <div className="chips">
           {chips.map((c) => (
             <button key={c} className={c === chip ? 'chip active' : 'chip'} onClick={() => setChip(c)}>{c}</button>
@@ -33,14 +33,6 @@ export default function Home({ onSelect, onOpenModel }: { onSelect: (i: Item) =>
           </button>
         ))}
       </div>
-
-      <button className="model-tile glass" onClick={onOpenModel}>
-        <div className="model-thumb"><CubeIcon /></div>
-        <div>
-          <strong>Modelo 3D</strong>
-          <span>Toca para verlo y girarlo</span>
-        </div>
-      </button>
 
       {sections.map((s) => (
         <section key={s.title}>

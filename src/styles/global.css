@@ -9,7 +9,7 @@
   --text: #ffffff;
   --muted: #b3b3b3;
   --accent: #1ed760;
-  --nav-h: 64px;
+  --nav-h: 52px;
   --player-h: 60px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -57,6 +57,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 
 .home-header, .library-header { display: flex; align-items: center; gap: 10px; }
 .library-header .page-title { flex: 1; }
+.library-header { margin-bottom: 18px; }
 
 .chips { display: flex; gap: 8px; overflow-x: auto; padding: 12px 0; }
 .chips::-webkit-scrollbar { display: none; }
@@ -138,8 +139,8 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
 }
 .bottom-nav button {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  font-size: 11px; color: var(--muted);
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font-size: 10px; color: var(--muted);
 }
 .bottom-nav button.active { color: var(--text); }
 
@@ -215,13 +216,22 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   100% { transform: translate(-90px, -380px) scale(1.3, .9); }
 }
 
-/* ---------- Transición entre pestañas ---------- */
-.page-anim { animation: pageIn .38s cubic-bezier(.22, 1, .36, 1) both; }
-.page-anim.from-right { --dx: 28px; }
-.page-anim.from-left  { --dx: -28px; }
+/* ---------- Transición entre pestañas ----------
+   Solo se anima transform (lo hace la GPU sin repintar). Sin opacity ni filter: convertirían
+   la página en raíz de fondo y el vidrio (backdrop-filter) dejaría de ver el slime hasta el
+   final, con un salto visible. */
+/* La capa queda siempre en la GPU: si se crea al empezar y se quita al terminar, el navegador
+   vuelve a rasterizar el texto en esos dos momentos y parpadea. */
+.page-anim {
+  animation: pageIn .3s cubic-bezier(.22, 1, .36, 1);
+  will-change: transform;
+  backface-visibility: hidden;
+}
+.page-anim.from-right { --dx: 40px; }
+.page-anim.from-left  { --dx: -40px; }
 @keyframes pageIn {
-  from { opacity: 0; transform: translateX(var(--dx, 0)) scale(.98); filter: blur(4px); }
-  to   { opacity: 1; transform: none; filter: none; }
+  from { transform: translate3d(var(--dx, 0), 0, 0); }
+  to   { transform: translate3d(0, 0, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -262,3 +272,190 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   padding: 8px 16px calc(var(--safe-bottom) + 16px);
 }
 @keyframes model-in { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+
+/* ---------- Ajustes ---------- */
+.still-bg .slime { animation-play-state: paused; }
+.page-anim.static { animation: none; }
+.muted { color: var(--muted); font-size: 14px; }
+.link { color: var(--accent); font-weight: 600; }
+.chip.danger { background: rgba(220, 60, 60, .85); color: #fff; border-color: transparent; }
+
+/* ---------- Foto de perfil ---------- */
+.avatar { overflow: hidden; padding: 0; text-align: center; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---------- Muro de letras (concepto de Ukishima99) ----------
+   Tarjetas de vidrio: portada desenfocada detrás, teñida con su color. Todo se mide en proporción al
+   ancho de la tarjeta (cqi, diseño de 350 px): el muro y la vista ampliada son la misma tarjeta. */
+.masonry { display: flex; gap: 10px; align-items: flex-start; }
+.masonry-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.lcard {
+  display: block; cursor: pointer;
+  container-type: inline-size; transition: transform .15s;
+}
+.lcard:active { transform: scale(.98); }
+.lc-body {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: 5.14cqi; border-radius: 7.43cqi; color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 46%, transparent);
+  /* Borde y brillos como sombras interiores en cqi (0.29cqi = 1 px a 350 px): escalan igual que
+     el resto, así no "engordan" al intercambiar la tarjeta grande por la del muro. */
+  /* Sin backdrop-filter: la portada desenfocada ya hace de vidrio, así la tarjeta del muro y la
+     ampliada se ven idénticas al intercambiarse (y el muro va más fluido). Sombra en cqi: escala igual. */
+  box-shadow: 0 2.86cqi 8.57cqi rgba(0, 0, 0, .5), inset 0 0 0 .29cqi rgba(255, 255, 255, .24),
+              inset 0 .57cqi 0 rgba(255, 255, 255, .3), inset 0 -.29cqi 0 rgba(255, 255, 255, .06);
+}
+.lc-body::before { /* la portada, muy desenfocada, como lo que se ve a través del vidrio */
+  content: ""; position: absolute; inset: -30%; z-index: -2;
+  background: var(--cover) center / cover no-repeat; filter: blur(8cqi) saturate(150%); opacity: .55; /* 28 px a 350 px */
+}
+.lc-body::after { /* tinte del color de la canción + reflejo diagonal del cristal */
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(135deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 38%, rgba(255,255,255,0) 60%),
+              color-mix(in srgb, var(--bg) 52%, transparent);
+}
+.lc-body header { display: flex; align-items: center; gap: 2.57cqi; margin-bottom: 2.86cqi; }
+.lc-body header img { flex: 0 0 14.86cqi; width: 14.86cqi; height: 14.86cqi; border-radius: 2.86cqi; object-fit: cover; box-shadow: 0 .57cqi 2.29cqi rgba(0,0,0,.3); /* 2px 8px a 350 px */ }
+.lc-body header span { min-width: 0; display: flex; flex-direction: column; }
+.lc-body header b { font-size: 5.4cqi; line-height: 6.5cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-body header small { font-size: 5.2cqi; line-height: 6.3cqi; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-body p { font-size: 5.67cqi; /* +15 % */ font-weight: 700; line-height: 1.45; letter-spacing: -.01em; }
+.lcard.big { width: min(340px, 100%); cursor: default; }
+.lcard.big:active { transform: none; }
+.songs-empty { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 60px 20px; color: var(--muted); }
+.songs-empty b { color: var(--text); font-size: 17px; }
+.songs-empty i { font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; }
+
+/* Hoja de añadir canción: cubre la app y entra deslizando desde abajo */
+.songs-sheet {
+  position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #000;
+  transform: translateY(100%); transition: transform .32s cubic-bezier(.32, .72, 0, 1);
+}
+.songs-sheet.in { transform: none; }
+.ss-head { display: flex; align-items: center; gap: 10px; padding: calc(12px + var(--safe-top)) 14px 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.ss-title { flex: 1; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-body { flex: 1; overflow-y: auto; padding: 14px 16px calc(24px + var(--safe-bottom)); display: flex; flex-direction: column; gap: 12px; }
+.ss-btn { min-height: 38px; padding: 0 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); font-weight: 600; font-size: 14px; text-align: center; }
+.ss-close { width: 38px; padding: 0; }
+.ss-primary { background: var(--accent); color: #001018; border-color: transparent; }
+.ss-primary:disabled { opacity: .4; }
+.ss-ghost { align-self: flex-start; }
+.ss-q {
+  width: 100%; padding: 12px; border-radius: 10px; font: inherit; font-size: 15px; color: #fff; outline: none;
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+}
+.ss-q::placeholder { color: #ffffff99; }
+.ss-results { display: flex; flex-direction: column; gap: 6px; }
+.ss-song, .ss-songhead { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; }
+.ss-song { background: rgba(255,255,255,.04); }
+.ss-song:active { background: rgba(255,255,255,.1); }
+.ss-song img, .ss-songhead img { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+.ss-song span, .ss-songhead span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ss-song b, .ss-songhead b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-song small, .ss-songhead small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-lines { display: flex; flex-direction: column; gap: 2px; }
+.ss-line { padding: 8px 10px; border-radius: 10px; color: #cfcfd6; font-weight: 600; font-size: 16px; line-height: 1.35; transition: background .15s, color .15s; }
+.ss-line.sel { background: rgba(255,255,255,.14); color: #fff; }
+.ss-gap { height: 10px; }
+.ss-own { width: 100%; border-radius: 14px; border: 1px solid #26262b; background: #0e0e10; color: var(--text); padding: 12px; font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; }
+.ss-center { display: flex; justify-content: center; padding: 8px 0; }
+.ss-colors { display: flex; gap: 10px; }
+.ss-sw { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.ss-sw.sel { border-color: #fff; }
+
+/* Vista ampliada (la coloca y anima SongDetail). El desenfoque va en su propia capa con radio
+   fijo: animar el radio de backdrop-filter recalcula el desenfoque en cada fotograma. */
+.lb { position: absolute; inset: 0; z-index: 30; }
+.lb-scrim {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity;
+  background: rgba(0, 0, 0, .5); backdrop-filter: blur(18px) saturate(120%); -webkit-backdrop-filter: blur(18px) saturate(120%);
+}
+/* Sin la transición de la tarjeta del muro (peleaba con la animación y daba brincos) y sin
+   backdrop-filter propio: debajo ya está el fondo desenfocado, y así la GPU solo la mueve. */
+.lb .lb-card { cursor: default; z-index: 1; will-change: transform; transition: none; }
+.lb .lb-card:active { transform: none; }
+.lb .lb-card.ghost .lc-body { background: none; box-shadow: none; }
+.lb .lb-card.ghost .lc-body::before, .lb .lb-card.ghost .lc-body::after { content: none; }
+.lb-actions {
+  position: absolute; left: 50%; bottom: calc(96px + var(--safe-bottom)); z-index: 2;
+  display: flex; gap: 10px; align-items: center; white-space: nowrap;
+  opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s ease, transform .2s ease;
+}
+.lb.in .lb-actions { opacity: 1; transform: translate(-50%, 0); transition-delay: .2s; }
+.lb-ask { font-size: 14px; color: rgba(255, 255, 255, .85); margin-right: 4px; }
+.lb-del { color: #ffb3b3; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.lb-yes { background: rgba(220, 60, 60, .85); color: #fff; }
+.lb-close {
+  position: absolute; top: calc(14px + var(--safe-top)); right: 14px;
+  background: rgba(255,255,255,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; transition: opacity .3s ease; z-index: 2;
+}
+.lb.in .lb-close { opacity: 1; }
+
+/* ---------- Menú lateral ---------- */
+.side-menu { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.side-menu.open { pointer-events: auto; }
+.sm-scrim { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); opacity: 0; transition: opacity .3s ease; }
+.side-menu.open .sm-scrim { opacity: 1; }
+.sm-panel.glass {
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(78%, 320px);
+  padding: calc(var(--safe-top) + 22px) 14px calc(var(--safe-bottom) + 20px);
+  display: flex; flex-direction: column; gap: 14px;
+  background: rgba(18, 18, 18, .78); border-width: 0 1px 0 0; border-radius: 0 20px 20px 0;
+  transform: translateX(-105%); transition: transform .32s cubic-bezier(.32, .72, 0, 1);
+}
+.side-menu.open .sm-panel { transform: none; }
+.sm-profile { display: flex; align-items: center; gap: 12px; padding: 0 6px 16px; border-bottom: 1px solid var(--glass-border); cursor: pointer; }
+.sm-profile span { display: flex; flex-direction: column; min-width: 0; }
+.sm-profile strong { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-profile small { font-size: 13px; color: var(--muted); }
+.sm-items { display: flex; flex-direction: column; gap: 2px; }
+.sm-items button { display: flex; align-items: center; gap: 14px; padding: 12px 8px; border-radius: 10px; font-size: 15px; }
+.sm-items button:active { background: var(--glass); }
+
+/* ---------- Perfil ---------- */
+.pf-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 20px; }
+.pf-photo {
+  position: relative; width: 112px; height: 112px; border-radius: 50%;
+  background: #f59e0b; color: #000; display: grid; place-items: center; text-align: center;
+  font-size: 46px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+.pf-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.pf-photo i {
+  position: absolute; right: 0; bottom: 0; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent); color: #000; display: grid; place-items: center; border: 3px solid #000;
+}
+.pf-photo i svg { width: 18px; height: 18px; }
+.pf-name { font-size: 24px; font-weight: 700; margin-top: 8px; text-align: center; }
+.pf-name-edit input {
+  margin-top: 8px; width: 230px; padding: 6px 10px; border-radius: 10px; outline: none; text-align: center;
+  font: inherit; font-size: 22px; font-weight: 700; color: #fff;
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+}
+.pf-since { font-size: 13px; color: var(--muted); }
+.pf-error { font-size: 13px; color: #ff8a8a; }
+.pf-actions { display: flex; gap: 8px; margin-top: 10px; }
+.pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.pf-stats div { border-radius: 14px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pf-stats strong { font-size: 22px; }
+.pf-stats span { font-size: 12px; color: var(--muted); }
+.pf-more { display: block; margin: 4px auto 0; }
+
+/* ---------- Configuración ---------- */
+.set-group { border-radius: 14px; overflow: hidden; box-shadow: none; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; }
+.set-row + .set-row { border-top: 1px solid var(--glass-border); }
+.set-row > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-row strong { font-size: 15px; font-weight: 600; }
+.set-row small { font-size: 12px; color: var(--muted); }
+.set-row:disabled { opacity: .5; }
+.set-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.switch { flex-shrink: 0; width: 44px; height: 26px; border-radius: 13px; background: #ffffff33; position: relative; transition: background .2s; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.switch.on { background: var(--accent); }
+.switch.on::after { transform: translateX(18px); }
+
+/* ---------- Gestos ---------- */
+.sub-header { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.side-menu.open { touch-action: pan-y; }
+.lb, .ss-head { touch-action: none; }
