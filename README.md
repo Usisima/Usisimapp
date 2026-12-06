@@ -1,0 +1,36 @@
+# Usisima
+
+App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora, sigue el estilo de Spotify (inicio, buscar, biblioteca, mini‑reproductor), con contenido de ejemplo en `src/data/mock.ts`.
+
+## Estructura
+
+```
+├── src/
+│   ├── components/   BottomNav, MiniPlayer, Card, ListRow, Icons
+│   ├── pages/        Home, Search, Library
+│   ├── data/         datos de ejemplo
+│   └── styles/       global.css (tema oscuro)
+├── android/          proyecto nativo generado por Capacitor
+├── scripts/          dev-device.mjs (live reload en el teléfono)
+├── capacitor.config.ts
+└── .github/workflows/android.yml   (compila y publica el APK)
+```
+
+## Desarrollo con cambios en tiempo real
+
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor en `http://localhost:5173` y en la IP local (ábrelo en el navegador del celular, misma Wi‑Fi). Recarga al guardar. |
+| `npm run dev:device` | Igual, pero además apunta la app nativa a ese servidor: instala la app una vez (`npx cap run android` o Android Studio) y cada cambio se ve al instante en el teléfono. |
+
+> Después de usar `dev:device`, ejecuta `npm run cap:sync` antes de generar una versión normal, para que la app vuelva a usar los archivos empaquetados.
+
+## Compilar
+
+- `npm run build` – compila la web en `dist/`
+- `npm run cap:sync` – compila y copia a Android
+- `npm run android` – abre el proyecto en Android Studio
+
+## APK automático
+
+Cada push a `main` ejecuta GitHub Actions, compila el APK y lo publica en **Releases** (también queda como artefacto del workflow). Es un APK *debug*: se instala directamente activando "instalar apps de origen desconocido".
