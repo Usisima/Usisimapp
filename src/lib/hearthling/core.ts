@@ -446,6 +446,12 @@ export function boneMatrix(out, bone, skel, A, t) {
   _m.compose(_p, _q, _s).multiply(_t.makeTranslation(-rest[0], -rest[1], -rest[2]));
   return out.copy(SWAP).multiply(_m).multiply(SWAP);
 }
+// Dónde queda el pivote de un hueso (coordenadas three) en el instante t de la animación A.
+const _pm = new THREE.Matrix4();
+export function pivotAt(out, sex, bone, A, t) {
+  const skel = pack.skeletons[sex], rest = skel[bone] || skel.root;
+  return out.set(rest[0], rest[2], rest[1]).applyMatrix4(boneMatrix(_pm, bone, skel, A, t));
+}
 // Coloca cada malla del personaje según la animación A en el instante t.
 export function poseCharacter(g, A, t) {
   const skel = pack.skeletons[g.userData.sex];

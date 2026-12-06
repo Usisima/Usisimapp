@@ -27,13 +27,13 @@ const FADE = 0.35; // s
 // la misma caída al revés
 const KO = new Set(['goto_knockout_extended', 'goto_knockout', 'combat_goto_knockout']);
 const LIE = [1.2, 2.2]; // s tirado en el suelo
-const GETUP_RATE = 0.8;
+const GETUP_RATE = 1.6; // levantarse va más rápido que la caída
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 interface Anim { duration: number; name: string }
 /** rev: al revés (levantarse es caerse rebobinado); hold: cuánto dura un bucle dentro de una secuencia;
- *  rate: velocidad */
-interface Clip { A: Anim; t: number; loop: boolean; rev?: boolean; hold?: number; rate?: number }
+ *  rate: velocidad; off: desplazamiento del modelo en el suelo */
+interface Clip { A: Anim; t: number; loop: boolean; rev?: boolean; hold?: number; rate?: number; off?: THREE.Vector3 }
 
 
 // Un solo visor para toda la app: el renderizador (contexto WebGL y shaders compilados), la escena,
@@ -136,8 +136,15 @@ export async function createViewer(host: HTMLElement, state: unknown): Promise<(
     tapping = true;
     const A = pickTap();
     play(A, false);
+    // El bucle de tirado está centrado y la caída termina más atrás: se desplaza el modelo para que
+    // siga donde cayó (se mide con la pelvis, solo en el plano del suelo)
+    const off = () => {
+      const a = H.pivotAt(new THREE.Vector3(), sex, 'pelvis', A, A.duration);
+      const b = H.pivotAt(new THREE.Vector3(), sex, 'pelvis', lying, 0);
+      return a.sub(b).setY(0);
+    };
     if (KO.has(A.name)) queue = [
-      ...(lying ? [{ A: lying, t: 0, loop: true, hold: rnd(LIE[0], LIE[1]) }] : []),
+      ...(lying ? [{ A: lying, t: 0, loop: true, hold: rnd(LIE[0], LIE[1]), off: off() }] : []),
       { A, t: 0, loop: false, rev: true, rate: GETUP_RATE },
     ];
   };
@@ -163,7 +170,10 @@ export async function createViewer(host: HTMLElement, state: unknown): Promise<(
     const t = Math.max(0, c.loop ? c.t % c.A.duration : Math.min(c.t, c.A.duration));
     return c.rev ? c.A.duration - t : t;
   };
+  const ZERO = new THREE.Vector3();
   const frame = () => {
+    const o = cur.off ?? ZERO;
+    if (prev && fade < 1) model.position.lerpVectors(prev.off ?? ZERO, o, fade); else model.position.copy(o);
     if (prev && fade < 1) H.poseCharacterBlend(model, prev.A, tt(prev), cur.A, tt(cur), fade);
     else H.poseCharacter(model, cur.A, tt(cur));
     oc.update();
