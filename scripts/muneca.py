@@ -61,10 +61,8 @@ def material(name, hexcol, rough=0.6, metal=0.0, sss=0.0, strands=0.0, coat=0.0,
     if coat:
         p.inputs["Coat Weight"].default_value = coat
         p.inputs["Coat Roughness"].default_value = 0.08
-    if ribs:  # acanalado vertical: solo relieve
-        strands, ramp_off = ribs, True
-    else:
-        ramp_off = False
+    if ribs:  # acanalado vertical: mismo relieve que los mechones
+        strands = ribs
     if strands or weave:
         # Relieve: ruido estirado en vertical (mechones) o fino e isótropo (tejido)
         tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -80,12 +78,6 @@ def material(name, hexcol, rough=0.6, metal=0.0, sss=0.0, strands=0.0, coat=0.0,
         nt.links.new(mp.outputs["Vector"], nz.inputs["Vector"])
         nt.links.new(nz.outputs["Fac"], bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], p.inputs["Normal"])
-        if strands and not ramp_off:
-            ramp = nt.nodes.new("ShaderNodeValToRGB")
-            ramp.color_ramp.elements[0].color = (*[c * 0.65 for c in lin], 1)
-            ramp.color_ramp.elements[1].color = (*[min(1, c * 1.35) for c in lin], 1)
-            nt.links.new(nz.outputs["Fac"], ramp.inputs["Fac"])
-            nt.links.new(ramp.outputs["Color"], p.inputs["Base Color"])
     m.diffuse_color = (*lin, 1)
     return m
 
@@ -456,16 +448,19 @@ for s, suf in ((1, "L"), (-1, "R")):
             z = zb + (HC.z + HR_Z * 0.97 - zb) * (v ** 1.15)
             sc = math.sqrt(max(0.0, 1 - ((z - HC.z) / (HR_Z * 1.04)) ** 2)) if z > HC.z else 1.0
             u = (abs(t) - 0.02) / 1.6
-            lobe = 0.027 * math.sin(math.pi * min(1, 0.12 + v * 1.25)) ** 0.8 * math.sin(
+            lobe = 0.020 * math.sin(math.pi * min(1, 0.10 + v * 1.25)) ** 0.8 * math.sin(
                 math.pi * min(1.0, 0.12 + u * 0.98)) ** 0.7
             groove = 1 - 0.9 * math.exp(-((abs(t) - 0.02) / 0.07) ** 2)
             k = 1.05 * sc + (lobe / HR_X) * groove
             dz = 0.0
             if v < 0.14:  # borde grueso enrollado hacia la cara
                 a = 1 - v / 0.14
-                k -= 0.17 * (1 - math.cos(a * math.pi / 2))
-                dz = 0.009 * math.sin(a * math.pi / 2) ** 2
-            x, y = superellipse(t, HR_X * k, HR_YF * k, HR_YF * k, 2.2)
+                fade = 1 - 0.75 * u ** 2  # por los lados se funde con la melena
+                k -= 0.17 * fade * (1 - math.cos(a * math.pi / 2))
+                dz = 0.009 * fade * math.sin(a * math.pi / 2) ** 2
+            # Delante más ceñido a la frente; en las sienes, como la melena
+            yf = HR_YF * (0.9 + 0.1 * min(1.0, u * 1.3))
+            x, y = superellipse(t, HR_X * k, yf * k, yf * k, 2.2)
             row.append((x, y + HC.y, z + dz))
         grid.append(row)
     nu = len(TH)
@@ -496,19 +491,19 @@ pieces.append(tube("tmp_cuello", [(0, 0.005, 0.745), (0, 0.005, 0.81)], [(0.021,
                    subsurf=0))
 for s in (1, -1):
     # Brazo: de la muñeca al interior del hombro
-    path = polyline([side(WR, s), side(EL, s), side(SH, s)], 6)
-    zr = [(0.0, 0.0165), (0.3, 0.019), (0.55, 0.0205), (1.0, 0.023)]
+    path = polyline([side(WR + FOREARM * 0.014, s), side(WR, s), side(EL, s), side(SH, s)], 6)
+    zr = [(0.0, 0.013), (0.08, 0.0155), (0.3, 0.019), (0.55, 0.0205), (1.0, 0.023)]
     tpar = np.linspace(0, 1, len(path))
     r = np.interp(tpar, [a for a, _ in zr], [b for _, b in zr])
     pieces.append(tube("tmp_brazo", path, [(x, x * 1.05) for x in r], MAT["skin"], subsurf=0))
     # Hombro redondeado que une brazo y torso
-    pieces.append(ellipsoid("tmp_hombro", side(SH + (-0.008, 0, 0.0), s), (0.03, 0.026, 0.024), MAT["skin"],
+    pieces.append(ellipsoid("tmp_hombro", side(SH + (-0.012, 0, -0.004), s), (0.024, 0.022, 0.021), MAT["skin"],
                             subsurf=0))
     # Mano tipo manopla con pulgar
     # Mano: palma, cuatro dedos juntos (los surcos quedan suaves al fundir) y pulgar delante
     ang = math.degrees(math.atan2(FOREARM[0], -FOREARM[2]))
     inward = np.array((-1.0, 0, 0))  # hacia el muslo (lado L; side() lo refleja)
-    pieces.append(ellipsoid("tmp_palma", side(WR + FOREARM * 0.022, s), (0.0115, 0.0185, 0.022), MAT["skin"],
+    pieces.append(ellipsoid("tmp_palma", side(WR + FOREARM * 0.02, s), (0.0115, 0.019, 0.024), MAT["skin"],
                             rot=(0, -s * ang, 0), subsurf=0))
     for fy, ln in ((-0.0105, 0.025), (-0.0035, 0.029), (0.0035, 0.027), (0.0105, 0.021)):
         a = WR + FOREARM * 0.03 + np.array((0, fy, 0))
@@ -516,9 +511,9 @@ for s in (1, -1):
         m = (a + b) / 2 + inward * 0.0005
         pieces.append(tube("tmp_dedo", [side(b, s), side(m, s), side(a, s)], [(0.0045, 0.0052), (0.0052, 0.0056),
                            (0.0055, 0.006)], MAT["skin"], n=12, subsurf=0))
-    thumb = [WR + FOREARM * 0.044 + np.array((0, -0.021, 0)) + inward * 0.006,
-             WR + FOREARM * 0.03 + np.array((0, -0.019, 0)) + inward * 0.003,
-             WR + FOREARM * 0.012 + np.array((0, -0.012, 0))]
+    thumb = [WR + FOREARM * 0.042 + np.array((0, -0.019, 0)) + inward * 0.007,
+             WR + FOREARM * 0.029 + np.array((0, -0.018, 0)) + inward * 0.004,
+             WR + FOREARM * 0.014 + np.array((0, -0.011, 0)) + inward * 0.001]
     pieces.append(tube("tmp_pulgar", [side(p_, s) for p_ in thumb], [(0.005, 0.0055), (0.0062, 0.0065),
                        (0.008, 0.008)], MAT["skin"], n=12, subsurf=0))
     # Pierna: del tobillo al interior de la pelvis
@@ -661,7 +656,7 @@ skirt, skirt_rows = lofted_body("Falda", [
     (0.55, 0.077, 0.058, 0.062),
     (0.62, 0.070, 0.052, 0.055),
 ], MAT["skirt"], nz=30, cap_top=True, subsurf=2, solidify=0.006)
-bind(skirt, ["hips", "thigh.L", "thigh.R"], sigma=0.8)
+bind(skirt, ["hips", "thigh.L", "thigh.R"], sigma=0.35)
 
 belt_z = 0.603
 rb = np.interp(belt_z, skirt_rows[:, 0], skirt_rows[:, 1]) + 0.003
@@ -785,9 +780,9 @@ tee, tee_rows = lofted_body("Camiseta", [
     (0.55, 0.083, 0.060, 0.062),
     (0.62, 0.082, 0.057, 0.056),
     (0.69, 0.088, 0.052, 0.052),
-    (0.715, 0.084, 0.047, 0.047),
-    (0.735, 0.066, 0.040, 0.040),
-    (0.752, 0.040, 0.031, 0.031),
+    (0.715, 0.090, 0.048, 0.048),
+    (0.735, 0.075, 0.042, 0.042),
+    (0.752, 0.046, 0.033, 0.033),
     (0.762, 0.027, 0.026, 0.026),
 ], MAT["tee"], nz=34, subsurf=2, solidify=0.004)
 bind(tee, TORSO, sigma=0.3)
@@ -797,8 +792,8 @@ neck_ring = lambda z, r: [(*superellipse(t, r, r * 0.96, r * 0.96, 2.0), z)
 nv_, nf_ = loft([neck_ring(0.757, 0.0315), neck_ring(0.766, 0.0275)])
 bind(make_object("Ribete cuello", nv_, nf_, MAT["tee"], subsurf=1, solidify=0.004), rigid="chest")
 for s, suf in ((1, "L"), (-1, "R")):
-    sleeve(f"Manga corta.{suf}", s, MAT["tee"], start=0.62, r0=(0.031, 0.034), r1=(0.030, 0.033),
-           cap_r=(0.016, 0.018))
+    sleeve(f"Manga corta.{suf}", s, MAT["tee"], start=0.62, r0=(0.031, 0.034), r1=(0.031, 0.034),
+           cap_r=(0.021, 0.023))
 
 jeans_parts = []
 jtop, _ = lofted_body("tmp_cadera", [
@@ -836,7 +831,7 @@ for s, suf in ((1, "L"), (-1, "R")):
     bind(sole, rigid=f"foot.{suf}")
     cx = s * 0.034
     # Franja lateral de color
-    bind(oriented(ellipsoid(f"Franja.{suf}", (cx + s * 0.0275, -0.01, 0.032), (0.022, 0.006, 0.0015),
+    bind(oriented(ellipsoid(f"Franja.{suf}", (cx + s * 0.0285, -0.006, 0.026), (0.03, 0.0035, 0.0015),
                             MAT["accent"], seg=24), (s, 0, 0)), rigid=f"foot.{suf}")
     # Cordones
     for k, (y, z) in enumerate(((-0.036, 0.040), (-0.028, 0.046), (-0.020, 0.051))):
@@ -852,8 +847,8 @@ dress, dress_rows = lofted_body("Vestido", [
     (0.585, 0.068, 0.050, 0.052),
     (0.65, 0.075, 0.052, 0.049),
     (0.70, 0.081, 0.048, 0.048),
-    (0.725, 0.073, 0.042, 0.042),
-    (0.745, 0.049, 0.034, 0.034),
+    (0.725, 0.080, 0.044, 0.044),
+    (0.745, 0.056, 0.036, 0.036),
     (0.758, 0.030, 0.028, 0.028),
 ], MAT["dress"], n=72, nz=40, subsurf=2, solidify=0.005)
 bind(dress, TORSO, sigma=0.3)
@@ -870,7 +865,7 @@ for s, suf in ((1, "L"), (-1, "R")):
     bind(make_object(f"Cuello bebe.{suf}", cv_, cf_, MAT["collar"], subsurf=2, solidify=0.003, sol_offset=0),
          rigid="chest")
     sleeve(f"Manga farol.{suf}", s, MAT["dress"], start=0.66, r0=(0.028, 0.031), r1=(0.032, 0.035),
-           cap_r=(0.018, 0.02), puff=0.008)
+           cap_r=(0.022, 0.024), puff=0.008)
 # Lazo en la cintura
 bind(ellipsoid("Lazo.centro", (0, surface_y(dress_rows, 0, 0.6) - 0.004, 0.6), (0.006, 0.005, 0.006),
                MAT["collar"], seg=16), rigid="spine")
@@ -880,14 +875,14 @@ for s, suf in ((1, "L"), (-1, "R")):
 
 for s, suf in ((1, "L"), (-1, "R")):
     path = polyline([side(AN - (0, 0, 0.04), s), side((0.032, 0.002, 0.19), s)], 6)
-    r = np.interp(path[:, 2], [0.03, 0.07, 0.17, 0.19], [0.019, 0.0185, 0.0215, 0.0215])
+    r = np.interp(path[:, 2], [0.03, 0.07, 0.17, 0.19], [0.0215, 0.0205, 0.0235, 0.0235])
     sock = tube(f"Calcetin.{suf}", path, [(x, x) for x in r], MAT["socks"], cap_start=False, cap_end=False,
                 subsurf=1, solidify=0.002)
     bind(sock, foot(s), sigma=0.4)
     bind(ellipsoid(f"Calcetin pie.{suf}", side((0.033, -0.008, 0.022), s), (0.0205, 0.0355, 0.0225),
                    MAT["socks"], seg=32), rigid=f"foot.{suf}")
     bind(tube(f"Calcetin vuelta.{suf}", [side((0.032, 0.002, 0.172), s), side((0.032, 0.002, 0.19), s)],
-              [(0.024, 0.024)] * 2, MAT["socks"], cap_start=False, cap_end=False, subsurf=1, solidify=0.002),
+              [(0.026, 0.026)] * 2, MAT["socks"], cap_start=False, cap_end=False, subsurf=1, solidify=0.002),
          rigid=f"shin.{suf}")
     shoe, _ = shoe_body(f"Mercedita.{suf}", s, [
         (0.006, 0.025, 0.047, 0.036, -0.008),
@@ -923,12 +918,16 @@ world.node_tree.nodes["Background"].inputs[0].default_value = (0.03, 0.032, 0.03
 
 if glb_dir:
     os.makedirs(glb_dir, exist_ok=True)
+    # Para la app: sin la subdivisión extra (las mallas base ya son suaves); el .blend la conserva
+    scene.render.use_simplify = True
+    scene.render.simplify_subdivision = 0
     for name, fn in ((None, "base"), ("Oficina", "oficina"), ("Casual", "casual"), ("Vestido", "vestido")):
         show_outfit(name)
         path = os.path.abspath(os.path.join(glb_dir, f"muneca-{fn}.glb"))
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, use_visible=True)
         print("Exportado:", path)
 
+scene.render.use_simplify = False
 show_outfit("Oficina")
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(out))
 print("Guardado:", out, "| objetos:", sum(len(c.objects) for c in COLLS.values()),
