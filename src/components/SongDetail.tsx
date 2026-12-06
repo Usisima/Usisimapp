@@ -79,9 +79,9 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
     const anim = src.isConnected
       ? (() => { const b = srcRect(); return card.animate([{ transform: cur }, { transform: over(b.left, b.top, b.w) }], { duration: dur, easing: EASE, fill: 'forwards' }); })()
       : card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' });
-    // Relevo con la tarjeta del muro: el fondo y la sombra de la copia (idénticos) se quitan en el
-    // mismo fotograma, y solo su texto y portada se funden 120 ms encima de los del muro. Así la
-    // diferencia de redondeo de las líneas (menos de un píxel) no se percibe como un salto.
+    // Relevo con la tarjeta del muro: la copia (opaca e idéntica) pierde su sombra exterior y se
+    // funde 120 ms encima de la del muro. Así la diferencia de redondeo de las líneas (menos de un
+    // píxel) no se percibe como un salto.
     anim.finished.then(() => {
       src.style.visibility = '';
       if (!src.isConnected) { onClose(); return; }
