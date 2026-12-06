@@ -26,10 +26,12 @@ jobs:
           cache: gradle
 
       - name: Preparar Android SDK
+        continue-on-error: true
         run: |
-          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-37" "build-tools;37.0.0" || "$SDKM" "platforms;android-37"
 
       - name: Instalar dependencias
         run: npm ci
