@@ -9,9 +9,12 @@ import Library from './pages/Library';
 import Lyrics from './pages/Lyrics';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
+import MatePage from './pages/MatePage';
+import { MATES, type Mate } from './data/mates';
 import { items, type Item } from './data/mock';
 import { settingsStore, useSettings } from './data/profile';
-import { setBackFallback } from './lib/back';
+import { setBackFallback, useBackHandler } from './lib/back';
+import { preloadMates } from './lib/preload';
 
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
 
@@ -28,12 +31,17 @@ export default function App() {
   // el deslizamiento, así el primer cuadro (el más caro) no se come el inicio de la animación.
   const [hold, setHold] = useState(false);
   const [current, setCurrent] = useState<Item>(items[0]);
+  const [mate, setMate] = useState<Mate>(MATES[0]); // el de la página biográfica
+  // Matemáticos abiertos desde las relaciones de otro: «atrás» vuelve al anterior antes de salir
+  const [mateTrail, setMateTrail] = useState<Mate[]>([]);
   const { animatedBg } = useSettings();
   const contentRef = useRef<HTMLElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const tabRef = useRef(tab);
   tabRef.current = tab;
   const history = useRef<Tab[]>([]); // pantallas anteriores, para «atrás»
+  const scrollMem = useRef<Partial<Record<Tab, number>>>({}); // scroll de cada pantalla al salir
+  const nextScroll = useRef(0);
   const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
 
   const changeTab = (next: Tab, record = true, back = false, menu = false) => {
@@ -59,17 +67,20 @@ export default function App() {
       : 'fwd';
     // La página actual se queda (misma instancia, con su estado) y sale deslizándose desde donde
     // estaba el scroll; se saca del flujo para que la nueva empiece arriba.
+    // Al regresar, la pantalla vuelve al scroll en que se dejó; al avanzar, empieza arriba.
     const el = pageRef.current, box = contentRef.current;
+    if (box) scrollMem.current[cur] = box.scrollTop;
+    nextScroll.current = back ? scrollMem.current[next] ?? 0 : 0;
     setLeaving(d !== 'static' && el && box && next !== leaving?.tab
-      ? { tab: cur, dir: d, style: { position: 'absolute', top: el.offsetTop - box.scrollTop, left: el.offsetLeft, width: el.offsetWidth } }
+      ? { tab: cur, dir: d, style: { position: 'absolute', top: el.offsetTop - box.scrollTop + nextScroll.current, left: el.offsetLeft, width: el.offsetWidth } }
       : null);
     setHold(d !== 'static');
     setDir(d);
     setTab(next);
   };
 
-  // La nueva página empieza arriba (después de sacar la anterior del flujo)
-  useLayoutEffect(() => { contentRef.current?.scrollTo({ top: 0 }); }, [tab]);
+  // La nueva página empieza arriba, o donde se dejó si se regresa (después de sacar la anterior del flujo)
+  useLayoutEffect(() => { contentRef.current?.scrollTo({ top: nextScroll.current }); }, [tab]);
 
   useEffect(() => {
     if (!hold) return;
@@ -78,6 +89,9 @@ export default function App() {
   }, [hold, tab]);
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
+  // Fotos de los matemáticos y visor 3D, en segundo plano tras arrancar
+  useEffect(() => preloadMates(), []);
+
   useEffect(() => setBackFallback(() => {
     const prev = history.current.pop() ?? (tabRef.current !== 'home' ? 'home' : undefined);
     if (!prev) return false;
@@ -86,14 +100,27 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }));
 
+  const openMate = (m: Mate) => { setMateTrail([]); setMate(m); changeTab('mate'); };
+  const openRelated = (m: Mate) => {
+    setMateTrail((tr) => [...tr, mate].slice(-20));
+    setMate(m);
+    contentRef.current?.scrollTo({ top: 0 });
+  };
+  useBackHandler(tab === 'mate' && mateTrail.length > 0, () => {
+    setMate(mateTrail[mateTrail.length - 1]);
+    setMateTrail((tr) => tr.slice(0, -1));
+    contentRef.current?.scrollTo({ top: 0 });
+  });
+
   const page = (t: Tab) => {
     switch (t) {
       case 'home': return <Home onSelect={setCurrent} onNavigate={(n) => changeTab(n)} />;
-      case 'search': return <Search onSelect={setCurrent} />;
+      case 'search': return <Search onOpenMate={openMate} />;
       case 'library': return <Library onSelect={setCurrent} />;
       case 'lyrics': return <Lyrics onSelect={setCurrent} />;
       case 'profile': return <Profile onNavigate={(n) => changeTab(n)} />;
       case 'settings': return <Settings />;
+      case 'mate': return <MatePage mate={mate} onOpenMate={openRelated} />;
     }
   };
 

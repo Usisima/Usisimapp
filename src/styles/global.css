@@ -68,7 +68,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   white-space: nowrap; padding: 7px 14px; border-radius: 999px;
   background: var(--glass); font-size: 13px;
   border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); /* sin prefijo al final: el minificador conserva solo la última */
+  backdrop-filter: var(--blur);
 }
 .chip.active { background: var(--accent); color: #000; }
 
@@ -80,7 +80,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 .quick {
   display: flex; align-items: center; gap: 10px;
   background: var(--glass); border: 1px solid var(--glass-border); border-radius: 6px; overflow: hidden;
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); /* sin prefijo al final: el minificador conserva solo la última */
+  backdrop-filter: var(--blur);
   font-size: 13px; font-weight: 700; transition: background .15s;
 }
 .quick:active { background: var(--glass-strong); }
@@ -96,7 +96,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   display: flex; align-items: center; gap: 10px; margin-top: 16px;
   background: var(--glass-strong); color: #fff; border: 1px solid var(--glass-border);
   border-radius: 10px; padding: 12px;
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); /* sin prefijo al final: el minificador conserva solo la última */
+  backdrop-filter: var(--blur);
 }
 .search-box input { flex: 1; border: none; outline: none; font: inherit; font-size: 15px; background: none; color: #fff; }
 .search-box input::placeholder { color: #ffffff99; }
@@ -138,7 +138,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
   display: flex; z-index: 2;
   background: rgba(0, 0, 0, 0.45);
   border-top: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); /* sin prefijo al final: el minificador conserva solo la última */
+  backdrop-filter: var(--blur);
 }
 .bottom-nav button {
   flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
@@ -150,7 +150,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 .glass {
   background: var(--glass-strong);
   border: 1px solid var(--glass-border);
-  -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); /* sin prefijo al final: el minificador conserva solo la última */
+  backdrop-filter: var(--blur);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 .category { border: 1px solid var(--glass-border); }
@@ -377,7 +377,7 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 .lb { position: absolute; inset: 0; z-index: 30; }
 .lb-scrim {
   position: absolute; inset: 0; opacity: 0; will-change: opacity;
-  background: rgba(0, 0, 0, .5); backdrop-filter: blur(18px) saturate(120%); -webkit-backdrop-filter: blur(18px) saturate(120%);
+  background: rgba(0, 0, 0, .5); backdrop-filter: blur(18px) saturate(120%);
 }
 /* Sin la transición de la tarjeta del muro (peleaba con la animación y daba brincos) y sin
    backdrop-filter propio: debajo ya está el fondo desenfocado, y así la GPU solo la mueve. */
@@ -392,11 +392,11 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 }
 .lb.in .lb-actions { opacity: 1; transform: translate(-50%, 0); transition-delay: .2s; }
 .lb-ask { font-size: 14px; color: rgba(255, 255, 255, .85); margin-right: 4px; }
-.lb-del { color: #ffb3b3; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.lb-del { color: #ffb3b3; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); backdrop-filter: blur(14px); }
 .lb-yes { background: rgba(220, 60, 60, .85); color: #fff; }
 .lb-close {
   position: absolute; top: calc(14px + var(--safe-top)); right: 14px;
-  background: rgba(255,255,255,.1); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: rgba(255,255,255,.1); backdrop-filter: blur(14px);
   opacity: 0; transition: opacity .3s ease; z-index: 2;
 }
 .lb.in .lb-close { opacity: 1; }
@@ -465,6 +465,85 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 .switch.on::after { transform: translateX(18px); }
 
 /* ---------- Gestos ---------- */
-.sub-header { display: flex; align-items: center; gap: 4px; margin-left: -10px; }
+.sub-header { display: flex; align-items: center; gap: 4px; margin-left: -10px; position: relative; z-index: 3; }
 .side-menu.open { touch-action: pan-y; }
 .lb, .ss-head { touch-action: none; }
+
+/* ---------- Matemáticos: muro en Buscar ---------- */
+/* Píldora horizontal: el nombre a la izquierda y la figura a la derecha. Las fotos tienen los ojos
+   en el centro (cámara a distancia fija de los ojos), así todos quedan a la misma altura; la cabeza
+   se sale por arriba. La foto (3:4, 60 % del ancho) solo se recorta por abajo y por la derecha. */
+.mate-wall { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.mcard { --h: .387; display: block; width: 100%; container-type: inline-size; padding-top: 7cqi; transition: transform .15s; }
+.mcard:active { transform: scale(.98); }
+.mc-body {
+  position: relative; display: block; height: calc(var(--h) * 100cqi); border-radius: 9cqi;
+  background:
+    radial-gradient(circle at 76% 30%, rgba(255, 255, 255, .26), transparent 55%),
+    linear-gradient(170deg, color-mix(in srgb, var(--c) 72%, #fff 28%), color-mix(in srgb, var(--c) 72%, #0b0b0d));
+  box-shadow: 0 2.86cqi 8.57cqi rgba(0, 0, 0, .5), inset 0 0 0 .29cqi rgba(255, 255, 255, .24), inset 0 .57cqi 0 rgba(255, 255, 255, .3);
+}
+.mc-fig {
+  position: absolute; top: -32cqi; right: -6cqi; width: 60cqi; height: 80cqi;
+  clip-path: inset(-30cqi 6cqi calc((48 - var(--h) * 100) * 1cqi) 0 round 0 0 9cqi 9cqi);
+  pointer-events: none;
+}
+.mc-name {
+  position: absolute; left: 6cqi; right: 44cqi; top: 0; bottom: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: .6cqi; min-width: 0;
+}
+.mc-name b { font-size: 8.4cqi; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-name small { font-size: 6cqi; color: rgba(255, 255, 255, .72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Página biográfica ---------- */
+.mate-stage {
+  position: relative; height: min(52vh, 420px); margin: 0 -16px 8px;
+  background: radial-gradient(ellipse 60% 55% at 50% 58%, color-mix(in srgb, var(--c) 60%, #fff 15%) 0%, transparent 72%);
+}
+.mate-stage { --head-room: 120px; }
+/* Más alto que su caja, hacia arriba: lo que se salga al animarse pasa por detrás de la barra de arriba */
+.mate-canvas { position: absolute; left: 0; width: 100%; top: calc(-1 * var(--head-room)); height: calc(100% + var(--head-room)); }
+.mate-stage .mate-canvas { opacity: 0; transition: opacity .4s ease; }
+.mate-stage.ready .mate-canvas { opacity: 1; }
+.mate-name { font-size: 26px; font-weight: 800; line-height: 1.15; }
+.mate-sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.mate-areas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.mate-areas .chip { font-size: 12px; padding: 5px 11px; }
+.mate-resumen { font-size: 17px; font-weight: 700; line-height: 1.4; margin-top: 18px; }
+.mate-bio p { font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, .82); margin-top: 12px; }
+
+/* Relaciones: maestros, alumnos, rivales... Las de matemáticos de la lista abren su página */
+.mate-rels { margin-top: 28px; }
+.mate-rels h2 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+.rel-row {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 0; text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.rel-row:last-child { border-bottom: 0; }
+.rel-row.link { transition: transform .15s; }
+.rel-row.link:active { transform: scale(.98); }
+/* Foto 3:4 con los ojos en el centro: ampliada y subida para que en el círculo quede la cara */
+.rel-av {
+  position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 72%, #fff 28%), color-mix(in srgb, var(--c) 72%, #0b0b0d));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2);
+}
+.rel-av img { position: absolute; width: 200%; left: -50%; top: -78%; pointer-events: none; }
+.rel-av.plain {
+  display: grid; place-items: center; background: rgba(255, 255, 255, .1);
+  font-size: 18px; font-weight: 800; color: rgba(255, 255, 255, .7);
+}
+.rel-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; padding-top: 2px; }
+.rel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.rel-head b { font-size: 15px; font-weight: 700; margin-right: 2px; }
+.rel-tag {
+  font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 255, 255, .12); color: rgba(255, 255, 255, .85);
+}
+.rel-tag.maestro, .rel-tag.alumno { background: rgba(96, 165, 250, .2); color: #a9cdfc; }
+.rel-tag.rival { background: rgba(248, 113, 113, .2); color: #fca5a5; }
+.rel-tag.colega { background: rgba(74, 222, 128, .18); color: #9ee8b8; }
+.rel-tag.familia { background: rgba(251, 191, 36, .2); color: #fcd57a; }
+.rel-tag.influencia, .rel-tag.legado { background: rgba(192, 132, 252, .2); color: #d8b4fe; }
+.rel-nota { font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .65); }
+.rel-go { align-self: center; font-size: 22px; color: rgba(255, 255, 255, .4); padding-left: 2px; }

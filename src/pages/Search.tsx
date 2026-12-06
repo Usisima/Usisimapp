@@ -1,38 +1,27 @@
 import { useState } from 'react';
-import { categories, items, type Item } from '../data/mock';
 import { SearchIcon } from '../components/Icons';
-import ListRow from '../components/ListRow';
+import MateWall from '../components/MateWall';
+import { searchMates, type Mate } from '../data/mates';
 
-export default function Search({ onSelect }: { onSelect: (i: Item) => void }) {
-  const [q, setQ] = useState('');
-  const results = items.filter((i) => i.title.toLowerCase().includes(q.toLowerCase()));
+// Lo escrito se conserva al volver de la página de un matemático
+let lastQ = '';
+
+export default function Search({ onOpenMate }: { onOpenMate: (m: Mate) => void }) {
+  const [q, setQ] = useState(lastQ);
+  lastQ = q;
+  const results = searchMates(q);
 
   return (
     <div className="page">
       <h1 className="page-title">Buscar</h1>
       <label className="search-box">
         <SearchIcon />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="¿Qué quieres encontrar?" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Busca un matemático, un área o un lugar" />
       </label>
 
-      {q ? (
-        <div className="list">
-          {results.map((it) => <ListRow key={it.id} item={it} onClick={() => onSelect(it)} />)}
-          {results.length === 0 && <p className="empty">Sin resultados para “{q}”</p>}
-        </div>
-      ) : (
-        <>
-          <h2>Explorar todo</h2>
-          <div className="category-grid">
-            {categories.map((c) => (
-              <div key={c.name} className="category" style={{ background: c.color }}>
-                <strong>{c.name}</strong>
-                <div className="category-art" />
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      <h2>{q.trim() ? `${results.length} resultado${results.length === 1 ? '' : 's'}` : 'Matemáticos'}</h2>
+      {results.length ? <MateWall mates={results} onOpen={onOpenMate} />
+        : <p className="empty">Nadie coincide con “{q}”</p>}
     </div>
   );
 }

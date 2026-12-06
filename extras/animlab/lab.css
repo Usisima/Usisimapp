@@ -1,0 +1,17 @@
+/* ---------- Laboratorio de animaciones ---------- */
+.feature-tile + .feature-tile { margin-top: 10px; }
+.ft-thumb.ft-model { background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, .22), transparent 70%); overflow: hidden; }
+.ft-thumb.ft-model img { position: absolute; inset: auto; left: 50%; top: 50%; width: 150%; height: auto; transform: translate(-50%, -50%); border-radius: 0; box-shadow: none; }
+.lab-page .sub-header .page-title { font-size: 20px; }
+/* El visor y los controles se quedan arriba mientras se recorre la lista */
+.lab-sticky { position: sticky; top: calc(-1 * var(--safe-top) - 12px); z-index: 2; margin: 0 -16px; padding: 0 16px 10px; background: linear-gradient(#000 85%, transparent); }
+.lab-stage { height: min(38vh, 300px); margin: 0 -16px; }
+.lab-now { text-align: center; font-weight: 700; font-size: 15px; margin: 2px 0 8px; text-transform: capitalize; }
+.lab-controls { display: flex; gap: 6px; overflow-x: auto; }
+.lab-controls::-webkit-scrollbar { display: none; }
+.lab-controls .chip { padding: 6px 11px; font-size: 12px; }
+.lab-sep { flex: 0 0 6px; }
+.lab-count { margin-top: 8px; font-size: 13px; }
+.lab-group h2 { font-size: 16px; margin: 18px 0 8px; }
+.lab-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-list .chip { font-size: 12px; padding: 6px 11px; }
