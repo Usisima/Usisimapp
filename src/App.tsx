@@ -32,11 +32,13 @@ export default function App() {
   tabRef.current = tab;
   const history = useRef<Tab[]>([]); // pantallas anteriores, para «atrás»
   const fromMenu = useRef(new Set<Tab>()); // páginas abiertas desde el menú lateral
+  const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
 
   const changeTab = (next: Tab, record = true, back = false, menu = false) => {
     const cur = tabRef.current;
     if (next === cur) return;
     if (record) history.current = [...history.current.filter((t) => t !== cur), cur].slice(-10);
+    if (record && !BAR.includes(next)) origin.current.set(next, BAR.includes(cur) ? cur : origin.current.get(cur) ?? 'home');
     if (menu) fromMenu.current.add(next);
     else if (record) fromMenu.current.delete(next);
     // La dirección sigue al usuario. Las páginas del menú lateral entran desde la derecha y, al
@@ -48,6 +50,9 @@ export default function App() {
       : fromMenu.current.has(cur) ? 'back'
       : back ? 'back'
       : BAR.includes(cur) && BAR.includes(next) ? (BAR.indexOf(next) > BAR.indexOf(cur) ? 'fwd' : 'back')
+      // De una página interior a la barra: está «junto» a la pestaña desde la que se abrió; ir a
+      // esa pestaña o a una de su izquierda es regresar, a una de su derecha es avanzar.
+      : BAR.includes(next) ? (BAR.indexOf(next) <= BAR.indexOf(origin.current.get(cur) ?? 'home') ? 'back' : 'fwd')
       : 'fwd';
     // La página actual se queda (misma instancia, con su estado) y sale deslizándose desde donde
     // estaba el scroll; se saca del flujo para que la nueva empiece arriba.
