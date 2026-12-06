@@ -158,7 +158,8 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
         ) : (
           <>
             <p className="muted">No encontré la letra de esta canción. Escribe los versos que quieras (uno por línea):</p>
-            <textarea className="ss-own" rows={6} placeholder="Escribe aquí…" value={own} onChange={(e) => setOwn(e.target.value)} />
+            <textarea className="ss-own" rows={6} placeholder="Escribe aquí…" value={own} onChange={(e) => setOwn(e.target.value)}
+              onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); }} />
           </>
         )}
       </>

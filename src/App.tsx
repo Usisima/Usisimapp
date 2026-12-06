@@ -39,7 +39,12 @@ export default function App() {
   const changeTab = (next: Tab, record = true, back = false, menu = false) => {
     const cur = tabRef.current;
     if (next === cur) return;
-    if (record) history.current = [...history.current.filter((t) => t !== cur), cur].slice(-10);
+    // Historial como pila: volver a una pantalla que ya está en él lo recorta hasta ahí
+    // (Inicio → Buscar → Biblioteca → Inicio deja el historial vacío: «atrás» en Inicio sale).
+    if (record) {
+      const i = history.current.indexOf(next);
+      history.current = i >= 0 ? history.current.slice(0, i) : [...history.current, cur].slice(-10);
+    }
     if (record && !BAR.includes(next)) origin.current.set(next, BAR.includes(cur) ? cur : origin.current.get(cur) ?? 'home');
     // La dirección sigue al usuario: abrir una página (también desde el menú lateral) entra por la
     // derecha; regresar, por la izquierda; entre pestañas de la barra, hacia donde está la pestaña.

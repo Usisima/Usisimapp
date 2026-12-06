@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Negro detrás de la WebView: si Android la reacomoda, no asoma el gris del tema -->
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 
 
