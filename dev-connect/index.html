@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+  <title>Usisima Dev</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+      padding: 32px 24px; background: #121212; color: #fff;
+      font-family: system-ui, -apple-system, Roboto, sans-serif;
+    }
+    h1 { font-size: 26px; margin-bottom: 6px; }
+    p { color: #b3b3b3; font-size: 14px; line-height: 1.5; }
+    label { display: block; font-size: 13px; color: #b3b3b3; margin: 24px 0 8px; }
+    .row { display: flex; gap: 8px; }
+    input {
+      flex: 1; min-width: 0; padding: 14px; border-radius: 6px; border: 1px solid #333;
+      background: #1f1f1f; color: #fff; font-size: 17px; outline: none;
+    }
+    input:focus { border-color: #1ed760; }
+    #port { flex: 0 0 90px; }
+    button {
+      width: 100%; margin-top: 20px; padding: 15px; border: none; border-radius: 999px;
+      background: #1ed760; color: #000; font-size: 16px; font-weight: 700;
+    }
+    button:disabled { opacity: .5; }
+    #status { margin-top: 18px; min-height: 40px; font-size: 14px; }
+    .err { color: #f87171; }
+    .ok { color: #1ed760; }
+    code { background: #2a2a2a; padding: 2px 6px; border-radius: 4px; color: #fff; }
+  </style>
+</head>
+<body>
+  <h1>Usisima Dev</h1>
+  <p>Conecta con el servidor de tu PC para ver los cambios en tiempo real. En el PC ejecuta <code>npm run dev</code> y usa la IP que aparece como <b>Network</b>.</p>
+
+  <label for="ip">IP del PC y puerto</label>
+  <div class="row">
+    <input id="ip" inputmode="decimal" placeholder="192.168.1.50" autocomplete="off" />
+    <input id="port" inputmode="numeric" value="5173" />
+  </div>
+  <button id="go">Conectar</button>
+  <div id="status"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const status = (msg, cls = '') => { $('status').className = cls; $('status').innerHTML = msg; };
+    const saved = JSON.parse(localStorage.getItem('devServer') || 'null');
+    if (saved) { $('ip').value = saved.ip; $('port').value = saved.port; }
+
+    async function reachable(url) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 4000);
+      try { await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal }); return true; }
+      catch { return false; }
+      finally { clearTimeout(t); }
+    }
+
+    async function connect() {
+      const ip = $('ip').value.trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+      const port = $('port').value.trim() || '5173';
+      if (!ip) return status('Escribe la IP de tu PC.', 'err');
+      const url = `http://${ip}:${port}/`;
+      $('go').disabled = true;
+      status(`Conectando con ${url}…`);
+      if (await reachable(url)) {
+        localStorage.setItem('devServer', JSON.stringify({ ip, port }));
+        status('Conectado. Cargando…', 'ok');
+        location.href = url;
+      } else {
+        $('go').disabled = false;
+        status('No responde. Revisa que <code>npm run dev</code> esté corriendo, que estés en la misma Wi‑Fi y que el firewall de Windows permita el acceso.', 'err');
+      }
+    }
+
+    $('go').addEventListener('click', connect);
+    $('port').addEventListener('keydown', (e) => e.key === 'Enter' && connect());
+    $('ip').addEventListener('keydown', (e) => e.key === 'Enter' && connect());
+  </script>
+</body>
+</html>

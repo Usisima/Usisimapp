@@ -48,17 +48,34 @@ jobs:
       - name: Renombrar APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk Usisima.apk
 
-      - name: Subir artefacto
+      - name: Compilar APK de desarrollo (Usisima Dev)
+        env:
+          CAP_DEV_APP: '1'
+        run: |
+          npx cap sync android
+          sed -i 's/applicationId "com.usisima.app"/applicationId "com.usisima.app.dev"/' android/app/build.gradle
+          sed -i 's/>Usisima</>Usisima Dev</g' android/app/src/main/res/values/strings.xml
+          cd android && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../Usisima-dev.apk
+
+      - name: Subir artefactos
         uses: actions/upload-artifact@v4
         with:
           name: Usisima-apk
-          path: Usisima.apk
+          path: |
+            Usisima.apk
+            Usisima-dev.apk
 
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Usisima build ${{ github.run_number }}
-          body: APK generado automáticamente desde ${{ github.sha }}
-          files: Usisima.apk
+          body: |
+            APKs generados automáticamente desde ${{ github.sha }}
+            - **Usisima.apk**: la app.
+            - **Usisima-dev.apk**: app de desarrollo; escribe la IP de tu PC (con `npm run dev` corriendo) y verás los cambios en tiempo real.
+          files: |
+            Usisima.apk
+            Usisima-dev.apk
           make_latest: true

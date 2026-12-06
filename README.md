@@ -33,4 +33,7 @@ App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora
 
 ## APK automático
 
-Cada push a `main` ejecuta GitHub Actions, compila el APK y lo publica en **Releases** (también queda como artefacto del workflow). Es un APK *debug*: se instala directamente activando "instalar apps de origen desconocido".
+Cada push a `main` ejecuta GitHub Actions y publica en **Releases** dos APK (*debug*, se instalan activando "apps de origen desconocido"):
+
+- **Usisima.apk**: la app con la web empaquetada.
+- **Usisima-dev.apk** ("Usisima Dev", se instala junto a la otra): al abrirla pide la IP de tu PC. Con `npm run dev` corriendo en el PC (misma Wi‑Fi), carga ese servidor y se recarga en vivo al guardar cambios, sin Android Studio. Recuerda la última IP; para cambiarla o reconectar, cierra la app por completo y vuelve a abrirla. La pantalla de conexión está en `dev-connect/index.html`.
