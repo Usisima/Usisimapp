@@ -24,6 +24,9 @@ export default function App() {
   // La dirección se decide al navegar (no con el ajuste), así cambiarlo no reinicia la página actual
   const [dir, setDir] = useState<Dir>('static');
   const [leaving, setLeaving] = useState<Leaving | null>(null);
+  // Pausa de dos cuadros al cambiar: la página nueva se monta y se dibuja antes de que arranque
+  // el deslizamiento, así el primer cuadro (el más caro) no se come el inicio de la animación.
+  const [hold, setHold] = useState(false);
   const [current, setCurrent] = useState<Item>(items[0]);
   const { animatedBg } = useSettings();
   const contentRef = useRef<HTMLElement>(null);
@@ -31,7 +34,6 @@ export default function App() {
   const tabRef = useRef(tab);
   tabRef.current = tab;
   const history = useRef<Tab[]>([]); // pantallas anteriores, para «atrás»
-  const fromMenu = useRef(new Set<Tab>()); // páginas abiertas desde el menú lateral
   const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
 
   const changeTab = (next: Tab, record = true, back = false, menu = false) => {
@@ -39,15 +41,11 @@ export default function App() {
     if (next === cur) return;
     if (record) history.current = [...history.current.filter((t) => t !== cur), cur].slice(-10);
     if (record && !BAR.includes(next)) origin.current.set(next, BAR.includes(cur) ? cur : origin.current.get(cur) ?? 'home');
-    if (menu) fromMenu.current.add(next);
-    else if (record) fromMenu.current.delete(next);
-    // La dirección sigue al usuario. Las páginas del menú lateral entran desde la derecha y, al
-    // salir de ellas (a donde sea, también con «atrás»), la siguiente entra desde la izquierda. Si no: regresar va hacia la izquierda; entre pestañas
-    // de la barra, hacia donde está la pestaña; abrir cualquier otra página, hacia la derecha.
+    // La dirección sigue al usuario: abrir una página (también desde el menú lateral) entra por la
+    // derecha; regresar, por la izquierda; entre pestañas de la barra, hacia donde está la pestaña.
     const still = !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const d: Dir = still ? 'static'
       : menu ? 'fwd'
-      : fromMenu.current.has(cur) ? 'back'
       : back ? 'back'
       : BAR.includes(cur) && BAR.includes(next) ? (BAR.indexOf(next) > BAR.indexOf(cur) ? 'fwd' : 'back')
       // De una página interior a la barra: está «junto» a la pestaña desde la que se abrió; ir a
@@ -60,12 +58,19 @@ export default function App() {
     setLeaving(d !== 'static' && el && box && next !== leaving?.tab
       ? { tab: cur, dir: d, style: { position: 'absolute', top: el.offsetTop - box.scrollTop, left: el.offsetLeft, width: el.offsetWidth } }
       : null);
+    setHold(d !== 'static');
     setDir(d);
     setTab(next);
   };
 
   // La nueva página empieza arriba (después de sacar la anterior del flujo)
   useLayoutEffect(() => { contentRef.current?.scrollTo({ top: 0 }); }, [tab]);
+
+  useEffect(() => {
+    if (!hold) return;
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setHold(false)); });
+    return () => cancelAnimationFrame(raf);
+  }, [hold, tab]);
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
   useEffect(() => setBackFallback(() => {
@@ -95,12 +100,12 @@ export default function App() {
       <Background />
       <main className="content" ref={contentRef}>
         {shown.map(({ t, leave }) => leave ? (
-          <div key={t} className={`page-anim leave ${leaving!.dir}`} style={leaving!.style} aria-hidden
+          <div key={t} className={`page-anim leave ${leaving!.dir}${hold ? ' hold' : ''}`} style={leaving!.style} aria-hidden
             onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLeaving(null); }}>
             {page(t)}
           </div>
         ) : (
-          <div key={t} ref={pageRef} className={`page-anim enter ${dir}`}>{page(t)}</div>
+          <div key={t} ref={pageRef} className={`page-anim enter ${dir}${hold ? ' hold' : ''}`}>{page(t)}</div>
         ))}
       </main>
       <MiniPlayer item={current} />
