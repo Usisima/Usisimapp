@@ -17,6 +17,7 @@
     "@capacitor/core": "^9.1.0",
     "@capacitor/status-bar": "^9.0.2",
     "@types/three": "^0.187.0",
+    "katex": "^0.19.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.187.0"

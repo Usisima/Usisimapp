@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 // Almacenes pequeños guardados en el teléfono (localStorage) y compartidos por toda la app
 
-function createStore<T extends object>(key: string | null, initial: T) {
+export function createStore<T extends object>(key: string | null, initial: T) {
   let value: T = initial;
   try {
     const raw = key && localStorage.getItem(key);
@@ -30,6 +30,15 @@ export interface Settings { animatedBg: boolean; tabAnim: boolean }
 export const profileStore = createStore<Profile>('usisima:perfil', { name: 'Usuario', photo: null, since: Date.now() });
 export const settingsStore = createStore<Settings>('usisima:ajustes', { animatedBg: true, tabAnim: true });
 export const menuStore = createStore<{ open: boolean }>(null, { open: false }); // no se guarda
+
+// Matemáticos abiertos hace poco, del más reciente al más antiguo (para «Recientes» en Inicio)
+export const recentStore = createStore<{ ids: string[] }>('usisima:recientes', { ids: [] });
+export const useRecent = () => useSyncExternalStore(recentStore.subscribe, recentStore.get).ids;
+export function pushRecent(id: string) {
+  const ids = recentStore.get().ids;
+  if (ids[0] === id) return;
+  recentStore.set({ ids: [id, ...ids.filter((x) => x !== id)].slice(0, 15) });
+}
 
 export const useProfile = () => useSyncExternalStore(profileStore.subscribe, profileStore.get);
 export const useSettings = () => useSyncExternalStore(settingsStore.subscribe, settingsStore.get);

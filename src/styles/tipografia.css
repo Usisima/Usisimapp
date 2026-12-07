@@ -1,0 +1,96 @@
+/* =====================================================================================
+   Tipografía de Ukishima
+   - DM Sans (variable 100–1000): todo el texto de la interfaz y de lectura.
+   - Playfair Display (variable 400–900, con cursiva): títulos de página y de sección y nombres.
+   - DM Mono (400/500): números y metadatos (créditos, claves, años, contadores, etiquetas).
+   Archivos copiados de Ukishima/assets/fonts (solo latino y latino extendido) y servidos en
+   local: funcionan sin conexión dentro de la app. Para volver a la fuente del sistema basta con
+   quitar `import './styles/tipografia.css'` de src/main.tsx.
+   ===================================================================================== */
+
+@font-face {
+  font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap;
+  src: url(../assets/fonts/dm-sans-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Sans'; font-style: normal; font-weight: 100 1000; font-display: swap;
+  src: url(../assets/fonts/dm-sans-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display'; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(../assets/fonts/playfair-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display'; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url(../assets/fonts/playfair-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Playfair Display'; font-style: italic; font-weight: 400 900; font-display: swap;
+  src: url(../assets/fonts/playfair-italic-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Playfair Display'; font-style: italic; font-weight: 400 900; font-display: swap;
+  src: url(../assets/fonts/playfair-italic-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(../assets/fonts/dm-mono-400-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Mono'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(../assets/fonts/dm-mono-400-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'DM Mono'; font-style: normal; font-weight: 500 900; font-display: swap; /* lo más grueso que hay */
+  src: url(../assets/fonts/dm-mono-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'DM Mono'; font-style: normal; font-weight: 500 900; font-display: swap;
+  src: url(../assets/fonts/dm-mono-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  --font-sans: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-mono: 'DM Mono', ui-monospace, 'Courier New', monospace;
+}
+
+/* ---------- Texto general: DM Sans ---------- */
+body { font-family: var(--font-sans); }
+.book.articulo .book-title { font-family: var(--font-sans); }
+
+/* ---------- Títulos y nombres: Playfair Display ---------- */
+h2, .page-title, .greeting, .pf-name, .pf-name-edit input, .mate-name, .thm-name,
+.ss-title, .sm-profile strong, .songs-empty b, .ao-bloque h3, .mc-name b, .cover-title, .pf-stats strong {
+  font-family: var(--font-serif);
+}
+.page-title, .greeting { font-weight: 700; letter-spacing: -.005em; }
+h2 { font-weight: 700; letter-spacing: 0; }
+.mate-name { font-weight: 800; letter-spacing: -.005em; line-height: 1.12; }
+.thm-name { font-weight: 700; }
+.mc-name b { font-weight: 800; }
+.pf-stats strong { font-weight: 700; }
+/* Frase del matemático y capitular de la biografía: Playfair en cursiva / gruesa */
+.mate-tagline { font-family: var(--font-serif); font-style: italic; font-size: 17px; font-weight: 400; line-height: 1.5; }
+.bio-card p.bio-lead::first-letter { font-family: var(--font-serif); font-weight: 800; }
+
+/* ---------- Números y metadatos: DM Mono ---------- */
+.materia-pill small, .materia-tag, .mt-head small, .thm-year, .thm-n, .card-head span, .cp-id,
+.rel-group h3 small, .obra-filters button small, .mate-tabs button small, .mate-facts dt, .thm-why b,
+.cover-type, .cover-year {
+  font-family: var(--font-mono); font-style: normal;
+}
+.mate-facts dt, .thm-why b { font-weight: 500; letter-spacing: .06em; }
+.cover-type { font-weight: 500; letter-spacing: .14em; }
+.materia-pill small { letter-spacing: -.02em; }
+.thm-n { font-weight: 500; }

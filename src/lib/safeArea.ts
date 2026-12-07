@@ -31,3 +31,14 @@ addEventListener('focusout', (e) => {
   clearTimeout(timer);
   timer = window.setTimeout(() => { typing = isField(document.activeElement); apply(); }, 800);
 });
+
+// Al enfocar un campo, el navegador puede desplazar contenedores con overflow:hidden (la app, el
+// documento) para dejarlo a la vista. Eso arrastraría el fondo y la barra inferior: se devuelven a 0.
+// (Solo se desplaza de verdad .content y las hojas; esas no se tocan.)
+document.addEventListener('scroll', (e) => {
+  const t = e.target;
+  if (t === document) { if (scrollY || scrollX) scrollTo(0, 0); return; }
+  if (t instanceof HTMLElement && t.matches('.app, #root, body') && (t.scrollTop || t.scrollLeft)) {
+    t.scrollTop = 0; t.scrollLeft = 0;
+  }
+}, { capture: true, passive: true });

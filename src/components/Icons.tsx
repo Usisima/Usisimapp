@@ -43,3 +43,31 @@ export const CameraIcon = () => (
 export const BackIcon = () => (
   <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
 );
+export const SortIcon = () => (
+  <svg {...base}><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5" /></svg>
+);
+export const GroupIcon = () => (
+  <svg {...base}><path d="M4 5h16M4 12h16M4 19h16" /></svg>
+);
+export const GridIcon = () => (
+  <svg {...base}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>
+);
+export const CheckIcon = () => (
+  <svg {...base}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+);
+export const PencilIcon = () => (
+  <svg {...base}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
+);
+export const ListIcon = () => (
+  <svg {...base}><rect x="3" y="4.5" width="5" height="5" rx="1" /><rect x="3" y="14.5" width="5" height="5" rx="1" /><path d="M11 7h10M11 17h10" /></svg>
+);
+export const SectionsIcon = () => (
+  <svg {...base}><path d="M4 4h16M4 13h16" /><rect x="4" y="7" width="7" height="3" rx=".8" /><rect x="13" y="7" width="7" height="3" rx=".8" /><rect x="4" y="16" width="7" height="3" rx=".8" /><rect x="13" y="16" width="7" height="3" rx=".8" /></svg>
+);
+// Vista portadas ↔ lista: los 4 bloques se transforman en 2 bloques y 2 líneas (las coordenadas
+// van en CSS, .view-icon, para que la transición las anime)
+export const ViewIcon = ({ lista }: { lista: boolean }) => (
+  <svg {...base} className={lista ? 'view-icon lista' : 'view-icon'}>
+    <rect className="vi-a" /><rect className="vi-b" /><rect className="vi-c" /><rect className="vi-d" />
+  </svg>
+);

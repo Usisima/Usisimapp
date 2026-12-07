@@ -1,12 +1,13 @@
 import { HomeIcon, LibraryIcon, SearchIcon } from './Icons';
+import { tapProps } from '../lib/tap';
 
 // lyrics, profile y settings son páginas sin botón en la barra (se abren desde Inicio o el menú lateral)
-export type Tab = 'home' | 'search' | 'library' | 'lyrics' | 'profile' | 'settings' | 'mate';
+export type Tab = 'home' | 'search' | 'library' | 'lyrics' | 'profile' | 'settings' | 'mate' | 'materia';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Inicio' },
   { id: 'search', label: 'Buscar' },
-  { id: 'library', label: 'Tu biblioteca' },
+  { id: 'library', label: 'Tus materias' },
 ];
 
 export default function BottomNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
@@ -15,7 +16,7 @@ export default function BottomNav({ active, onChange }: { active: Tab; onChange:
       {tabs.map(({ id, label }) => {
         const on = active === id;
         return (
-          <button key={id} className={on ? 'active' : ''} onClick={() => onChange(id)}>
+          <button key={id} className={on ? 'active' : ''} {...tapProps(() => onChange(id))}>
             {id === 'home' && <HomeIcon filled={on} />}
             {id === 'search' && <SearchIcon />}
             {id === 'library' && <LibraryIcon filled={on} />}

@@ -21,3 +21,12 @@ android/captures/
 # Visor 3D: se queda solo en local, fuera del repositorio
 src/components/ModelViewer.tsx
 public/models/
+
+# Material de trabajo que la app no usa: se queda en local
+extras/cd/
+extras/estilo-respaldo/
+extras/fotos/
+scripts/cd-clear.py
+scripts/componer-discos.py
+scripts/discos-transparentes.py
+.vscode/

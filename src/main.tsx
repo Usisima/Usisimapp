@@ -4,6 +4,7 @@ import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import App from './App';
 import './styles/global.css';
+import './styles/tipografia.css';
 import './lib/safeArea';
 
 if (Capacitor.isNativePlatform()) {
