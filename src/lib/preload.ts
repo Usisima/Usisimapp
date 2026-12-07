@@ -1,4 +1,5 @@
 import { MATES, mateImg } from '../data/mates';
+import { BLOQUES, materiaImg, misMaterias, subscribeMaterias } from '../data/materias';
 
 // Precarga en segundo plano, tras arrancar, para que nada aparezca con retraso:
 // 1) las fotos de los matemáticos (≈730 KB), descargadas y decodificadas, así las pills del muro y
@@ -32,4 +33,35 @@ export function preloadMates() {
       .then(({ warmViewer }) => warmViewer(MATES[0].state))
       .catch((e) => console.warn('Precarga del visor:', e));
   }, 4000), 1500);
+}
+
+// Portadas de «Tus materias». Las de tus materias (obligatorias, optativas añadidas, fotos propias)
+// se cargan y decodifican ya, y otra vez cuando cambian; las del catálogo de optativas, en segundo
+// plano y en tandas pequeñas, para que al pasar a «Optativas» ya estén listas. Se guardan las
+// referencias (como con las fotos): el navegador conserva la imagen y no vuelve a leerla.
+const covers = new Map<string, HTMLImageElement>();
+function warmCover(src: string) {
+  if (covers.has(src)) return;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = src;
+  img.decode().catch(() => {});
+  covers.set(src, img);
+}
+
+let coversStarted = false;
+export function preloadMaterias() {
+  if (coversStarted) return;
+  coversStarted = true;
+
+  const mine = () => misMaterias().forEach((m) => warmCover(materiaImg(m)));
+  mine();
+  subscribeMaterias(mine);
+
+  const queue = [...new Set(BLOQUES.flatMap((b) => b.materias.map((m) => materiaImg(m))))];
+  const batch = () => {
+    for (let n = 0; n < 6 && queue.length; n++) warmCover(queue.shift()!);
+    if (queue.length) whenIdle(batch, 2000);
+  };
+  setTimeout(() => whenIdle(batch, 3000), 800);
 }

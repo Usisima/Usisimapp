@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Background from './components/Background';
 import BottomNav, { type Tab } from './components/BottomNav';
-import MiniPlayer from './components/MiniPlayer';
+import MiniPlayer, { type Now } from './components/MiniPlayer';
 import SideMenu from './components/SideMenu';
 import Home from './pages/Home';
 import Search from './pages/Search';
@@ -10,16 +10,38 @@ import Lyrics from './pages/Lyrics';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import MatePage from './pages/MatePage';
-import { MATES, type Mate } from './data/mates';
-import { items, type Item } from './data/mock';
-import { settingsStore, useSettings } from './data/profile';
+import MateriaPage from './pages/MateriaPage';
+import { SEMESTRES, materiaById, pushMateriaReciente, type Materia } from './data/materias';
+import { MATES, mateById, type Mate } from './data/mates';
+import { type Item } from './data/mock';
+import { pushRecent, settingsStore, useSettings } from './data/profile';
 import { setBackFallback, useBackHandler } from './lib/back';
-import { preloadMates } from './lib/preload';
+import { preloadMates, preloadMaterias } from './lib/preload';
+import { stopScroll } from './lib/tap';
 
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
 
 // fwd: la nueva entra por la derecha y la anterior sale por la izquierda; back: al revés
-type Dir = 'fwd' | 'back' | 'static';
+// up: abierta desde el reproductor, sube desde abajo; down: al regresar de ella, baja
+// El reproductor recuerda lo último que abriste (matemático o materia) entre sesiones; si nunca
+// abriste nada, no se muestra
+const NOW_KEY = 'usisima:reproductor';
+function loadNow(): Now | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(NOW_KEY) ?? 'null') as { kind: string; id: string } | null;
+    const mate = v?.kind === 'mate' ? mateById(v.id) : undefined;
+    if (mate) return { kind: 'mate', mate };
+    const materia = v?.kind === 'materia' ? materiaById(v.id) : undefined;
+    if (materia) return { kind: 'materia', materia };
+  } catch { /* dato viejo o dañado: sin reproductor */ }
+  return null;
+}
+function saveNow(n: Now) {
+  if (n.kind === 'mate') localStorage.setItem(NOW_KEY, JSON.stringify({ kind: 'mate', id: n.mate.id }));
+  else if (n.kind === 'materia') localStorage.setItem(NOW_KEY, JSON.stringify({ kind: 'materia', id: n.materia.id }));
+}
+
+type Dir = 'fwd' | 'back' | 'up' | 'down' | 'static';
 interface Leaving { tab: Tab; dir: Dir; style: CSSProperties }
 
 export default function App() {
@@ -30,7 +52,11 @@ export default function App() {
   // Pausa de dos cuadros al cambiar: la página nueva se monta y se dibuja antes de que arranque
   // el deslizamiento, así el primer cuadro (el más caro) no se come el inicio de la animación.
   const [hold, setHold] = useState(false);
-  const [current, setCurrent] = useState<Item>(items[0]);
+  // Lo que muestra el reproductor: lo último que abriste (matemático o materia)
+  const [now, setNowState] = useState<Now | null>(loadNow);
+  const setNow = (n: Now) => { setNowState(n); saveNow(n); };
+  const setCurrent = (item: Item) => setNow({ kind: 'item', item });
+  const [materia, setMateria] = useState<Materia>(SEMESTRES[0].materias[0]); // la de su página
   const [mate, setMate] = useState<Mate>(MATES[0]); // el de la página biográfica
   // Matemáticos abiertos desde las relaciones de otro: «atrás» vuelve al anterior antes de salir
   const [mateTrail, setMateTrail] = useState<Mate[]>([]);
@@ -44,9 +70,13 @@ export default function App() {
   const nextScroll = useRef(0);
   const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
 
-  const changeTab = (next: Tab, record = true, back = false, menu = false) => {
+  const upTab = useRef<Tab | null>(null); // la página que se abrió desde el reproductor (al regresar, baja)
+  const changeTab = (next: Tab, record = true, back = false, menu = false, up = false) => {
     const cur = tabRef.current;
     if (next === cur) return;
+    // Un campo enfocado (p. ej. la búsqueda de materias) se suelta al cambiar: el teclado se cierra ya,
+    // no cuando termina de salir la página
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     // Historial como pila: volver a una pantalla que ya está en él lo recorta hasta ahí
     // (Inicio → Buscar → Biblioteca → Inicio deja el historial vacío: «atrás» en Inicio sale).
     if (record) {
@@ -58,6 +88,8 @@ export default function App() {
     // derecha; regresar, por la izquierda; entre pestañas de la barra, hacia donde está la pestaña.
     const still = !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const d: Dir = still ? 'static'
+      : up ? 'up'
+      : back && cur === upTab.current ? 'down'
       : menu ? 'fwd'
       : back ? 'back'
       : BAR.includes(cur) && BAR.includes(next) ? (BAR.indexOf(next) > BAR.indexOf(cur) ? 'fwd' : 'back')
@@ -69,11 +101,18 @@ export default function App() {
     // estaba el scroll; se saca del flujo para que la nueva empiece arriba.
     // Al regresar, la pantalla vuelve al scroll en que se dejó; al avanzar, empieza arriba.
     const el = pageRef.current, box = contentRef.current;
+    stopScroll(box); // si la página aún se deslizaba, se frena aquí: la nueva no hereda la inercia
     if (box) scrollMem.current[cur] = box.scrollTop;
     nextScroll.current = back ? scrollMem.current[next] ?? 0 : 0;
+    // En vertical (up/down) la que sale se recorta a lo que se ve en pantalla: si es larga, al subir
+    // una pantalla su parte de abajo seguiría tapando a la nueva
+    const vertical = d === 'up' || d === 'down';
     setLeaving(d !== 'static' && el && box && next !== leaving?.tab
-      ? { tab: cur, dir: d, style: { position: 'absolute', top: el.offsetTop - box.scrollTop + nextScroll.current, left: el.offsetLeft, width: el.offsetWidth } }
+      ? { tab: cur, dir: d, style: vertical
+        ? { position: 'absolute', top: nextScroll.current, left: el.offsetLeft, width: el.offsetWidth, height: box.clientHeight, overflow: 'hidden', '--shift': `${el.offsetTop - box.scrollTop}px` } as CSSProperties
+        : { position: 'absolute', top: el.offsetTop - box.scrollTop + nextScroll.current, left: el.offsetLeft, width: el.offsetWidth } }
       : null);
+    if (up) upTab.current = next; else if (cur === upTab.current) upTab.current = null;
     setHold(d !== 'static');
     setDir(d);
     setTab(next);
@@ -89,8 +128,8 @@ export default function App() {
   }, [hold, tab]);
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
-  // Fotos de los matemáticos y visor 3D, en segundo plano tras arrancar
-  useEffect(() => preloadMates(), []);
+  // Portadas de tus materias (ya) y de optativas, fotos de los matemáticos y visor 3D, en segundo plano
+  useEffect(() => { preloadMaterias(); preloadMates(); }, []);
 
   useEffect(() => setBackFallback(() => {
     const prev = history.current.pop() ?? (tabRef.current !== 'home' ? 'home' : undefined);
@@ -100,10 +139,19 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }));
 
-  const openMate = (m: Mate) => { setMateTrail([]); setMate(m); changeTab('mate'); };
+  const openMate = (m: Mate, up = false) => { setMateTrail([]); setMate(m); setNow({ kind: 'mate', mate: m }); changeTab('mate', true, false, false, up); };
+  const openMateria = (m: Materia, up = false) => { setMateria(m); setNow({ kind: 'materia', materia: m }); changeTab('materia', true, false, false, up); };
+  // Tocar el reproductor lleva a la página de lo que muestra (si ya estás en ella, no hace nada)
+  const openNow = (n: Now) => {
+    if (n.kind === 'mate' && !(tab === 'mate' && mate.id === n.mate.id)) openMate(n.mate, true);
+    else if (n.kind === 'materia' && !(tab === 'materia' && materia.id === n.materia.id)) openMateria(n.materia, true);
+    else return;
+    if (tab === n.kind) contentRef.current?.scrollTo({ top: 0 }); // misma página con otro contenido: arriba
+  };
   const openRelated = (m: Mate) => {
     setMateTrail((tr) => [...tr, mate].slice(-20));
     setMate(m);
+    setNow({ kind: 'mate', mate: m });
     contentRef.current?.scrollTo({ top: 0 });
   };
   useBackHandler(tab === 'mate' && mateTrail.length > 0, () => {
@@ -112,15 +160,23 @@ export default function App() {
     contentRef.current?.scrollTo({ top: 0 });
   });
 
-  const page = (t: Tab) => {
+  // Cada matemático que se abre pasa al principio de «Recientes», pero solo cuando termina el cambio
+  // de pantalla: mientras Inicio sale deslizándose sigue montado, y su carrusel se reordenaría a la
+  // vista. Ya fuera de pantalla se actualiza en segundo plano y al volver aparece en su nuevo orden.
+  const switching = !!leaving || hold;
+  useEffect(() => { if (tab === 'mate' && !switching) pushRecent(mate.id); }, [tab, mate, switching]);
+  useEffect(() => { if (tab === 'materia' && !switching) pushMateriaReciente(materia.id); }, [tab, materia, switching]);
+
+  const page = (t: Tab, leave = false) => {
     switch (t) {
-      case 'home': return <Home onSelect={setCurrent} onNavigate={(n) => changeTab(n)} />;
-      case 'search': return <Search onOpenMate={openMate} />;
-      case 'library': return <Library onSelect={setCurrent} />;
+      case 'home': return <Home onSelect={setCurrent} onNavigate={(n) => changeTab(n)} onOpenMate={(m) => openMate(m)} onOpenMateria={(m) => openMateria(m)} />;
+      case 'search': return <Search onOpenMate={(m) => openMate(m)} />;
+      case 'library': return <Library active={!leave} onOpenMateria={(m) => openMateria(m)} />;
       case 'lyrics': return <Lyrics onSelect={setCurrent} />;
       case 'profile': return <Profile onNavigate={(n) => changeTab(n)} />;
       case 'settings': return <Settings />;
       case 'mate': return <MatePage mate={mate} onOpenMate={openRelated} />;
+      case 'materia': return <MateriaPage materia={materia} />;
     }
   };
 
@@ -128,19 +184,19 @@ export default function App() {
   const shown: { t: Tab; leave: boolean }[] = leaving ? [{ t: leaving.tab, leave: true }, { t: tab, leave: false }] : [{ t: tab, leave: false }];
 
   return (
-    <div className={animatedBg ? 'app' : 'app still-bg'}>
+    <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}`}>
       <Background />
       <main className="content" ref={contentRef}>
         {shown.map(({ t, leave }) => leave ? (
           <div key={t} className={`page-anim leave ${leaving!.dir}${hold ? ' hold' : ''}`} style={leaving!.style} aria-hidden
             onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLeaving(null); }}>
-            {page(t)}
+            {page(t, true)}
           </div>
         ) : (
           <div key={t} ref={pageRef} className={`page-anim enter ${dir}${hold ? ' hold' : ''}`}>{page(t)}</div>
         ))}
       </main>
-      <MiniPlayer item={current} />
+      {now && <MiniPlayer now={now} onOpen={openNow} />}
       <BottomNav active={tab} onChange={(t) => changeTab(t)} />
       <SideMenu onNavigate={(t) => changeTab(t, true, false, true)} />
     </div>

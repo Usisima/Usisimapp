@@ -187,7 +187,8 @@ export async function createViewer(host: HTMLElement, state: unknown): Promise<(
     // (con tiempos negativos las piezas salían disparadas al abrir)
     const dt = Math.min(Math.max(0, (now - last) / 1000), 0.1);
     last = now;
-    if (document.hidden) return;
+    // Oculta, o su página saliendo con la transición: se queda el último cuadro
+    if (document.hidden || host.closest('.page-anim.leave')) return;
     cur.t += dt * (cur.rate ?? 1);
     if (prev) prev.t += dt * (prev.rate ?? 1);
     if (fade < 1) fade = Math.min(1, fade + dt / FADE);
