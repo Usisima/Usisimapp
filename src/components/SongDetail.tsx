@@ -4,6 +4,8 @@ import LyricCard from './LyricCard';
 import type { Song } from '../data/songs';
 import { useBackHandler } from '../lib/back';
 import { useDrag } from '../lib/drag';
+import { artistaId, cancionId, toggleFavArtista, toggleFavCancion, useFavoritos } from '../data/favoritos';
+import { StarIcon } from './Icons';
 
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const DUR = 420;
@@ -28,6 +30,10 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
   const closing = useRef(false);
   const [shown, setShown] = useState(false);
   const [asking, setAsking] = useState(false);
+  const fav = useFavoritos();
+  // Se guardan como entradas sueltas (como las de la búsqueda); el artista toma la portada como imagen
+  const cid = cancionId(song.title, song.artist), aid = artistaId(song.artist);
+  const favSong = fav.canciones.some((x) => x.id === cid), favArt = fav.artistas.some((x) => x.id === aid);
 
   // Rectángulo de la tarjeta del muro sin el encogido de :active (se mide el layout, no el transform)
   const srcRect = () => {
@@ -160,7 +166,14 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
             <button className="ss-btn lb-del lb-yes" type="button" onClick={remove}>Borrar</button>
           </>
         ) : (
-          <button className="ss-btn lb-del" type="button" onClick={() => setAsking(true)}>Borrar</button>
+          <>
+            {/* Favoritos: la canción y su artista (salen en Inicio) */}
+            <button className={favSong ? 'ss-btn lb-fav on' : 'ss-btn lb-fav'} type="button" aria-pressed={favSong}
+              onClick={() => toggleFavCancion({ id: cid, title: song.title, artist: song.artist, cover: song.cover })}><StarIcon filled={favSong} />Canción</button>
+            <button className={favArt ? 'ss-btn lb-fav on' : 'ss-btn lb-fav'} type="button" aria-pressed={favArt}
+              onClick={() => toggleFavArtista({ id: aid, name: song.artist, image: song.cover })}><StarIcon filled={favArt} />Artista</button>
+            <button className="ss-btn lb-del" type="button" onClick={() => setAsking(true)}>Borrar</button>
+          </>
         )}
       </div>
       <button className="ss-btn ss-close lb-close" type="button" aria-label="Cerrar" onClick={close}>✕</button>

@@ -43,6 +43,9 @@ export const CameraIcon = () => (
 export const BackIcon = () => (
   <svg {...base}><path d="M15 5l-7 7 7 7" /></svg>
 );
+export const ChevronIcon = () => (
+  <svg {...base}><path d="M9 5l7 7-7 7" /></svg>
+);
 export const SortIcon = () => (
   <svg {...base}><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5" /></svg>
 );
@@ -70,4 +73,7 @@ export const ViewIcon = ({ lista }: { lista: boolean }) => (
   <svg {...base} className={lista ? 'view-icon lista' : 'view-icon'}>
     <rect className="vi-a" /><rect className="vi-b" /><rect className="vi-c" /><rect className="vi-d" />
   </svg>
+);
+export const StarIcon = ({ filled }: P) => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z" /></svg>
 );

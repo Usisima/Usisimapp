@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
-import { CloseIcon, PencilIcon, PlusIcon, SearchIcon, SectionsIcon, SortIcon, ViewIcon } from '../components/Icons';
+import { CloseIcon, PencilIcon, PlusIcon, SearchIcon, SectionsIcon, SortIcon, StarIcon, ViewIcon } from '../components/Icons';
 import Avatar from '../components/Avatar';
 import AddOptativaSheet from '../components/AddOptativaSheet';
 import CoverPickerSheet from '../components/CoverPickerSheet';
@@ -11,6 +11,7 @@ import {
   BLOQUES, ORDENES, SEMESTRES, materiaBlur, materiaColor, materiaImg, matches, optativa, ordinal, setMaterias, sortBy, useMaterias,
   type Filtro, type Materia,
 } from '../data/materias';
+import { useFavoritos } from '../data/favoritos';
 
 interface Item { m: Materia; tag?: string }
 interface Group { key: string; title?: string; note?: string; items: Item[] }
@@ -23,6 +24,7 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 // «Optativas» cambia a otra sección: el catálogo de optativas por bloque.
 export default function Library({ active = true, onOpenMateria }: { active?: boolean; onOpenMateria?: (m: Materia) => void }) {
   const { filtro, orden, agrupar, vista, added, covers, custom } = useMaterias();
+  const favs = useFavoritos().materias;
   const lista = vista === 'lista';
   // Portadas ↔ lista: mismas tarjetas con otra clase; el contenedor hace un fundido corto
   const listRef = useRef<HTMLDivElement>(null);
@@ -126,31 +128,32 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
   const toggle = (f: Exclude<Filtro, null>) => setMaterias({ filtro: filtro === f ? null : f });
 
   // Grupos a mostrar según filtro, búsqueda, orden y seccionado
-  let groups: Group[];
-  if (opt) {
-    const where = new Map(added.map((a) => [a.id, a.semestre]));
-    groups = BLOQUES.map((b) => ({
-      key: b.key, title: b.label, note: b.semLabel + (b.creditos ? ` · ${b.creditos} créditos` : ''),
-      items: b.materias.filter((m) => matches(m, fq)).map((m) => {
-        const s = where.get(m.id);
-        return { m, tag: s ? `En tu ${ordinal(s)}` : undefined };
-      }),
-    }));
-  } else {
-    groups = SEMESTRES.map((s) => {
-      const extra = filtro === 'obligatorias' ? [] : added
-        .filter((a) => a.semestre === s.semestre && optativa(a.id))
-        .map((a) => ({ m: optativa(a.id).m, tag: 'Optativa' }));
-      return {
-        key: `S${s.semestre}`, title: s.titulo,
-        items: [...s.materias.map((m) => ({ m })), ...extra].filter((it) => matches(it.m, fq)),
-      };
-    });
-  }
-  if (!agrupar) groups = [{ key: 'todas', items: groups.flatMap((g) => g.items) }];
-  groups = groups
+  const where = new Map(added.map((a) => [a.id, a.semestre]));
+  const bloqueGroups = (): Group[] => BLOQUES.map((b) => ({
+    key: b.key, title: b.label, note: b.semLabel + (b.creditos ? ` · ${b.creditos} créditos` : ''),
+    items: b.materias.filter((m) => matches(m, fq)).map((m) => {
+      const s = where.get(m.id);
+      return { m, tag: s ? `En tu ${ordinal(s)}` : undefined };
+    }),
+  }));
+  // withExtra: las optativas que metiste aparecen también en su semestre
+  const semGroups = (withExtra: boolean): Group[] => SEMESTRES.map((s) => {
+    const extra = !withExtra ? [] : added
+      .filter((a) => a.semestre === s.semestre && optativa(a.id))
+      .map((a) => ({ m: optativa(a.id).m, tag: 'Optativa' }));
+    return {
+      key: `S${s.semestre}`, title: s.titulo,
+      items: [...s.materias.map((m) => ({ m })), ...extra].filter((it) => matches(it.m, fq)),
+    };
+  });
+  const tidy = (gs: Group[], key: string, title?: string): Group[] => (agrupar ? gs : [{ key, title, items: gs.flatMap((g) => g.items) }])
     .map((g) => ({ ...g, items: sortBy(g.items, orden, (it) => it.m) }))
     .filter((g) => g.items.length > 0);
+  // Al buscar se muestran siempre ambas categorías: primero las optativas que coinciden y al final
+  // las de los semestres (sin repetir ahí las optativas que metiste, ya salen en su bloque)
+  const groups: Group[] = fq.trim()
+    ? [...tidy(bloqueGroups(), 'todas-opt', 'Optativas'), ...tidy(semGroups(false), 'todas', 'Obligatorias')]
+    : opt ? tidy(bloqueGroups(), 'todas') : tidy(semGroups(filtro !== 'obligatorias'), 'todas');
 
   // En tus materias no hay resultados pero sí optativas que coinciden: se ofrece verlas
   const optHits = !opt && fq.trim() && groups.length === 0
@@ -217,12 +220,14 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
             ...g.items.map(({ m, tag }) => {
               const c = materiaColor(m, covers, custom);
               const blur = materiaBlur(m, covers, custom);
+              const fav = favs.includes(m.id);
               return (
                 <button key={m.id} data-flip={m.id} className={lista ? 'materia row' : 'materia'} aria-label={editing ? `${m.name}: cambiar portada` : m.name}
                   style={{ '--c': c, '--c-rgb': rgb(c), '--blur': blur ? `url("${blur}")` : 'none' } as CSSProperties} {...tapProps(() => { if (editing) setPicking(m); else onOpenMateria?.(m); })}>
                   <img className="materia-cover" src={materiaImg(m, covers, custom)} alt=""
                     loading={opt ? 'lazy' : 'eager'} decoding="async" /* las tuyas siempre cargadas; las optativas vienen precargadas */ />
                   {tag && <i className="materia-tag">{tag}</i>}
+                  {fav && <i className="materia-fav" aria-label="Favorita"><StarIcon filled /></i>}
                   {/* Siempre en el DOM y solo se muestra con .editing: activar la edición no
                       inserta 255 elementos ni repinta las tarjetas (eso hacía parpadear la pestaña) */}
                   <i className="materia-edit" aria-hidden><PencilIcon /></i>

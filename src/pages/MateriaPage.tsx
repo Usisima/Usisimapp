@@ -1,24 +1,97 @@
-import type { CSSProperties } from 'react';
-import { BackIcon } from '../components/Icons';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { BackIcon, StarIcon } from '../components/Icons';
+import MateriaTemario from '../components/MateriaTemario';
+import MateriaBiblio from '../components/MateriaBiblio';
+import MateriaAvance from '../components/MateriaAvance';
+import MateriaResultados from '../components/MateriaResultados';
 import { goBack } from '../lib/back';
+import { stopScroll, tapProps } from '../lib/tap';
 import { materiaBlur, materiaColor, materiaImg, ubicacion, useMaterias, type Materia } from '../data/materias';
+import { isFavMateria, toggleFavMateria, useFavoritos } from '../data/favoritos';
+import { useTemario } from '../data/temarioCarga';
+import { avanceDe, useAvance } from '../data/avance';
 
 const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
 };
 
-// Página de una materia: su disco, nombre, créditos y clave. El contenido llegará después.
-export default function MateriaPage({ materia: m }: { materia: Materia }) {
+type Tab = 'temario' | 'biblio' | 'avance' | 'resultados';
+// Última pestaña vista de cada materia en esta sesión: al volver del visor de PDF (u otra página)
+// la materia se abre donde la dejaste
+const ultima = new Map<string, Tab>();
+
+// Página de una materia: su disco, nombre, créditos y clave; debajo, pestañas con el temario
+// oficial, la bibliografía, el avance del estudiante y su teoremario.
+// temaId: tema del temario en el que se abre (si viene de «temas recientes» o favoritos)
+export default function MateriaPage({ materia: m, temaId }: { materia: Materia; temaId?: string }) {
   const { covers, custom } = useMaterias(); // si le cambias la portada, se actualiza aquí también
   const c = materiaColor(m, covers, custom);
   const blur = materiaBlur(m, covers, custom);
+  const fav = isFavMateria(m.id, useFavoritos());
+  const t = useTemario(m.id);
+  const a = useAvance(m.id);
+  const [tab, setTab] = useState<Tab>(() => (temaId ? 'temario' : ultima.get(m.id) ?? 'temario'));
+  const [foco, setFoco] = useState(temaId); // tema pedido; se olvida al cambiar de pestaña
+  const tabsMark = useRef<HTMLDivElement>(null);
+  const stickRef = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+
+  // Otra materia (o el mismo tema pedido de nuevo): el id de un resultado propio abre Resultados;
+  // cualquier otro (unidad o subtema) abre el temario
+  useEffect(() => {
+    const res = !!temaId && avanceDe(m.id).resultados.some((r) => r.id === temaId);
+    setTab(res ? 'resultados' : temaId ? 'temario' : ultima.get(m.id) ?? 'temario');
+    setFoco(temaId);
+  }, [m.id, temaId]);
+
+  // Cuánto falta para que la cabecera pegajosa llegue arriba (< 0: ya está pegada)
+  const falta = () => {
+    const mark = tabsMark.current, el = stickRef.current, box = mark?.closest<HTMLElement>('.content');
+    if (!mark || !el || !box) return null;
+    const cs = getComputedStyle(el);
+    return { box, d: mark.getBoundingClientRect().top + parseFloat(cs.marginTop) - box.getBoundingClientRect().top - parseFloat(cs.top) };
+  };
+
+  // Pegada arriba: aparecen la barra compacta (regresar, disco y nombre) y el fondo difuminado
+  useEffect(() => {
+    const box = tabsMark.current?.closest<HTMLElement>('.content');
+    if (!box) return;
+    const f = () => { const r = falta(); if (r) setStuck(r.d < 0.5); };
+    f();
+    box.addEventListener('scroll', f, { passive: true });
+    return () => box.removeEventListener('scroll', f);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Con las pestañas ya pegadas arriba, la nueva empieza desde su inicio
+  const go = (k: Tab) => {
+    setTab(k);
+    ultima.set(m.id, k);
+    setFoco(undefined);
+    const r = falta();
+    if (!r) return;
+    stopScroll(r.box);
+    if (r.d < 0) r.box.scrollTop += r.d;
+  };
+
+  const pendientes = a.tareas.filter((x) => !x.hecha).length;
+  const tabs: [Tab, string, number | null][] = [
+    ['temario', 'Temario', t ? t.u.length : null],
+    ['biblio', 'Bibliografía', t ? (t.b?.length ?? 0) + (t.c?.length ?? 0) || null : null],
+    ['avance', 'Avance', pendientes || null],
+    ['resultados', 'Resultados', a.resultados.length || null],
+  ];
 
   return (
     <div className="page materia-page"
       style={{ '--c': c, '--c-rgb': rgb(c), '--blur': blur ? `url("${blur}")` : 'none' } as CSSProperties}>
       <div className="sub-header">
         <button className="icon-btn" aria-label="Regresar" onClick={goBack}><BackIcon /></button>
+        <button className={`icon-btn mp-fav${fav ? ' on' : ''}`} aria-pressed={fav}
+          aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={() => toggleFavMateria(m.id)}>
+          <StarIcon filled={fav} />
+        </button>
       </div>
       <header className="mp-hero">
         <img className="mp-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
@@ -26,7 +99,29 @@ export default function MateriaPage({ materia: m }: { materia: Materia }) {
         <h1 className="mp-name">{m.name}</h1>
         <p className="mp-facts">{m.creditos} créditos{m.clave ? ` · Clave ${m.clave}` : ''}</p>
       </header>
-      <div className="empty mp-empty">Aún no hay contenido para esta materia</div>
+
+      <div ref={tabsMark} />
+      <div ref={stickRef} className={`mp-stick${stuck ? ' stuck' : ''}`}>
+        <div className="mp-mini" aria-hidden={!stuck} inert={!stuck}>
+          <button className="icon-btn" aria-label="Regresar" onClick={goBack}><BackIcon /></button>
+          <img className="mp-mini-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+          <b className="mp-mini-name">{m.name}</b>
+        </div>
+        <nav className="mate-tabs mp-tabs" role="tablist">
+          {tabs.map(([k, label, n]) => (
+            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} {...tapProps(() => go(k))}>
+              {label}{n != null && <small>{n}</small>}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <div className="mate-panel mp-panel" key={tab}>
+        {tab === 'temario' && <MateriaTemario key={m.id} m={m} t={t} temaId={foco} />}
+        {tab === 'biblio' && <MateriaBiblio t={t} />}
+        {tab === 'avance' && <MateriaAvance materiaId={m.id} />}
+        {tab === 'resultados' && <MateriaResultados key={m.id} m={m} temaId={foco} />}
+      </div>
     </div>
   );
 }

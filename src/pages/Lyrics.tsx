@@ -7,7 +7,7 @@ import Masonry from '../components/Masonry';
 import AddSongSheet from '../components/AddSongSheet';
 import SongDetail from '../components/SongDetail';
 
-// Letras: muro estilo Pinterest (se abre desde la tarjeta de Inicio). «+» añade una canción (busca
+// Letras: muro estilo Pinterest (se abre desde el perfil). «+» añade una canción (busca
 // portada y letra); al tocar una tarjeta se amplía y pasa al reproductor.
 export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
   const [songs, setSongs] = useState<Song[]>(loadSongs);

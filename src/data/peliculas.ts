@@ -1,0 +1,200 @@
+import { useSyncExternalStore } from 'react';
+import { Capacitor, CapacitorHttp } from '@capacitor/core';
+import { createStore } from './profile';
+
+// Películas (como en Ukishima99): «Vistas», con tu calificación en estrellas (sin reseña escrita), y
+// «Por ver», sin estrellas. Calificar una de «Por ver» la pasa a «Vistas».
+
+export type MovieStatus = 'vista' | 'porver';
+export interface Movie { id: string; title: string; year: number | null; cast: string; poster: string | null; stars: number; added: number; status?: MovieStatus }
+export interface MovieHit { id: string; title: string; year: number | null; cast: string; poster: string | null; kind: string }
+
+export const moviesStore = createStore<{ list: Movie[] }>('usisima:peliculas', { list: [] });
+export const useMovies = () => useSyncExternalStore(moviesStore.subscribe, moviesStore.get).list;
+// Las guardadas antes de existir «Por ver» no tienen status: son vistas
+export const isVista = (m: Movie) => (m.status ?? 'vista') === 'vista';
+
+export function addMovie(h: MovieHit, status: MovieStatus, stars = 0) {
+  const list = moviesStore.get().list.filter((m) => m.id !== h.id);
+  const item: Movie = { id: h.id, title: h.title, year: h.year, cast: h.cast, poster: h.poster, status, stars: status === 'vista' ? stars : 0, added: Date.now() };
+  moviesStore.set({ list: [item, ...list] });
+}
+const patch = (id: string, f: (m: Movie) => Movie) =>
+  moviesStore.set({ list: moviesStore.get().list.map((m) => (m.id === id ? f(m) : m)) });
+// Calificar marca como vista
+export const rateMovie = (id: string, stars: number) => patch(id, (m) => ({ ...m, stars, status: stars || isVista(m) ? 'vista' : 'porver' }));
+export const setMovieStatus = (id: string, status: MovieStatus) => patch(id, (m) => ({ ...m, status, stars: status === 'vista' ? m.stars : 0 }));
+export const removeMovie = (id: string) => moviesStore.set({ list: moviesStore.get().list.filter((m) => m.id !== id) });
+
+// Pide un JSON. En el APK va por CapacitorHttp (petición nativa: sin CORS ni bloqueos del WebView);
+// en el navegador, fetch normal. Corta a los 8 s.
+async function getJson(url: string): Promise<unknown> {
+  if (Capacitor.isNativePlatform()) {
+    const r = await CapacitorHttp.get({ url, responseType: 'json', connectTimeout: 8000, readTimeout: 8000 });
+    if (r.status < 200 || r.status >= 300) throw new Error(`HTTP ${r.status}`);
+    return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
+  }
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+// Póster de Amazon (IMDb) reescalado: la URL admite el ancho en el sufijo «._V1_…»
+const sized = (url: string, w: number) => url.replace(/\._V1_.*\.jpg$/, `._V1_QL75_UX${w}_.jpg`);
+
+interface Sug { id: string; l?: string; y?: number; s?: string; qid?: string; i?: { imageUrl: string } }
+
+// 1) El autocompletado público de IMDb (el mismo que usan las películas de Ukishima99), sin clave.
+// Solo películas; sin póster ni año son entradas vacías.
+async function searchImdb(term: string): Promise<MovieHit[]> {
+  const data = await getJson(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(term)}.json`) as { d?: Sug[] };
+  return (data.d ?? [])
+    .filter((s) => s.id.startsWith('tt') && s.l && ['movie', 'tvMovie'].includes(s.qid ?? '') && (s.i || s.y))
+    .map((s) => ({
+      id: s.id, title: s.l!, year: s.y ?? null, cast: s.s ?? '',
+      poster: s.i ? sized(s.i.imageUrl, 300) : null,
+      kind: s.qid === 'movie' ? 'Película' : 'Película de TV',
+    }));
+}
+
+interface WikiPage { pageid: number; title: string; index: number; description?: string; thumbnail?: { source: string } }
+
+// 2) Respaldo: Wikipedia en inglés, solo artículos con ficha de película (trae póster y «2001 film by…»)
+async function searchWiki(term: string): Promise<MovieHit[]> {
+  const qs = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', generator: 'search', gsrlimit: '12',
+    gsrsearch: `${term} hastemplate:"Infobox film"`,
+    prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any',
+  });
+  const data = await getJson(`https://en.wikipedia.org/w/api.php?${qs}`) as { query?: { pages?: Record<string, WikiPage> } };
+  return Object.values(data.query?.pages ?? {})
+    .sort((a, b) => a.index - b.index)
+    .map((p) => {
+      const y = (p.description ?? p.title).match(/\b(18[89]\d|19\d\d|20\d\d)\b/);
+      const by = p.description?.match(/\bby (.+)$/);
+      return {
+        id: `wp${p.pageid}`, title: p.title.replace(/ \([^)]*\)$/, ''), year: y ? +y[1] : null,
+        cast: by ? by[1] : '', poster: p.thumbnail?.source.replace(/\?.*$/, '') ?? null, kind: 'Película',
+      };
+    });
+}
+
+// Error de búsqueda: 'offline' (sin internet) o 'servicio' (los servidores no respondieron bien)
+export class SearchError extends Error {
+  kind: 'offline' | 'servicio';
+  constructor(kind: 'offline' | 'servicio') { super(kind); this.kind = kind; }
+}
+
+// Busca en IMDb y, si falla o no encuentra nada, en Wikipedia
+export async function searchMovies(q: string): Promise<MovieHit[]> {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new SearchError('offline');
+  const term = q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let failed = 0;
+  for (const source of [searchImdb, searchWiki]) {
+    try {
+      const res = await source(term);
+      if (res.length) return res;
+    } catch (e) {
+      failed++;
+      console.warn('Búsqueda de películas falló:', source.name, e);
+    }
+  }
+  if (failed === 2) throw new SearchError(navigator.onLine === false ? 'offline' : 'servicio');
+  return [];
+}
+
+// ── Sugerencias «por ver» según lo que has visto ──
+// 1) Wikidata (lógica de Ukishima99): películas del mismo director (pesa ×3) y con géneros en común
+//    con tus mejor calificadas. Se guarda la lista ordenada de IDs de IMDb y cada «otras» avanza en ella.
+// 2) Respaldo: Wikipedia «morelike» con algunos títulos tuyos al azar.
+
+const SUG_KEY = 'usisima:peliculas:sug';
+export const SUG_N = 9;
+const titleCache = new Map<string, MovieHit | null>();
+
+async function sparql(q: string) {
+  const data = await getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(q)}`) as
+    { results: { bindings: Record<string, { value: string }>[] } };
+  return data.results.bindings;
+}
+
+async function imdbTitle(id: string): Promise<MovieHit | null> {
+  if (titleCache.has(id)) return titleCache.get(id)!;
+  const data = await getJson(`https://v3.sg.media-imdb.com/suggestion/t/${id}.json`) as { d?: Sug[] };
+  const s = (data.d ?? []).find((e) => e.id === id);
+  const hit = s?.l && s.i ? { id, title: s.l, year: s.y ?? null, cast: s.s ?? '', poster: sized(s.i.imageUrl, 300), kind: 'Película' } : null;
+  titleCache.set(id, hit);
+  return hit;
+}
+
+function seedsOf(list: Movie[]) {
+  return list.slice().sort((a, b) => Number(isVista(b)) - Number(isVista(a)) || b.stars - a.stars || b.added - a.added).slice(0, 12);
+}
+
+// IDs candidatos, de más a menos afines (caché de 6 h por semillas)
+async function wikidataPool(list: Movie[]): Promise<string[]> {
+  const seeds = seedsOf(list).map((m) => m.id).filter((id) => id.startsWith('tt'));
+  if (!seeds.length) return [];
+  const key = seeds.slice().sort().join(',');
+  try {
+    const c = JSON.parse(localStorage.getItem(SUG_KEY) || 'null');
+    if (c && c.key === key && Date.now() - c.t < 6 * 3600e3 && c.ids.length) return c.ids;
+  } catch { /* sin caché */ }
+  const vals = seeds.map((s) => `"${s}"`).join(' ');
+  const qDir = `SELECT DISTINCT ?imdb ?links WHERE { VALUES ?s { ${vals} } ?seed wdt:P345 ?s; wdt:P57 ?d. ?film wdt:P57 ?d; wdt:P31 wd:Q11424; wdt:P345 ?imdb; wikibase:sitelinks ?links. FILTER(?film != ?seed) } LIMIT 80`;
+  const qGen = `SELECT ?imdb ?links (COUNT(DISTINCT ?g) AS ?n) WHERE { VALUES ?s { ${vals} } ?seed wdt:P345 ?s; wdt:P136 ?g. FILTER(?g NOT IN (wd:Q130232, wd:Q157443, wd:Q1257444, wd:Q645928)) ?film wdt:P136 ?g; wikibase:sitelinks ?links. FILTER(?links > 70) ?film wdt:P31 wd:Q11424; wdt:P345 ?imdb. FILTER(?film != ?seed) } GROUP BY ?imdb ?links ORDER BY DESC(?n) DESC(?links) LIMIT 80`;
+  const [dir, gen] = await Promise.all([sparql(qDir).catch(() => []), sparql(qGen).catch(() => [])]);
+  const score = new Map<string, { pts: number; links: number }>();
+  const add = (id: string, pts: number, links: string) => {
+    const e = score.get(id) ?? { pts: 0, links: 0 };
+    e.pts += pts; e.links = Math.max(e.links, +links || 0); score.set(id, e);
+  };
+  for (const b of dir) add(b.imdb.value, 3, b.links.value);
+  for (const b of gen) add(b.imdb.value, +b.n.value, b.links.value);
+  const ids = [...score].sort((a, b) => b[1].pts - a[1].pts || b[1].links - a[1].links).map(([id]) => id);
+  try { localStorage.setItem(SUG_KEY, JSON.stringify({ key, t: Date.now(), ids })); } catch { /* sin espacio */ }
+  return ids;
+}
+
+async function wikiMoreLike(list: Movie[], have: Set<string>): Promise<MovieHit[]> {
+  const pool = seedsOf(list);
+  const picked = pool.sort(() => Math.random() - 0.5).slice(0, 3).map((m) => m.title);
+  const qs = new URLSearchParams({
+    action: 'query', format: 'json', origin: '*', generator: 'search', gsrlimit: '40',
+    gsrsearch: `morelike:${picked.join('|')}`,
+    prop: 'pageimages|description', piprop: 'thumbnail', pithumbsize: '400', pilicense: 'any',
+  });
+  const data = await getJson(`https://en.wikipedia.org/w/api.php?${qs}`) as { query?: { pages?: Record<string, WikiPage> } };
+  return Object.values(data.query?.pages ?? {})
+    .filter((p) => p.thumbnail && /^\d{4}\b.*\bfilm\b/i.test(p.description ?? ''))
+    .sort((a, b) => a.index - b.index)
+    .map((p) => {
+      const by = p.description!.match(/\bby (.+)$/);
+      return {
+        id: `wp${p.pageid}`, title: p.title.replace(/ \([^)]*\)$/, ''), year: +p.description!.slice(0, 4),
+        cast: by ? by[1] : '', poster: p.thumbnail!.source.replace(/\?.*$/, ''), kind: 'Película',
+      };
+    })
+    .filter((h) => !have.has(h.id) && !have.has(h.title.toLowerCase()));
+}
+
+// Una tanda de sugerencias; `round` cambia la tanda (cada «otras» pide la siguiente)
+export async function suggestMovies(list: Movie[], round: number): Promise<MovieHit[]> {
+  if (!list.length) return [];
+  const have = new Set(list.flatMap((m) => [m.id, m.title.toLowerCase()]));
+  let ids: string[] = [];
+  try { ids = (await wikidataPool(list)).filter((id) => !have.has(id)); } catch { /* respaldo */ }
+  if (ids.length >= SUG_N) {
+    // Ventana que avanza por la lista (da la vuelta al llegar al final), un poco revuelta
+    const start = (round * SUG_N * 2) % ids.length;
+    const win = [...ids.slice(start), ...ids.slice(0, start)].slice(0, SUG_N * 2).sort(() => Math.random() - 0.5);
+    const hits = (await Promise.all(win.map((id) => imdbTitle(id).catch(() => null))))
+      .filter((h): h is MovieHit => !!h && !have.has(h.title.toLowerCase()));
+    if (hits.length >= 3) return hits.slice(0, SUG_N);
+  }
+  return (await wikiMoreLike(list, have)).sort(() => Math.random() - 0.5).slice(0, SUG_N);
+}

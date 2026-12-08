@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import Bookshelf from '../components/Bookshelf';
 import TheoremCard from '../components/TheoremCard';
-import { BackIcon } from '../components/Icons';
+import { BackIcon, StarIcon } from '../components/Icons';
+import { isFavMate, toggleFavMate, useFavoritos } from '../data/favoritos';
 import { goBack } from '../lib/back';
 import { rich } from '../lib/rich';
 import { stopScroll, tapProps } from '../lib/tap';
@@ -17,13 +18,24 @@ function Face({ mate, name }: { mate?: Mate; name: string }) {
     : <span className="face plain">{name.charAt(0)}</span>;
 }
 
-// Una relación: cara, nombre, tipos y nota. Si el otro está en la lista, abre su página.
+// Portada circular de Inicio (disco desenfocado y figura que sale por arriba) en pequeño
+function MiniCover({ mate }: { mate: Mate }) {
+  return (
+    <span className="mate-sq rel-sq" style={{ '--c': mate.color, '--blur': mate.blur ? `url("${mate.blur}")` : 'none' } as CSSProperties}>
+      <span className="mate-sq-cover">
+        <span className="mate-sq-fig"><img src={mateImg(mate)} alt="" decoding="async" /></span>
+      </span>
+    </span>
+  );
+}
+
+// Una relación: portada (o inicial), nombre, tipos y nota. Si el otro está en la lista, abre su página.
 function RelRow({ rel, onOpen }: { rel: Relacion; onOpen: (m: Mate) => void }) {
   const other = rel.id ? mateById(rel.id) : undefined;
   const name = other ? other.full : rel.nombre ?? '';
   const body = (
     <>
-      <Face mate={other} name={name} />
+      {other ? <MiniCover mate={other} /> : <Face name={name} />}
       <span className="rel-text">
         <b>{name}</b>
         <span className="rel-tags">
@@ -49,6 +61,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [tab, setTab] = useState<Tab>('bio');
   const [filtro, setFiltro] = useState<TipoObra | 'todas'>('todas');
+  const fav = isFavMate(mate.id, useFavoritos());
 
   useEffect(() => {
     let dispose: (() => void) | null = null, dead = false;
@@ -89,6 +102,10 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
     <div className="page mate-page" style={{ '--c': mate.color } as CSSProperties}>
       <div className="sub-header">
         <button className="icon-btn" aria-label="Regresar" onClick={goBack}><BackIcon /></button>
+        <button className={`icon-btn mate-fav${fav ? ' on' : ''}`} aria-pressed={fav}
+          aria-label={fav ? 'Quitar de favoritos' : 'Agregar a favoritos'} onClick={() => toggleFavMate(mate.id)}>
+          <StarIcon filled={fav} />
+        </button>
       </div>
 
       {/* Hasta que el modelo carga no se muestra nada; luego aparece con un fundido */}
@@ -145,7 +162,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
                 <h2>Su resultado más famoso</h2>
                 {teoremas.length > 1 && <button onClick={() => go('teoremas')}>Ver los {teoremas.length}</button>}
               </div>
-              <TheoremCard t={teoremas[0]} n={1} />
+              <TheoremCard t={teoremas[0]} n={1} mate={mate} />
             </section>
           )}
 
@@ -160,7 +177,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
                   const m = mateById(r.id!)!;
                   return (
                     <button key={m.id} className="face-chip" onClick={() => onOpenMate(m)}>
-                      <Face mate={m} name={m.name} />
+                      <MiniCover mate={m} />
                       <b>{m.name}</b>
                       <small>{TIPO_LABEL[r.tipos[0]]}</small>
                     </button>
@@ -175,7 +192,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
       {tab === 'teoremas' && (
         <div className="mate-panel thm-list">
           {teoremas.length
-            ? teoremas.map((t, i) => <TheoremCard key={t.nombre} t={t} n={i + 1} />)
+            ? teoremas.map((t, i) => <TheoremCard key={t.nombre} t={t} n={i + 1} mate={mate} />)
             : <p className="empty">Pronto habrá aquí sus resultados más importantes.</p>}
         </div>
       )}

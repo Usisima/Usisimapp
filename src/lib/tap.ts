@@ -14,12 +14,12 @@ export function tapProps(fn: () => void) {
     onPointerUp: (e: RPointerEvent) => {
       const s = start; start = null;
       if (!s || s.id !== e.pointerId || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 12) return;
-      lastTap = performance.now();
+      lastTap = e.timeStamp; // hora del evento, no de cuando se procesa: un render lento no cuela el click
       fn();
     },
     onPointerCancel: () => { start = null; },
     onClick: (e: RMouseEvent) => {
-      if (performance.now() - lastTap < 600) { e.preventDefault(); return; }
+      if (e.timeStamp - lastTap < 600) { e.preventDefault(); return; }
       fn();
     },
   };

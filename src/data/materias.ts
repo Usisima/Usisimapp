@@ -27,6 +27,8 @@ interface State {
 }
 
 const store = createStore<State>('usisima:materias', { filtro: null, orden: 'plan', agrupar: true, vista: 'lista', added: [], covers: {}, custom: {} });
+// Al abrir la app, «Tus materias» vuelve a la vista de siempre (obligatorias + tus optativas)
+if (store.get().filtro !== null) store.set({ filtro: null });
 export const useMaterias = () => useSyncExternalStore(store.subscribe, store.get);
 export const subscribeMaterias = store.subscribe; // para la precarga de portadas
 export const setMaterias = (p: Partial<Omit<State, 'added' | 'covers' | 'custom'>>) => store.set(p);

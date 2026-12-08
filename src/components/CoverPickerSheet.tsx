@@ -6,7 +6,7 @@ import { DISC_COLORS, DISC_ORDER, discImg } from '../data/discos';
 import { defaultDisc, discOf, misMaterias, setCover, setCustomCover, useMaterias, type Materia } from '../data/materias';
 import { makeCustomCover } from '../lib/customCover';
 
-// Elegir la portada de una materia (como el selector de íconos de Ukishima): las 132 portadas;
+// Elegir la portada de una materia (como el selector de íconos de Ukishima): las 131 portadas;
 // las que ya usa otra de tus materias salen oscurecidas con su nombre. Se puede repetir portada.
 export default function CoverPickerSheet({ materia, onClose }: { materia: Materia; onClose: () => void }) {
   const [shown, setShown] = useState(false);
@@ -82,7 +82,8 @@ export default function CoverPickerSheet({ materia, onClose }: { materia: Materi
             <span className="cp-plus">{busy ? '…' : '+'}</span>
             <span className="cp-id">{own ? 'otra foto' : 'tu foto'}</span>
           </button>
-          {DISC_ORDER.map((d) => {
+          {/* d0 (la caja vacía) no se elige: es la portada de las materias que no tienen una */}
+          {DISC_ORDER.filter((d) => d).map((d) => {
             const own = owners.get(d);
             return (
               <button key={d} type="button" onClick={() => pick(d)}
