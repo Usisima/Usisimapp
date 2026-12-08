@@ -1,0 +1,58 @@
+/* ---------- Textos legales (src/pages/legal/) · dueño: legal ----------
+   Lista de documentos y lector. Usa las variables de base.css y la tipografía de tipografia.css
+   (los h2 ya van en Playfair Display). Todo va bajo .legal-page o .legal-doc para no chocar. */
+
+.legal-page .legal-title { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; }
+.legal-intro { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 12px 0 18px; }
+
+/* Lista de documentos: filas como las de Configuración */
+.legal-lista { border-radius: 14px; overflow: hidden; box-shadow: none; }
+.legal-fila {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; padding: 14px 16px; text-align: left; transition: background .15s;
+}
+.legal-fila + .legal-fila { border-top: 1px solid var(--glass-border); }
+.legal-fila:active { background: var(--glass); }
+.legal-fila > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.legal-fila strong { font-size: 15px; font-weight: 600; }
+.legal-fila small { font-size: 12px; color: var(--muted); }
+.legal-fila svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+
+/* Lector */
+.legal-doc { font-size: 15px; line-height: 1.6; color: var(--text); overflow-wrap: break-word; padding-top: 4px; }
+.legal-doc p { margin: 0 0 12px; }
+.legal-doc > p:first-child { color: var(--muted); font-size: 13px; } /* «Última actualización» */
+.legal-doc .legal-h2 { font-size: 19px; line-height: 1.3; margin: 28px 0 10px; }
+.legal-doc .legal-h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; }
+.legal-doc ul, .legal-doc ol { margin: 0 0 12px; padding-left: 22px; }
+.legal-doc li { margin-bottom: 6px; }
+.legal-doc li::marker { color: var(--muted); }
+.legal-doc strong { font-weight: 700; }
+.legal-doc code { font-family: var(--font-mono); font-size: 13px; background: var(--glass); border-radius: 4px; padding: 1px 4px; }
+.legal-doc hr { border: 0; border-top: 1px solid var(--divider); margin: 20px 0; }
+
+/* Enlaces (también los botones que abren otro documento) */
+.legal-link {
+  color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px;
+  text-decoration-thickness: 1px; font: inherit; font-weight: 600; padding: 0; display: inline; text-align: inherit;
+}
+.legal-link:active { opacity: .6; }
+
+/* «En pocas palabras» */
+.legal-resumen { border-radius: var(--radius-card); padding: 14px 16px 4px; margin: 4px 0 20px; box-shadow: none; }
+.legal-resumen p:first-child { margin-bottom: 8px; }
+.legal-resumen ul { padding-left: 18px; }
+
+/* Tablas: se desplazan de lado en pantallas angostas sin mover la página */
+.legal-tabla {
+  overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--glass-border);
+  border-radius: var(--radius-field); background: var(--glass);
+}
+.legal-tabla table { border-collapse: collapse; width: 100%; min-width: 480px; font-size: 13px; line-height: 1.45; }
+.legal-tabla th, .legal-tabla td { padding: 9px 10px; text-align: left; vertical-align: top; }
+.legal-tabla th { font-weight: 700; color: var(--muted); font-size: 12px; background: var(--glass-strong); }
+.legal-tabla tr + tr td { border-top: 1px solid var(--divider); }
+.legal-tabla:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.legal-cargando, .legal-fallo { color: var(--muted); padding: 32px 0; text-align: center; }
+.legal-fallo .chip { margin-top: 8px; }

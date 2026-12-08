@@ -4,6 +4,7 @@ import { loadSongs } from '../data/songs';
 import { isVista, useMovies } from '../data/peliculas';
 import type { Tab } from '../components/BottomNav';
 import Masonry from '../components/Masonry';
+import CompartirPerfilBoton from '../components/social/CompartirPerfilBoton';
 import MoviePoster from '../components/MoviePoster';
 import { BackIcon, GearIcon } from '../components/Icons';
 import { goBack } from '../lib/back';
@@ -43,6 +44,7 @@ export default function Profile({ onNavigate }: { onNavigate: (t: Tab) => void }
         </button>
         <h2 className="pf-name">{name}</h2>
         {desde(since) && <small className="pf-since">{desde(since)}</small>}
+        <CompartirPerfilBoton onAbrirSocial={() => onNavigate('social')} />
       </div>
 
       <div className="pf-stats pf-stats-3">

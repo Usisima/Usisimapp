@@ -542,3 +542,6 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 /* La sombra del menú lateral escondido asoma por el borde izquierdo y se nota sobre las páginas blancas */
 .app:has(.pdfv) .side-menu:not(.open) .sm-panel { box-shadow: none; }
 @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } } /* lo usan mate.css y materia.css */
+
+/* Contador de mensajes sin leer en «Amigos» del menú lateral */
+.sm-items .sm-badge { margin-left: auto; }

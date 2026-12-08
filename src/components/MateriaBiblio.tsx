@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Temario } from '../data/temarioCarga';
-import { fuenteDrive, libro, type Libro } from '../data/libros';
+import { libro, type Libro } from '../data/libros';
+import { fuenteDrive, useLibrosDrive } from '../data/librosDrive';
 import { openPdf, type PdfFuente } from '../lib/pdf';
 import { useVinculados } from '../lib/pdfStore';
 import BookCover from './BookCover';
 import BookSheet from './BookSheet';
+import LibrosDriveSheet from './LibrosDriveSheet';
 
 interface Item { b: Libro; caps?: string[] }
 
-// PDF del libro: el vinculado desde el teléfono tiene prioridad sobre el de Drive
+// PDF del libro: el vinculado desde el teléfono tiene prioridad sobre el de la carpeta de Drive
 const fuente = (id: string, propios: string[]): PdfFuente | null =>
   propios.includes(id) ? { libro: id } : fuenteDrive(id);
 
@@ -41,7 +43,9 @@ function Card({ it, pdf, onInfo }: { it: Item; pdf: PdfFuente | null; onInfo: ()
 // en su ficha) y complementaria
 export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) {
   const { vinculados } = useVinculados();
+  const { estado: drive } = useLibrosDrive(); // al vincular o sincronizar la carpeta, se vuelve a pintar
   const [abierto, setAbierto] = useState<Item | null>(null);
+  const [hojaDrive, setHojaDrive] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   // Mientras carga el temario: estante en gris con el tamaño de las portadas
   if (t === undefined) {
@@ -55,6 +59,8 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
   if (!t?.b?.length && !t?.c?.length) return <p className="empty mp-none">Aún no tenemos la bibliografía de esta materia.</p>;
   const basica: Item[] = (t.b ?? []).map((x) => ({ b: libro(x.r), caps: x.c }));
   const compl: Item[] = (t.c ?? []).map((r) => ({ b: libro(r) }));
+  const todos = [...basica, ...compl];
+  const conDrive = todos.filter((it) => drive.libros[it.b.id]).length;
   const grid = (xs: Item[]) => (
     <div className="bk-grid">
       {xs.map((it) => <Card key={it.b.r} it={it} pdf={fuente(it.b.id, vinculados)} onInfo={() => setAbierto(it)} />)}
@@ -62,6 +68,17 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
   );
   return (
     <div className="mb-biblio" ref={root}>
+      {drive.carpeta ? (
+        <button type="button" className="bk-drive" onClick={() => setHojaDrive(true)}>
+          <span><b>Libros de Drive</b><small>{conDrive ? `${conDrive} de ${todos.length} libros de esta materia tienen PDF` : 'Ningún libro de esta materia está en la carpeta'}</small></span>
+          <i>Gestionar</i>
+        </button>
+      ) : (
+        <button type="button" className="bk-drive aviso" onClick={() => setHojaDrive(true)}>
+          <span><b>¿Te compartieron la carpeta de libros?</b><small>Vincula la carpeta de Google Drive y sus PDF se emparejan solos con esta bibliografía.</small></span>
+          <i>Vincular</i>
+        </button>
+      )}
       {basica.length > 0 && (
         <section>
           <h3 className="mp-h3">Básica <small>{basica.length}</small></h3>
@@ -75,6 +92,7 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
         </section>
       )}
       <p className="bk-hint">Los libros con la marca PDF se abren al tocarlos; mantenlos presionados para ver su ficha. Toca los demás para ver su ficha y vincular tu PDF.</p>
+      {hojaDrive && <LibrosDriveSheet onClose={() => setHojaDrive(false)} />}
       {abierto && (
         <BookSheet b={abierto.b} caps={abierto.caps} pdf={fuente(abierto.b.id, vinculados)}
           propio={vinculados.includes(abierto.b.id)} onClose={() => setAbierto(null)}

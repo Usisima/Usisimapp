@@ -1,0 +1,231 @@
+rules_version = '2';
+
+// Reglas de Firestore de la parte social de Usisima (proyecto usisima-99092).
+// El modelo de datos está explicado en src/data/social/modelo.ts; los límites de aquí son los
+// mismos que LIM de ese archivo. Publicación: consola de Firebase → Firestore → Reglas (pegar y
+// «Publicar»), o `firebase deploy --only firestore` con la CLI.
+//
+// Resumen: cada quien escribe solo su usuario, su código y su perfil; el perfil de otro lo lee solo
+// un amigo (y nunca si te bloqueó); un chat y sus mensajes solo los leen y escriben sus dos
+// miembros mientras sean amigos; un mensaje lo crea su autor y no se edita. Nadie puede listar
+// usuarios ni códigos.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Utilidades ----------
+    function dentro() { return request.auth != null; }
+    function soy(uid) { return dentro() && request.auth.uid == uid; }
+    // ¿b está en la lista de amigos de a?
+    function esAmigo(a, b) { return exists(/databases/$(database)/documents/usuarios/$(a)/amigos/$(b)); }
+    // ¿a bloqueó a b?
+    function bloqueo(a, b) { return exists(/databases/$(database)/documents/usuarios/$(a)/bloqueados/$(b)); }
+    function solicitud(de, para) { let id = de + '_' + para; return exists(/databases/$(database)/documents/solicitudes/$(id)); }
+
+    function texto(v, max) { return v is string && v.size() <= max; }
+    function nombreOk(n) { return n is string && n.size() >= 1 && n.size() <= 40; }
+    // Foto: data URL de una imagen (la app manda JPEG de ~256 px, 20–30 KB) o null
+    function fotoOk(f) {
+      return f == null || (f is string && f.size() <= 110000 && f.matches('data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+'));
+    }
+    // 7 caracteres sin 0, O, 1, I ni L
+    function codigoOk(c) { return c is string && c.matches('[A-HJKMNP-Z2-9]{7}'); }
+    function visibleOk(v) {
+      return v is map
+        && v.keys().hasOnly(['materias', 'letras', 'canciones', 'peliculas', 'favoritos'])
+        && v.values().hasOnly([true, false]);
+    }
+    function lista(v, max) { return v is list && v.size() <= max; }
+    // Aceptación de Términos, Aviso de privacidad y Normas al crear la cuenta (o al aceptar una
+    // versión nueva): versión AAAA-MM-DD, hora del servidor y la edad declarada
+    function aceptadoOk(a) {
+      return a is map && a.keys().hasOnly(['version', 'en', 'edad']) && a.keys().hasAll(['version', 'en', 'edad'])
+        && a.version is string && a.version.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && a.en == request.time
+        && a.edad in ['adulto', 'menor-con-permiso'];
+    }
+
+    // ---------- Usuarios (privados) ----------
+    match /usuarios/{uid} {
+      allow read: if soy(uid);
+      // Se crea junto con su código (misma transacción): el código debe quedar apuntando a ti
+      allow create: if soy(uid)
+        && request.resource.data.keys().hasOnly(['nombre', 'foto', 'codigo', 'creado', 'visible', 'aceptado'])
+        && request.resource.data.keys().hasAll(['nombre', 'foto', 'codigo', 'creado', 'visible', 'aceptado'])
+        && aceptadoOk(request.resource.data.aceptado)
+        && nombreOk(request.resource.data.nombre)
+        && fotoOk(request.resource.data.foto)
+        && codigoOk(request.resource.data.codigo)
+        && visibleOk(request.resource.data.visible)
+        && request.resource.data.creado == request.time
+        && getAfter(/databases/$(database)/documents/codigos/$(request.resource.data.codigo)).data.uid == uid;
+      // El código y la fecha no cambian; la aceptación solo se renueva (versión nueva) con la hora de ahora
+      allow update: if soy(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'foto', 'visible', 'aceptado'])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['aceptado']) || aceptadoOk(request.resource.data.aceptado))
+        && nombreOk(request.resource.data.nombre)
+        && fotoOk(request.resource.data.foto)
+        && visibleOk(request.resource.data.visible);
+      allow delete: if soy(uid);
+
+      // Amistad: una copia en cada lado. La crea quien acepta, en los dos lados a la vez, y solo si
+      // existe la solicitud del otro. Cualquiera de los dos puede deshacerla.
+      match /amigos/{otro} {
+        allow read: if soy(uid);
+        allow create: if dentro() && uid != otro
+          && request.resource.data.keys().hasOnly(['desde'])
+          && request.resource.data.desde == request.time
+          && ((request.auth.uid == uid && solicitud(otro, uid))
+            || (request.auth.uid == otro && solicitud(uid, otro)));
+        allow update: if false;
+        allow delete: if dentro() && (request.auth.uid == uid || request.auth.uid == otro);
+      }
+
+      // A quién bloqueaste: solo lo ves tú
+      match /bloqueados/{otro} {
+        allow read, delete: if soy(uid);
+        allow create, update: if soy(uid) && uid != otro
+          && request.resource.data.keys().hasOnly(['en', 'nombre'])
+          && request.resource.data.en == request.time
+          && texto(request.resource.data.nombre, 40);
+      }
+    }
+
+    // ---------- Códigos: se leen sabiendo el código, nunca se listan ----------
+    match /codigos/{codigo} {
+      allow get: if dentro();
+      allow list: if false;
+      allow create: if dentro() && codigoOk(codigo)
+        && request.resource.data.keys().hasOnly(['uid', 'nombre', 'foto'])
+        && request.resource.data.uid == request.auth.uid
+        && nombreOk(request.resource.data.nombre)
+        && fotoOk(request.resource.data.foto)
+        && getAfter(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.codigo == codigo;
+      allow update: if dentro() && resource.data.uid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nombre', 'foto'])
+        && nombreOk(request.resource.data.nombre)
+        && fotoOk(request.resource.data.foto);
+      allow delete: if dentro() && resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- Perfiles: lo que ven tus amigos ----------
+    function perfilOk(d) {
+      return d.keys().hasOnly(['nombre', 'foto', 'actualizado', 'materias', 'letras', 'canciones', 'peliculas', 'favoritos'])
+        && nombreOk(d.nombre)
+        && fotoOk(d.foto)
+        && d.actualizado == request.time
+        && (!('materias' in d) || (d.materias is map && lista(d.materias.optativas, 60) && lista(d.materias.favoritas, 60)))
+        && (!('letras' in d) || lista(d.letras, 24))
+        && (!('canciones' in d) || (d.canciones is map && lista(d.canciones.canciones, 30) && lista(d.canciones.artistas, 20)))
+        && (!('peliculas' in d) || lista(d.peliculas, 60))
+        && (!('favoritos' in d) || (d.favoritos is map && lista(d.favoritos.mates, 60) && lista(d.favoritos.temas, 60)));
+    }
+    match /perfiles/{uid} {
+      allow read: if soy(uid) || (dentro() && esAmigo(uid, request.auth.uid) && !bloqueo(uid, request.auth.uid));
+      allow create, update: if soy(uid) && perfilOk(request.resource.data);
+      allow delete: if soy(uid);
+    }
+
+    // ---------- Solicitudes de amistad: id «de_para» ----------
+    match /solicitudes/{id} {
+      allow read: if dentro() && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+      allow create: if dentro()
+        && request.resource.data.keys().hasOnly(['de', 'para', 'en', 'deNombre', 'deFoto', 'paraNombre', 'paraFoto'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string
+        && request.resource.data.para != request.auth.uid
+        && id == request.auth.uid + '_' + request.resource.data.para
+        && request.resource.data.en == request.time
+        && nombreOk(request.resource.data.deNombre)
+        && fotoOk(request.resource.data.deFoto)
+        && texto(request.resource.data.paraNombre, 40)
+        && fotoOk(request.resource.data.paraFoto)
+        && exists(/databases/$(database)/documents/usuarios/$(request.resource.data.para))
+        && !esAmigo(request.resource.data.para, request.auth.uid)
+        && !bloqueo(request.resource.data.para, request.auth.uid)
+        && !bloqueo(request.auth.uid, request.resource.data.para);
+      allow update: if false;
+      // Rechazar, cancelar o aceptar (la borran los dos; por el id, aunque ya no exista)
+      allow delete: if dentro() && request.auth.uid in id.split('_');
+    }
+
+    // ---------- Chats: id «a_b» con los uid ordenados ----------
+    function enChat(chatId) {
+      return dentro() && chatId.split('_').size() == 2 && request.auth.uid in chatId.split('_');
+    }
+    function otroDe(chatId) {
+      let m = chatId.split('_');
+      return m[0] == request.auth.uid ? m[1] : m[0];
+    }
+    function sonAmigos(chatId) {
+      let o = otroDe(chatId);
+      return esAmigo(request.auth.uid, o) && esAmigo(o, request.auth.uid);
+    }
+    function ultimoOk(u) {
+      return u is map && u.keys().hasOnly(['de', 'texto', 'en'])
+        && u.de == request.auth.uid && texto(u.texto, 120) && u.en == request.time;
+    }
+    function chatNuevoOk(chatId) {
+      let d = request.resource.data;
+      let m = chatId.split('_');
+      return d.keys().hasOnly(['miembros', 'ultimo', 'ultimoEn', 'noLeidos'])
+        && m[0] < m[1]
+        && d.miembros == m
+        && ultimoOk(d.ultimo)
+        && d.ultimoEn == request.time
+        && d.noLeidos is map && d.noLeidos.keys().hasOnly(m)
+        && d.noLeidos.get(request.auth.uid, 0) == 0
+        && d.noLeidos.get(otroDe(chatId), 0) == 1;
+    }
+    // Al enviar: resumen nuevo y +1 a los no leídos del otro. Al leer: tus no leídos a 0.
+    function chatCambioOk(chatId) {
+      let d = request.resource.data;
+      let a = resource.data;
+      let cambios = d.diff(a).affectedKeys();
+      let yo = request.auth.uid;
+      let o = otroDe(chatId);
+      return cambios.hasOnly(['ultimo', 'ultimoEn', 'noLeidos'])
+        && d.noLeidos is map && d.noLeidos.keys().hasOnly(chatId.split('_'))
+        && (d.noLeidos.get(yo, 0) == 0 || d.noLeidos.get(yo, 0) == a.noLeidos.get(yo, 0))
+        && (d.noLeidos.get(o, 0) == a.noLeidos.get(o, 0) || d.noLeidos.get(o, 0) == a.noLeidos.get(o, 0) + 1)
+        && (!cambios.hasAny(['ultimo', 'ultimoEn']) || (ultimoOk(d.ultimo) && d.ultimoEn == request.time));
+    }
+    match /chats/{chatId} {
+      // get por el id (sirve aunque el chat aún no exista); list solo con array-contains tu uid
+      allow get: if enChat(chatId);
+      allow list: if dentro() && request.auth.uid in resource.data.miembros;
+      allow create: if enChat(chatId) && sonAmigos(chatId) && chatNuevoOk(chatId);
+      allow update: if enChat(chatId) && sonAmigos(chatId) && chatCambioOk(chatId);
+      // Solo al borrar tu cuenta (la app no lo ofrece en otro sitio)
+      allow delete: if enChat(chatId);
+
+      function tarjetaOk(t) {
+        return t is map
+          && t.keys().hasOnly(['tipo', 'id', 'titulo', 'subtitulo', 'imagen', 'extracto', 'color'])
+          && t.keys().hasAll(['tipo', 'id', 'titulo', 'subtitulo'])
+          && t.tipo in ['letra', 'cancion', 'pelicula', 'materia', 'mate']
+          && texto(t.id, 200) && texto(t.titulo, 200) && texto(t.subtitulo, 200)
+          && (!('imagen' in t) || (texto(t.imagen, 1000) && t.imagen.matches('https://.+')))
+          && (!('extracto' in t) || texto(t.extracto, 600))
+          && (!('color' in t) || (t.color is string && t.color.matches('#[0-9a-fA-F]{6}')));
+      }
+      function mensajeOk(d) {
+        return d.keys().hasOnly(['de', 'texto', 'en', 'tarjeta'])
+          && d.keys().hasAll(['de', 'texto', 'en'])
+          && d.de == request.auth.uid
+          && d.en == request.time
+          && texto(d.texto, 2000)
+          && (d.texto.size() > 0 || 'tarjeta' in d)
+          && (!('tarjeta' in d) || tarjetaOk(d.tarjeta));
+      }
+
+      match /mensajes/{id} {
+        // Los tuyos siempre (para poder borrarlos con tu cuenta); los de los dos, mientras sean amigos
+        allow read: if enChat(chatId) && (resource.data.de == request.auth.uid || sonAmigos(chatId));
+        allow create: if enChat(chatId) && sonAmigos(chatId) && mensajeOk(request.resource.data);
+        allow update: if false; // no se editan (ni el autor ni la hora)
+        allow delete: if enChat(chatId) && resource.data.de == request.auth.uid;
+      }
+    }
+  }
+}

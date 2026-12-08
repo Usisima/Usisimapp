@@ -17,6 +17,13 @@ export default defineConfig({
         followRedirects: true,
         rewrite: (p) => p.replace(/^\/gdrive/, ''),
       },
+      // Solo en desarrollo: vista pública de carpetas de Drive («Libros de Drive»), sin CORS en el navegador
+      '/gdrive-web': {
+        target: 'https://drive.google.com',
+        changeOrigin: true,
+        followRedirects: true,
+        rewrite: (p) => p.replace(/^\/gdrive-web/, ''),
+      },
     },
   },
 });

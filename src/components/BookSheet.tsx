@@ -4,7 +4,8 @@ import BookCover from './BookCover';
 import { useBackHandler } from '../lib/back';
 import { openPdf, portadaPdf, type PdfFuente } from '../lib/pdf';
 import { borrarDescargado, desvincularPdf, pesoDescargado, useVinculados, vincularPdf } from '../lib/pdfStore';
-import type { Libro } from '../data/libros';
+import { verEnDrive, type Libro } from '../data/libros';
+import { useLibrosDrive } from '../data/librosDrive';
 
 const mb = (n: number) => `${(n / 1048576).toFixed(n >= 10 * 1048576 ? 0 : 1)} MB`;
 
@@ -20,6 +21,8 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
   const input = useRef<HTMLInputElement>(null);
   const drive = pdf && 'drive' in pdf ? pdf.drive : null;
   const { version } = useVinculados(); // sube al guardar o borrar una descarga
+  const { estado: carpeta } = useLibrosDrive();
+  const vinculo = drive ? carpeta.libros[b.id] : undefined;
   const [peso, setPeso] = useState(0); // del PDF de Drive guardado en el teléfono
   useEffect(() => {
     if (!drive) return;
@@ -78,10 +81,18 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
             </button>
           )}
         </div>
+        {propio && <p className="bk-origen">PDF elegido desde este teléfono.</p>}
+        {vinculo && (
+          <p className="bk-origen">
+            De la carpeta de Drive{carpeta.carpeta?.titulo ? ` «${carpeta.carpeta.titulo}»` : ''}
+            {vinculo.nombre && <small>{vinculo.nombre}{vinculo.manual ? ' · elegido a mano' : ''}</small>}
+          </p>
+        )}
         {!pdf && <p className="bk-hint">Elige el PDF de este libro desde tu teléfono: se guarda una copia en la app para leerlo sin conexión.</p>}
         {drive && (
           <div className={`bk-saved${peso ? ' on' : ''}`}>
             <span>{peso ? `Guardado en el teléfono · ${mb(peso)}. Se lee sin conexión.` : 'Se descarga de Google Drive la primera vez que lo abras; después se lee sin conexión.'}</span>
+            <a href={verEnDrive(drive)} target="_blank" rel="noopener noreferrer">Abrir en Drive</a>
             {peso > 0 && (
               <button type="button" disabled={busy} onClick={() => quitar('¿Borrar la descarga de este libro? Podrás volver a descargarlo.', () => borrarDescargado(drive))}>
                 Borrar

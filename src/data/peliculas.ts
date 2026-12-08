@@ -182,10 +182,11 @@ async function wikiMoreLike(list: Movie[], have: Set<string>): Promise<MovieHit[
     .filter((h) => !have.has(h.id) && !have.has(h.title.toLowerCase()));
 }
 
-// Una tanda de sugerencias; `round` cambia la tanda (cada «otras» pide la siguiente)
-export async function suggestMovies(list: Movie[], round: number): Promise<MovieHit[]> {
+// Una tanda de sugerencias; `round` cambia la tanda (cada «otras» pide la siguiente). `exclude`: ids o
+// títulos (en minúsculas) que tampoco deben salir, p. ej. los de la tanda que se está viendo.
+export async function suggestMovies(list: Movie[], round: number, exclude: Iterable<string> = []): Promise<MovieHit[]> {
   if (!list.length) return [];
-  const have = new Set(list.flatMap((m) => [m.id, m.title.toLowerCase()]));
+  const have = new Set([...list.flatMap((m) => [m.id, m.title.toLowerCase()]), ...exclude]);
   let ids: string[] = [];
   try { ids = (await wikidataPool(list)).filter((id) => !have.has(id)); } catch { /* respaldo */ }
   if (ids.length >= SUG_N) {
@@ -197,4 +198,122 @@ export async function suggestMovies(list: Movie[], round: number): Promise<Movie
     if (hits.length >= 3) return hits.slice(0, SUG_N);
   }
   return (await wikiMoreLike(list, have)).sort(() => Math.random() - 0.5).slice(0, SUG_N);
+}
+
+// ── Tandas de sugerencias: solo cambian al tocar «Otras» ──
+// Se guarda la tanda mostrada y la siguiente ya precargada (datos y pósters), así al volver o reiniciar
+// se ven las mismas, y al tocar el botón la siguiente aparece al instante mientras se precarga otra.
+
+interface Tandas { shown: MovieHit[]; next: MovieHit[]; round: number; init: boolean }
+const tandasStore = createStore<Tandas>('usisima:peliculas:tandas', { shown: [], next: [], round: 0, init: false });
+// Estado de esta sesión (no se guarda): cargando por el botón, error al pedir, precarga fallida
+export interface SugEstado { loading: boolean; error: boolean }
+const estadoStore = createStore<SugEstado>(null, { loading: false, error: false });
+
+// Validación de lo guardado: solo aciertos con id y título, sin repetidos
+function sanaHits(raw: unknown): MovieHit[] {
+  const seen = new Set<string>();
+  return (Array.isArray(raw) ? raw : []).flatMap((x): MovieHit[] => {
+    if (!x || typeof x !== 'object') return [];
+    const h = x as Partial<MovieHit>;
+    if (typeof h.id !== 'string' || !h.id || typeof h.title !== 'string' || !h.title || seen.has(h.id)) return [];
+    seen.add(h.id);
+    return [{
+      id: h.id, title: h.title, year: typeof h.year === 'number' ? h.year : null, cast: typeof h.cast === 'string' ? h.cast : '',
+      poster: typeof h.poster === 'string' && h.poster ? h.poster : null, kind: typeof h.kind === 'string' ? h.kind : 'Película',
+    }];
+  });
+}
+{
+  const t = tandasStore.get();
+  const fixed: Tandas = {
+    shown: sanaHits(t.shown), next: sanaHits(t.next),
+    round: Number.isFinite(t.round) && t.round >= 0 ? Math.floor(t.round) : 0, init: t.init === true,
+  };
+  if (JSON.stringify(fixed) !== JSON.stringify(t)) tandasStore.set(fixed);
+}
+
+export const useTandas = () => useSyncExternalStore(tandasStore.subscribe, tandasStore.get);
+export const useSugEstado = () => useSyncExternalStore(estadoStore.subscribe, estadoStore.get);
+
+// Descarga los pósters (con tope de espera: un póster lento no retiene la tanda)
+function precargaPosters(hits: MovieHit[], ms = 6000): Promise<void> {
+  const one = (src: string) => new Promise<void>((res) => {
+    const img = new Image();
+    const t = setTimeout(res, ms);
+    img.onload = img.onerror = () => { clearTimeout(t); res(); };
+    img.src = src;
+  });
+  return Promise.all(hits.flatMap((h) => (h.poster ? [one(h.poster)] : []))).then(() => undefined);
+}
+
+const enMuro = (list: Movie[]) => new Set(list.flatMap((m) => [m.id, m.title.toLowerCase()]));
+const fuera = (hits: MovieHit[], no: Set<string>) => hits.filter((h) => !no.has(h.id) && !no.has(h.title.toLowerCase()));
+
+// Una sola petición a la vez: si ya hay una en curso, se reutiliza
+let pendiente: Promise<MovieHit[]> | null = null;
+let precargaFallo = false;
+
+// Pide la tanda que sigue a la mostrada (sin repetir la mostrada ni las del muro) y precarga sus pósters
+function pedirSiguiente(): Promise<MovieHit[]> {
+  if (pendiente) return pendiente;
+  const { shown, round, init } = tandasStore.get();
+  const exclude = shown.flatMap((h) => [h.id, h.title.toLowerCase()]);
+  const p = (async () => {
+    if (sinConexion()) throw new RedError('offline');
+    const hits = await suggestMovies(moviesStore.get().list, init ? round + 1 : 0, exclude);
+    await precargaPosters(hits);
+    return hits;
+  })();
+  pendiente = p;
+  // Se suelta antes que los demás .then de `p`, para que estos puedan pedir ya la siguiente
+  const suelta = (ok: boolean) => { if (pendiente === p) pendiente = null; precargaFallo = !ok; };
+  p.then(() => suelta(true), () => suelta(false));
+  return p;
+}
+
+// Precarga en segundo plano la siguiente tanda (si no está ya lista o pidiéndose). Sin reintentos
+// automáticos: si falla, se vuelve a intentar al tocar el botón.
+function precargar() {
+  if (tandasStore.get().next.length || pendiente || precargaFallo || !moviesStore.get().list.length) return;
+  const base = tandasStore.get().shown;
+  pedirSiguiente()
+    .then((hits) => { if (tandasStore.get().shown === base) tandasStore.set({ next: hits }); })
+    .catch((e) => console.warn('Precarga de sugerencias falló:', e));
+}
+
+// Pone una tanda en pantalla y empieza a precargar la siguiente
+function mostrar(hits: MovieHit[], avanza: boolean) {
+  const t = tandasStore.get();
+  tandasStore.set({ shown: hits, next: [], round: avanza ? t.round + 1 : 0, init: true });
+  estadoStore.set({ loading: false, error: false });
+  precargar();
+}
+
+// Al montar la sección: la primera vez carga la tanda inicial; si ya hay una, solo prepara la siguiente.
+// Nunca cambia lo que se ve.
+export function iniciarSugerencias() {
+  if (!moviesStore.get().list.length) return;
+  const t = tandasStore.get();
+  if (!t.init) {
+    if (estadoStore.get().loading || estadoStore.get().error) return;
+    estadoStore.set({ loading: true, error: false });
+    pedirSiguiente().then((hits) => mostrar(hits, false), () => estadoStore.set({ loading: false, error: true }));
+    return;
+  }
+  if (t.next.length) void precargaPosters(t.next); // tras reiniciar: los pósters vuelven a la caché
+  else precargar();
+}
+
+// Botón «Otras»: muestra la siguiente al instante si está lista; si no, espera la precarga en curso (o la
+// pide). Si falla, lo que se ve no se borra y queda el aviso para reintentar.
+export function otrasSugerencias() {
+  if (estadoStore.get().loading) return;
+  const t = tandasStore.get();
+  const lista = fuera(t.next, enMuro(moviesStore.get().list));
+  if (lista.length) return mostrar(lista, t.init);
+  if (sinConexion() && !pendiente) return estadoStore.set({ loading: false, error: true });
+  precargaFallo = false;
+  estadoStore.set({ loading: true, error: false });
+  pedirSiguiente().then((hits) => mostrar(hits, tandasStore.get().init), () => estadoStore.set({ loading: false, error: true }));
 }

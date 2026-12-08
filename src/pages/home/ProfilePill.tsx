@@ -25,8 +25,7 @@ export default function ProfilePill({ onOpen }: { onOpen: () => void }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const sinNombre = name === SIN_NOMBRE;
   // Todo lo que aparece en la pestaña Favoritos
-  const nFav = fav.materias.length + fav.temas.length + fav.mates.length
-    + fav.canciones.length + fav.artistas.length + fav.peliculas.length;
+  const nFav = fav.materias.length + fav.temas.length + fav.mates.length;
   const nMat = OBLIGATORIAS + added.length;
 
   // «Atrás» cierra el teclado sin guardar (el blur que pueda llegar al quitar el campo no guarda)

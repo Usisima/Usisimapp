@@ -6,6 +6,7 @@ import { useBackHandler } from '../lib/back';
 import { useDrag } from '../lib/drag';
 import { artistaId, cancionId, toggleFavArtista, toggleFavCancion, useFavoritos } from '../data/favoritos';
 import { CloseIcon, StarIcon } from './Icons';
+import CompartirBoton from './social/CompartirBoton';
 
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const DUR = 420;
@@ -172,6 +173,7 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
               onClick={() => toggleFavCancion({ id: cid, title: song.title, artist: song.artist, cover: song.cover })}><StarIcon filled={favSong} />Canción</button>
             <button className={favArt ? 'ss-btn lb-fav on' : 'ss-btn lb-fav'} type="button" aria-pressed={favArt}
               onClick={() => toggleFavArtista({ id: aid, name: song.artist, image: song.cover })}><StarIcon filled={favArt} />Artista</button>
+            <CompartirBoton item={{ tipo: 'letra', cancion: song }} className="ss-btn lb-fav sc-share" etiqueta="Enviar" />
             <button className="ss-btn lb-del" type="button" onClick={() => setAsking(true)}>Borrar</button>
           </>
         )}

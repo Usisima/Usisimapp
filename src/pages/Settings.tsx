@@ -4,6 +4,7 @@ import { loadSongs, saveSongs } from '../data/songs';
 import { moviesStore, useMovies } from '../data/peliculas';
 import { BackIcon, CameraIcon } from '../components/Icons';
 import { goBack } from '../lib/back';
+import { LibrosDriveRow } from '../components/LibrosDriveSheet';
 
 // Interruptor de un ajuste: se toca toda la fila
 function Toggle({ label, desc, on, onChange }: { label: string; desc: string; on: boolean; onChange: (v: boolean) => void }) {
@@ -77,7 +78,7 @@ function BorrarRow({ label, count, uno, varios, onBorrar }: {
   );
 }
 
-export default function Settings() {
+export default function Settings({ onOpenLegal }: { onOpenLegal?: () => void }) {
   const { animatedBg, tabAnim } = useSettings();
   const [songCount, setSongCount] = useState(() => loadSongs().length);
   const movieCount = useMovies().length;
@@ -100,12 +101,24 @@ export default function Settings() {
           onChange={(v) => settingsStore.set({ tabAnim: v })} />
       </div>
 
+      <h2>Libros</h2>
+      <div className="set-group glass">
+        <LibrosDriveRow />
+      </div>
+
       <h2>Datos</h2>
       <div className="set-group glass">
         <BorrarRow label="Borrar todas las letras" count={songCount} uno="letra" varios="letras"
           onBorrar={() => { saveSongs([]); setSongCount(0); }} />
         <BorrarRow label="Borrar todas las películas" count={movieCount} uno="película" varios="películas"
           onBorrar={() => moviesStore.set({ list: [] })} />
+      </div>
+
+      <h2>Legal</h2>
+      <div className="set-group glass">
+        <button className="set-row" type="button" onClick={onOpenLegal}>
+          <span><strong>Privacidad y términos</strong><small>Aviso de privacidad, términos, normas y cómo eliminar tu cuenta</small></span>
+        </button>
       </div>
     </div>
   );

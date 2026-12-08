@@ -2,7 +2,7 @@ import { HomeIcon, LibraryIcon, SearchIcon } from './Icons';
 import { tapProps } from '../lib/tap';
 
 // lyrics, profile y settings son páginas sin botón en la barra (se abren desde Inicio o el menú lateral)
-export type Tab = 'home' | 'search' | 'library' | 'lyrics' | 'peliculas' | 'profile' | 'settings' | 'mate' | 'materia' | 'pdf';
+export type Tab = 'home' | 'search' | 'library' | 'lyrics' | 'peliculas' | 'profile' | 'settings' | 'mate' | 'materia' | 'pdf' | 'social' | 'legal';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Inicio' },

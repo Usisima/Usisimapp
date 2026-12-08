@@ -17,6 +17,7 @@
     "@capacitor/core": "^9.1.0",
     "@capacitor/status-bar": "^9.0.2",
     "@types/three": "^0.187.0",
+    "firebase": "^13.4.0",
     "katex": "^0.19.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",

@@ -4,13 +4,15 @@ import { useBackHandler } from '../lib/back';
 import { useDrag } from '../lib/drag';
 import type { Tab } from './BottomNav';
 import Avatar from './Avatar';
-import { GearIcon, NoteIcon, UserIcon } from './Icons';
+import { GearIcon, NoteIcon, UserIcon, UsersIcon } from './Icons';
+import { useNoLeidos } from '../data/social';
 
 // Menú lateral: entra desde la izquierda al tocar la foto de perfil. Se cierra con «atrás»,
 // tocando fuera o arrastrándolo hacia la izquierda (sigue al dedo).
 export default function SideMenu({ onNavigate }: { onNavigate: (t: Tab) => void }) {
   const open = useMenu();
   const { name } = useProfile();
+  const noLeidos = useNoLeidos(); // 0 sin cargar Firebase
   const go = (t: Tab) => { closeMenu(); onNavigate(t); };
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -46,6 +48,7 @@ export default function SideMenu({ onNavigate }: { onNavigate: (t: Tab) => void 
         <nav className="sm-items">
           <button type="button" onClick={() => go('profile')}><UserIcon /> Ver perfil</button>
           <button type="button" onClick={() => go('lyrics')}><NoteIcon /> Tus letras</button>
+          <button type="button" onClick={() => go('social')}><UsersIcon /> Amigos{noLeidos > 0 && <span className="sc-badge sm-badge">{noLeidos > 99 ? '99+' : noLeidos}</span>}</button>
           <button type="button" onClick={() => go('settings')}><GearIcon /> Configuración</button>
         </nav>
       </aside>

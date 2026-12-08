@@ -13,6 +13,8 @@ import Settings from './pages/Settings';
 import MatePage from './pages/MatePage';
 import MateriaPage from './pages/MateriaPage';
 import PdfViewer from './pages/PdfViewer';
+import Social from './pages/social/Social';
+import Legal from './pages/legal/Legal';
 import { setPdfOpener, type PdfFuente } from './lib/pdf';
 import { SEMESTRES, pushMateriaReciente, type Materia } from './data/materias';
 import { MATES, type Mate } from './data/mates';
@@ -195,10 +197,12 @@ export default function App() {
       case 'lyrics': return <Lyrics onSelect={setCurrent} />;
       case 'profile': return <Profile onNavigate={(n) => changeTab(n)} />;
       case 'peliculas': return <Peliculas />;
-      case 'settings': return <Settings />;
+      case 'settings': return <Settings onOpenLegal={() => changeTab('legal')} />;
       case 'mate': return <MatePage mate={leavingMate ?? mate} onOpenMate={openRelated} />;
       case 'materia': return <MateriaPage materia={materia} temaId={temaId} desdePdf={desdePdf.current} />;
       case 'pdf': return <PdfViewer fuente={pdf} active={!leave} />;
+      case 'social': return <Social active={!leave} onOpenMate={(m) => openMate(m)} onOpenMateria={(m) => openMateria(m)} onNavigate={(n) => changeTab(n)} />;
+      case 'legal': return <Legal />;
     }
   };
 

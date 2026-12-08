@@ -1,0 +1,276 @@
+/* ==========================================================================
+   Social: Amigos (página), entrar, perfil de un amigo, chat, privacidad y
+   «Enviar a un amigo». Dueño: agente social. Usa las variables y piezas de
+   base.css (vidrio, .chip, .icon-btn, hojas .ss-*, .avatar, .face, .switch).
+   Índice: 1. Página · 2. Filas y listas · 3. Entrar · 4. Hojas y perfil de
+   un amigo · 5. Chat · 6. Tarjetas compartidas · 7. Privacidad · 8. Compartir
+   ========================================================================== */
+
+/* ---------- 1. Página ---------- */
+.social-page .sub-header .page-title { flex: 1; }
+.sc-head-btn { margin-right: -10px; }
+.sc-h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; margin: 26px 0 10px; }
+.sc-h3 { font-size: 16px; font-weight: 700; margin: 22px 0 8px; }
+.sc-sub { display: block; margin: 10px 0 6px; font-size: 13px; }
+.sc-badge {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent);
+  font-size: 11.5px; font-weight: 800; line-height: 1;
+}
+.sc-cargando { display: flex; align-items: center; gap: 8px; padding: 18px 2px; }
+.sc-vacio { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; margin-top: 16px; border-radius: var(--radius-card); }
+.sc-vacio.glass { box-shadow: none; }
+.sc-vacio p { margin: 0; line-height: 1.45; }
+.sc-empty { padding: 16px 8px; line-height: 1.45; }
+.sc-error, .sc-ok { margin: 6px 2px 0; font-size: 13.5px; line-height: 1.4; }
+.sc-error { color: #ff8a80; }
+.sc-ok { color: var(--accent); }
+
+/* Aviso de conexión o de error, arriba de la página y del chat */
+.sc-aviso {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 12px 0 0; padding: 10px 12px;
+  border-radius: var(--radius-field); background: rgba(255, 193, 7, .12); border: 1px solid rgba(255, 193, 7, .25);
+  font-size: 13px; line-height: 1.4; color: #ffe08a;
+}
+.sc-aviso svg { width: 16px; height: 16px; flex: none; }
+.sc-aviso.err { background: rgba(220, 60, 60, .12); border-color: rgba(220, 60, 60, .3); color: #ffb4ab; }
+
+/* Tu tarjeta con el código */
+.sc-yo { margin-top: 16px; padding: 16px; border-radius: var(--radius-card); display: flex; flex-direction: column; gap: 14px; }
+.sc-yo-top { display: flex; align-items: center; gap: 14px; }
+.sc-yo-txt { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.sc-yo-txt b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-yo-txt small { font-size: 12.5px; color: var(--muted); }
+.sc-codigo {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: 4px;
+  font-family: 'DM Mono', ui-monospace, monospace; font-size: 22px; font-weight: 500; letter-spacing: .14em;
+}
+.sc-codigo svg { width: 16px; height: 16px; color: var(--muted); }
+.sc-codigo:active { opacity: .6; }
+.sc-compartir { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; }
+.sc-compartir svg { width: 18px; height: 18px; }
+
+/* Agregar por código */
+.sc-buscar { display: flex; gap: 8px; }
+.sc-buscar .ss-q { flex: 1; min-width: 0; }
+.sc-q-codigo { font-family: 'DM Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.sc-q-codigo::placeholder { font-family: inherit; letter-spacing: normal; text-transform: none; }
+.sc-buscar .ss-btn { min-height: 46px; }
+.sc-encontrado { margin-top: 10px; padding: 10px; border-radius: var(--radius-card); box-shadow: none; }
+
+/* ---------- 2. Filas y listas ---------- */
+.sc-lista { display: flex; flex-direction: column; gap: 4px; }
+.sc-fila {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 6px 8px;
+  border-radius: var(--radius-field); text-align: left; transition: background .15s;
+}
+button.sc-fila:active, .sc-fila-main:active { background: var(--glass); }
+.sc-fila-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border-radius: var(--radius-field); text-align: left; }
+.sc-fila-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-fila-txt b { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-fila-txt small { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-fila-fin { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.sc-fila-fin small { font-size: 11.5px; color: var(--muted); }
+.sc-chat-fila.nuevo .sc-fila-txt b { font-weight: 800; }
+.sc-chat-fila.nuevo .sc-fila-txt small { color: var(--text); }
+.sc-chat-fila.nuevo .sc-fila-fin small { color: var(--accent); font-weight: 700; }
+.sc-btns { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
+.sc-btns .chip { padding: 7px 12px; }
+.sc-recibida { align-items: flex-start; flex-wrap: wrap; }
+.sc-recibida .sc-fila-txt { padding-top: 4px; }
+.sc-recibida .sc-fila-txt small { white-space: normal; }
+.sc-recibida .sc-btns { width: 100%; padding-left: 60px; }
+.sc-mas { font-weight: 800; letter-spacing: .1em; }
+.sc-foto { flex: none; }
+
+/* ---------- 3. Entrar ---------- */
+.sc-entrar { margin-top: 12px; }
+.sc-intro { line-height: 1.5; margin: 0 0 8px; }
+.sc-modos { padding: 8px 0 4px; }
+.sc-form { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-bottom: 40vh; /* el teclado tapa la parte de abajo */ }
+.sc-form label { display: flex; flex-direction: column; gap: 6px; }
+.sc-form label span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sc-form-t { margin: 8px 0 0; font-size: 20px; }
+.sc-submit { min-height: 46px; font-size: 15px; margin-top: 4px; }
+.sc-olvide { align-self: center; padding: 8px; font-size: 14px; }
+
+/* ---------- 4. Hojas y perfil de un amigo ---------- */
+.sc-hoja .ss-body { gap: 0; }
+.sc-holgura { flex: none; height: 40vh; } /* holgura para lo que tape el teclado */
+.sc-hero { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 6px; text-align: center; }
+.sc-hero .pf-name { margin: 10px 0 0; }
+.sc-msg-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; min-height: 40px; padding: 0 20px; }
+.sc-msg-btn svg { width: 18px; height: 18px; }
+.sc-perfil section { margin-top: 4px; }
+.sc-perfil .mv-row { margin: 0 -16px; }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-chips .chip { white-space: normal; text-align: left; }
+.sc-mats { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 4px; scrollbar-width: none; }
+.sc-mats::-webkit-scrollbar { display: none; }
+.sc-mat { flex: none; width: 112px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+.sc-mat img { width: 112px; height: 112px; border-radius: var(--radius-cover); object-fit: cover; box-shadow: var(--shadow-cover); }
+.sc-mat span { font-size: 12.5px; font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-mat small { font-size: 11.5px; color: var(--accent); }
+.sc-mat:active { transform: scale(.97); }
+.sc-artistas { display: flex; gap: 12px; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px 4px; scrollbar-width: none; }
+.sc-artistas::-webkit-scrollbar { display: none; }
+.sc-artista { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sc-artista img, .sc-artista .ph-cover { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.sc-artista small { width: 100%; font-size: 11.5px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-cancion img, .sc-cancion > .ph-cover { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+.sc-mates { display: flex; gap: 14px; overflow-x: auto; margin: 0 -16px 8px; padding: 0 16px 4px; scrollbar-width: none; }
+.sc-mates::-webkit-scrollbar { display: none; }
+.sc-mate { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.sc-mate .face { width: 60px; height: 60px; }
+.sc-mate small { width: 100%; font-size: 11.5px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-mate:active { transform: scale(.96); }
+.sc-tema { min-height: 52px; }
+.sc-tema:disabled { opacity: 1; }
+.sc-acciones { display: flex; flex-direction: column; gap: 8px; margin: 28px 0 0; padding-top: 16px; border-top: 1px solid var(--divider); }
+.sc-acciones p { margin: 0; line-height: 1.45; }
+
+/* ---------- 5. Chat ---------- */
+.sc-chat-quien { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
+.sc-chat-quien:active { opacity: .7; }
+.sc-chat-aviso { margin: 8px 12px 0; }
+.sc-msgs {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: flex; flex-direction: column; padding: 10px 12px 12px;
+}
+.sc-msgs > :first-child { margin-top: auto; } /* pocos mensajes: se pegan abajo, junto a la caja */
+.sc-mas-viejos { text-align: center; padding: 6px 0 10px; font-size: 13px; }
+.sc-dia {
+  align-self: center; margin: 14px 0 6px; padding: 4px 10px; border-radius: var(--radius-pill);
+  background: var(--glass); font-size: 11.5px; font-weight: 600; color: var(--muted);
+}
+.sc-dia::first-letter { text-transform: uppercase; }
+.sc-burbuja {
+  align-self: flex-start; max-width: 82%; margin-top: 8px; padding: 7px 11px 5px;
+  border-radius: 18px 18px 18px 6px; background: var(--glass-strong); border: 1px solid var(--glass-border);
+  display: flex; flex-direction: column; gap: 4px;
+}
+.sc-burbuja.mia {
+  align-self: flex-end; border-radius: 18px 18px 6px 18px;
+  background: color-mix(in srgb, var(--accent) 24%, #0b0f0c); border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.sc-burbuja.seguida { margin-top: 2px; }
+.sc-burbuja.seguida:not(.mia) { border-top-left-radius: 6px; }
+.sc-burbuja.seguida.mia { border-top-right-radius: 6px; }
+.sc-burbuja.pendiente { opacity: .75; }
+.sc-burbuja p { margin: 0; font-size: 15px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sc-hora { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); }
+.sc-hora svg { width: 11px; height: 11px; }
+.sc-chat-error { margin: 0; padding: 6px 14px; }
+/* La caja de texto: abajo, sobre la barra de gestos; con el teclado abierto, Chat.tsx le pone el
+   alto del teclado como relleno inferior (el teclado se dibuja encima: adjustNothing) */
+.sc-composer {
+  flex: none; display: flex; align-items: flex-end; gap: 8px;
+  padding: 8px 10px calc(8px + var(--safe-bottom)); border-top: 1px solid var(--divider); background: var(--bg);
+}
+.sc-campo {
+  flex: 1; min-width: 0; max-height: 132px; resize: none; padding: 10px 14px; border-radius: 22px;
+  background: var(--glass-strong); border: 1px solid var(--glass-border); color: var(--text);
+  font: inherit; font-size: 15px; line-height: 1.35; outline: none;
+}
+.sc-campo:focus { border-color: rgba(255, 255, 255, .35); }
+.sc-campo::placeholder { color: var(--placeholder); }
+.sc-enviar {
+  flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent); color: var(--on-accent); transition: opacity .15s, transform .15s var(--ease);
+}
+.sc-enviar svg { width: 20px; height: 20px; margin-left: -2px; }
+.sc-enviar:disabled { opacity: .35; }
+.sc-enviar:active:not(:disabled) { transform: scale(.92); }
+
+/* ---------- 6. Tarjetas compartidas ---------- */
+.sc-tarjeta {
+  display: flex; flex-direction: column; gap: 8px; width: min(250px, 100%); padding: 8px;
+  border-radius: 12px; background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .1);
+  text-align: left; color: var(--text); transition: transform .15s var(--ease);
+}
+button.sc-tarjeta:active { transform: scale(.98); }
+.sc-tarjeta.tipo-letra[style] { background: color-mix(in srgb, var(--t) 78%, #000); color: var(--ink); border-color: transparent; }
+.sc-t-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sc-t-img { flex: none; display: block; width: 52px; height: 52px; border-radius: 6px; object-fit: cover; }
+.sc-t-img.poster { width: 44px; height: 66px; }
+.sc-t-face.face { width: 52px; height: 52px; }
+.sc-t-txt { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sc-t-txt small { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.sc-t-txt b { font-size: 14px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sc-t-txt span { font-size: 12.5px; opacity: .75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-t-extracto { display: flex; flex-direction: column; font-weight: 700; font-size: 14px; line-height: 1.3; }
+.sc-t-extracto span:empty { height: 6px; }
+
+/* Ficha de una tarjeta (letra, canción o película que no está en tu muro) */
+.sc-modal {
+  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px 20px;
+  background: var(--scrim); opacity: 0; transition: opacity .25s ease;
+}
+.sc-modal.in { opacity: 1; }
+.sc-modal-card {
+  position: relative; width: min(100%, 360px); max-height: 100%; overflow-y: auto; padding: 18px 16px 16px;
+  border-radius: 20px; background: rgba(24, 24, 24, .92); display: flex; flex-direction: column; gap: 12px;
+  transform: scale(.96); transition: transform .25s var(--ease);
+}
+.sc-modal.in .sc-modal-card { transform: none; }
+.sc-modal-x { position: absolute; top: 6px; right: 6px; }
+.sc-modal-card > .sc-tarjeta { width: calc(100% - 36px); background: none; border: none; padding: 0; }
+.sc-letra { padding: 14px; border-radius: 14px; background: color-mix(in srgb, var(--t, #549aab) 80%, #000); color: var(--ink, #fff); }
+.sc-letra p { margin: 0; font-weight: 700; font-size: 17px; line-height: 1.35; }
+.sc-letra i { display: block; height: 10px; }
+.sc-modal-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.sc-fav { display: inline-flex; align-items: center; gap: 6px; }
+.sc-fav svg { width: 16px; height: 16px; }
+.sc-fav.on svg { color: #ffc93c; }
+
+/* ---------- 7. Privacidad ---------- */
+.sc-privacidad > p { margin: 0 0 10px; line-height: 1.45; }
+.sc-ajustes { border-radius: var(--radius-card); box-shadow: none; overflow: hidden; }
+.sc-ajuste { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; text-align: left; }
+.sc-ajuste + .sc-ajuste { border-top: 1px solid var(--divider); }
+.sc-ajuste span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-ajuste b { font-size: 15px; font-weight: 600; }
+.sc-ajuste small { font-size: 12.5px; color: var(--muted); }
+.sc-ajuste:active { background: var(--glass); }
+.sc-nota { font-size: 12.5px; margin: 8px 2px 0; line-height: 1.4; }
+.sc-correo { color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+.sc-privacidad .ss-ghost { margin-top: 8px; }
+.sc-peligro { color: #ff8a80; }
+.sc-borrar { margin-top: 10px; padding: 14px; border-radius: var(--radius-card); box-shadow: none; display: flex; flex-direction: column; gap: 10px; }
+.sc-borrar p { margin: 0; line-height: 1.45; font-size: 13.5px; }
+
+/* ---------- 8. Compartir ---------- */
+.sc-share { display: inline-flex; align-items: center; gap: 6px; }
+.sc-share svg { width: 16px; height: 16px; }
+.icon-btn.sc-share svg { width: 22px; height: 22px; }
+.sc-share-wrap { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.sc-share-aviso { font-size: 12px; color: var(--accent); white-space: nowrap; }
+.sc-preview { display: flex; justify-content: center; padding: 4px 0 14px; }
+.sc-preview .sc-tarjeta { width: min(300px, 100%); }
+.sc-hoja-compartir .ss-body > .ss-q { margin-bottom: 10px; }
+.sc-elegir .chip { display: inline-flex; align-items: center; gap: 4px; }
+.sc-elegir .chip svg { width: 14px; height: 14px; }
+.sc-elegir:disabled { opacity: 1; }
+
+/* ---------- 9. Aceptación, denuncias y menú del chat ---------- */
+.sc-acepta { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.sc-acepta-t { font-size: 13px; font-weight: 600; color: var(--muted); }
+.sc-edades { flex-wrap: wrap; padding: 2px 0 6px; }
+.sc-casilla, .sc-form label.sc-casilla { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; padding: 6px 2px; }
+.sc-casilla input { flex: none; width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); }
+.sc-casilla span, .sc-form .sc-casilla span { font-size: 13.5px; font-weight: 400; color: var(--text); line-height: 1.45; }
+.sc-legal-link { font-size: inherit; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.sc-legal { gap: 0; }
+.sc-ancho { width: 100%; margin-top: 12px; }
+.sc-entrar > .sc-olvide { display: block; margin: 8px auto 0; }
+.sc-denuncia p { margin: 0 0 10px; line-height: 1.45; }
+.sc-denuncia-txt { margin-bottom: 12px; resize: none; }
+.sc-legal-ir { align-self: flex-start; margin: 14px 0 0; padding: 4px 0; font-size: 14px; }
+.sc-chat .ss-head { position: relative; }
+.sc-chat-menu-btn { font-size: 18px; font-weight: 800; letter-spacing: .05em; }
+.sc-chat-menu {
+  position: absolute; right: 12px; top: calc(100% - 4px); z-index: 2; min-width: 200px; padding: 6px;
+  border-radius: var(--radius-card); background: rgba(24, 24, 24, .95); display: flex; flex-direction: column;
+}
+.sc-chat-menu button { padding: 12px; border-radius: var(--radius-field); text-align: left; font-size: 15px; }
+.sc-chat-menu button:active { background: var(--glass); }

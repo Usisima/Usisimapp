@@ -5,6 +5,7 @@ import { PosterImg } from './MoviePoster';
 import { useBackHandler } from '../lib/back';
 import { toggleFavPelicula, useFavoritos } from '../data/favoritos';
 import { StarIcon } from './Icons';
+import CompartirBoton from './social/CompartirBoton';
 import { isVista, rateMovie, removeMovie, setMovieStatus, useMovies } from '../data/peliculas';
 
 // Película ampliada: póster grande, estrellas para (re)calificar —en una de «Por ver» la pasan a Vistas—,
@@ -55,6 +56,7 @@ export default function MovieDetail({ id, onClose }: { id: string; onClose: () =
               : <button className="chip" onClick={() => setMovieStatus(movie.id, 'vista')}>Ya la vi</button>}
             <button className={fav ? 'chip mv-fav on' : 'chip mv-fav'} aria-label={fav ? 'Quitar de favoritas' : 'Marcar como favorita'}
               aria-pressed={fav} onClick={() => toggleFavPelicula(id)}><StarIcon filled={fav} /></button>
+            <CompartirBoton item={{ tipo: 'pelicula', pelicula: movie }} className="chip sc-share" etiqueta="Enviar" />
             <button className="chip" onClick={() => setAsking(true)}>Quitar</button>
           </span>
         )}

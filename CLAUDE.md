@@ -19,6 +19,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 | `pagina-mate` | Página biográfica de los matemáticos y su modelo 3D |
 | `pagina-perfil` | Perfil, Letras, Películas y Configuración |
 | `social` | Funciones sociales: compartir perfil, amigos, perfiles de otros y chats |
+| `legal` | Textos legales: aviso de privacidad, términos, normas de la comunidad, derechos de autor |
 | `rendimiento` | Optimización de toda la app. Puede editar cualquier archivo, pero solo cuando no hay otros agentes trabajando (al final de una ronda) |
 
 ### Mapa de dueños
@@ -58,7 +59,8 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/pages/MateriaPage.tsx`, `src/pages/PdfViewer.tsx`
 - `src/components/MateriaAvance.tsx`, `MateriaBiblio.tsx`, `MateriaResultados.tsx`,
   `MateriaTemario.tsx`, `BookCover.tsx`, `BookSheet.tsx`
-- `src/lib/pdf.ts`, `pdfStore.ts`, `public/pdfjs/`
+- `src/lib/pdf.ts`, `pdfStore.ts`, `driveCarpeta.ts`, `emparejar.ts`, `public/pdfjs/`
+- `src/components/LibrosDriveSheet.tsx`, `src/data/librosDrive.ts` (carpeta de Drive que vincula cada usuario)
 - `src/data/avance.ts`, `libros.ts`, `temario.ts`, `temarioCarga.ts`
 - `src/styles/materia.css`
 
@@ -79,7 +81,23 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 **social**
 - `src/pages/social/`, `src/components/social/`, `src/data/social/` (toda la capa del servidor)
 - `src/styles/social.css` (se importará en `main.tsx` después de `perfil.css`)
-- Servidor: **sin decidir**. Hasta que se elija, el agente no escribe código que dependa de él.
+- `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `.env.example`, `.firebaserc`
+- Servidor: **Firebase**, proyecto `usisima-99092`, plan **Spark** (gratis). Se usa Authentication
+  (correo y contraseña) y Firestore. Sin Cloud Storage ni Cloud Functions (piden el plan Blaze):
+  las fotos de perfil van pequeñas dentro de Firestore y no hay notificaciones con la app cerrada.
+  La configuración web va en `.env.local` (variables `VITE_FIREBASE_*`, ignorado por git). Nunca
+  van al proyecto claves de cuenta de servicio (Admin SDK).
+- Consola lista (8 dic 2026): Firestore creado (`(default)`) y Authentication con correo y con
+  Google habilitados.
+- **Segunda etapa** (pendiente): inicio de sesión con Google en el APK. Necesita un plugin nativo de
+  Capacitor para Firebase Auth, la huella SHA-1 de la firma registrada en Firebase y
+  `google-services.json` en `android/app/`. También pendiente: notificaciones de mensajes (plan
+  Blaze + Cloud Functions) y App Check.
+
+**legal**
+- `docs/legal/` (textos fuente), `src/pages/legal/`, `public/legal/` (URL pública para Google Play)
+- `scripts/legal-html.mjs`: regenera `public/legal/*.html` desde `docs/legal/*.md` (`node scripts/legal-html.mjs .`)
+- `src/styles/legal.css` (se importará en `main.tsx` después de `social.css`)
 
 Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orquestador lo hace).
 
@@ -90,7 +108,7 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    hagas: escríbelo en tu informe final bajo «Cambios pedidos a otros dueños», con el archivo, el
    cambio exacto y por qué.
 2. **Estilos: un archivo por dueño** (`src/styles/`, importados en `main.tsx` en este orden: base,
-   inicio, buscar, biblioteca, materia, mate, perfil, social, tipografía). Escribe solo en el tuyo. Puedes
+   inicio, buscar, biblioteca, materia, mate, perfil, social, legal, tipografía). Escribe solo en el tuyo. Puedes
    usar clases de `base.css` o de otro dueño, y sobrescribirlas desde tu archivo con un selector de
    tu página (`.materia-page .chip`), sin depender del orden de los archivos. Una clase nueva
    que vayan a usar varias páginas se pide a `diseno` para `base.css`.

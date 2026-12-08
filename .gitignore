@@ -30,3 +30,7 @@ scripts/cd-clear.py
 scripts/componer-discos.py
 scripts/discos-transparentes.py
 .vscode/
+
+# Configuración local de Firebase (variables VITE_FIREBASE_*)
+.env.local
+.env.*.local

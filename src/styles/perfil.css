@@ -255,6 +255,8 @@ h2.pf-name { margin: 8px 0 0; }
 .mv-sug-more svg { width: 15px; height: 15px; }
 .mv-sug-more.spin svg { animation: mv-spin .9s linear infinite; }
 @keyframes mv-spin { to { transform: rotate(360deg); } }
+/* Aviso de error sobre la tanda que se sigue viendo */
+.mv-sug .mv-sug-err { padding: 0; margin: 0 0 10px; text-align: left; }
 /* Esqueleto mientras cargan */
 .mv-ghost { animation: mv-pulse 1.2s ease-in-out infinite alternate; }
 .mv-ghost-line { display: block; height: 10px; width: 70%; border-radius: 5px; background: var(--glass-strong); }

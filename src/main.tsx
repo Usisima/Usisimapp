@@ -11,6 +11,8 @@ import './styles/biblioteca.css';
 import './styles/materia.css';
 import './styles/mate.css';
 import './styles/perfil.css';
+import './styles/social.css';
+import './styles/legal.css';
 import './styles/tipografia.css';
 import './lib/safeArea';
 

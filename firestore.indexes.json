@@ -1,0 +1,26 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "chats",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "miembros", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "ultimoEn", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "usuarios", "fieldPath": "foto", "indexes": [] },
+    { "collectionGroup": "codigos", "fieldPath": "foto", "indexes": [] },
+    { "collectionGroup": "perfiles", "fieldPath": "foto", "indexes": [] },
+    { "collectionGroup": "perfiles", "fieldPath": "letras", "indexes": [] },
+    { "collectionGroup": "perfiles", "fieldPath": "canciones", "indexes": [] },
+    { "collectionGroup": "perfiles", "fieldPath": "peliculas", "indexes": [] },
+    { "collectionGroup": "perfiles", "fieldPath": "favoritos", "indexes": [] },
+    { "collectionGroup": "perfiles", "fieldPath": "materias", "indexes": [] },
+    { "collectionGroup": "solicitudes", "fieldPath": "deFoto", "indexes": [] },
+    { "collectionGroup": "solicitudes", "fieldPath": "paraFoto", "indexes": [] },
+    { "collectionGroup": "mensajes", "fieldPath": "tarjeta", "indexes": [] },
+    { "collectionGroup": "mensajes", "fieldPath": "texto", "indexes": [] }
+  ]
+}
