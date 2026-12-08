@@ -1,0 +1,242 @@
+/* Perfil, Letras, Películas y Configuración. Dueño: agente pagina-perfil */
+
+.lyrics-header { margin-left: -10px; }
+
+/* ---------- Muro de letras (concepto de Ukishima99) ----------
+   Tarjetas de vidrio: portada desenfocada detrás, teñida con su color. Todo se mide en proporción al
+   ancho de la tarjeta (cqi, diseño de 350 px): el muro y la vista ampliada son la misma tarjeta. */
+.masonry { display: flex; gap: 10px; align-items: flex-start; }
+.masonry-col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.lcard {
+  display: block; cursor: pointer;
+  container-type: inline-size; transition: transform .15s;
+}
+.lcard:active { transform: scale(.98); }
+.lc-body {
+  position: relative; overflow: hidden; isolation: isolate;
+  padding: 5.14cqi; border-radius: 7.43cqi; color: var(--ink);
+  /* Opaco (mezclado sobre casi negro, no sobre transparente): la tarjeta se ve igual sobre el muro
+     que sobre el fondo oscurecido de la vista ampliada, y el texto no "cambia de opacidad". */
+  background: color-mix(in srgb, var(--bg) 46%, #0b0b0d);
+  /* Borde y brillos como sombras interiores en cqi (0.29cqi = 1 px a 350 px): escalan igual que
+     el resto, así no "engordan" al intercambiar la tarjeta grande por la del muro. */
+  /* Sin backdrop-filter: la portada desenfocada ya hace de vidrio, así la tarjeta del muro y la
+     ampliada se ven idénticas al intercambiarse (y el muro va más fluido). Sombra en cqi: escala igual. */
+  box-shadow: 0 2.86cqi 8.57cqi rgba(0, 0, 0, .5), inset 0 0 0 .29cqi rgba(255, 255, 255, .24),
+              inset 0 .57cqi 0 rgba(255, 255, 255, .3), inset 0 -.29cqi 0 rgba(255, 255, 255, .06);
+}
+.lc-body::before { /* la portada, muy desenfocada, como lo que se ve a través del vidrio */
+  content: ""; position: absolute; inset: -30%; z-index: -2;
+  background: var(--cover) center / cover no-repeat; filter: blur(8cqi) saturate(150%); opacity: .55; /* 28 px a 350 px */
+}
+.lc-body::after { /* tinte del color de la canción + reflejo diagonal del cristal */
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(135deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.04) 38%, rgba(255,255,255,0) 60%),
+              color-mix(in srgb, var(--bg) 52%, transparent);
+}
+.lc-body header { display: flex; align-items: center; gap: 2.57cqi; margin-bottom: 2.86cqi; }
+.lc-body header img { flex: 0 0 14.86cqi; width: 14.86cqi; height: 14.86cqi; border-radius: 2.86cqi; object-fit: cover; box-shadow: 0 .57cqi 2.29cqi rgba(0,0,0,.3); /* 2px 8px a 350 px */ }
+.lc-body header span { min-width: 0; display: flex; flex-direction: column; }
+.lc-body header b { font-size: 7.14cqi; line-height: 8.6cqi; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Atenuado con un color sólido (no opacity): no deja ver el fondo ni se suma en el relevo */
+.lc-body header small { font-size: 6.88cqi; line-height: 8.34cqi; color: color-mix(in srgb, var(--ink) 72%, var(--bg)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-body p { font-size: 7.5cqi; font-weight: 700; line-height: 1.45; letter-spacing: -.01em; }
+.lcard.big { width: min(340px, 100%); cursor: default; }
+.lcard.big:active { transform: none; }
+.songs-empty { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 60px 20px; color: var(--muted); }
+.songs-empty b { color: var(--text); font-size: 17px; }
+.songs-empty i { font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; }
+.ss-song img, .ss-songhead img { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+.ss-song span, .ss-songhead span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ss-song b, .ss-songhead b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-song small, .ss-songhead small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-lines { display: flex; flex-direction: column; gap: 2px; }
+.ss-line { padding: 8px 10px; border-radius: 10px; color: #cfcfd6; font-weight: 600; font-size: 16px; line-height: 1.35; transition: background .15s, color .15s; }
+.ss-line.sel { background: rgba(255,255,255,.14); color: #fff; }
+.ss-gap { height: 10px; }
+.ss-own { width: 100%; border-radius: 14px; border: 1px solid #26262b; background: #0e0e10; color: var(--text); padding: 12px; font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; }
+.ss-center { display: flex; justify-content: center; padding: 8px 0; }
+.ss-colors { display: flex; gap: 10px; }
+.ss-sw { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.ss-sw.sel { border-color: #fff; }
+
+/* Vista ampliada (la coloca y anima SongDetail). El desenfoque va en su propia capa con radio
+   fijo: animar el radio de backdrop-filter recalcula el desenfoque en cada fotograma. */
+.lb { position: absolute; inset: 0; z-index: 30; }
+.lb-scrim {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity;
+  background: rgba(0, 0, 0, .5); backdrop-filter: blur(18px) saturate(120%);
+}
+/* Sin la transición de la tarjeta del muro (peleaba con la animación y daba brincos) y sin
+   backdrop-filter propio: debajo ya está el fondo desenfocado, y así la GPU solo la mueve. */
+.lb .lb-card { cursor: default; z-index: 1; transition: none; will-change: transform; }
+.lb .lb-card:active { transform: none; }
+/* Relevo: la copia es idéntica a la del muro; solo se le quita la sombra exterior para no duplicarla */
+.lb .lb-card.ghost .lc-body { box-shadow: inset 0 0 0 .29cqi rgba(255, 255, 255, .24), inset 0 .57cqi 0 rgba(255, 255, 255, .3), inset 0 -.29cqi 0 rgba(255, 255, 255, .06); }
+.lb-actions {
+  position: absolute; left: 50%; bottom: calc(96px + var(--safe-bottom)); z-index: 2;
+  display: flex; gap: 10px; align-items: center; white-space: nowrap;
+  opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s ease, transform .2s ease;
+}
+.lb.in .lb-actions { opacity: 1; transform: translate(-50%, 0); transition-delay: .2s; }
+.lb-ask { font-size: 14px; color: rgba(255, 255, 255, .85); margin-right: 4px; }
+.lb-del { color: #ffb3b3; background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.22); backdrop-filter: blur(14px); }
+.lb-yes { background: rgba(220, 60, 60, .85); color: #fff; }
+.lb-close {
+  position: absolute; top: calc(14px + var(--safe-top)); right: 14px;
+  background: rgba(255,255,255,.1); backdrop-filter: blur(14px);
+  opacity: 0; transition: opacity .3s ease; z-index: 2;
+}
+.lb.in .lb-close { opacity: 1; }
+
+/* ---------- Perfil ---------- */
+.pf-hero { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 20px; }
+.pf-photo {
+  position: relative; width: 112px; height: 112px; border-radius: 50%;
+  background: #f59e0b; color: #000; display: grid; place-items: center; text-align: center;
+  font-size: 46px; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .5);
+}
+.pf-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.pf-photo i {
+  position: absolute; right: 0; bottom: 0; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--accent); color: #000; display: grid; place-items: center; border: 3px solid #000;
+}
+.pf-photo i svg { width: 18px; height: 18px; }
+.pf-name { font-size: 24px; font-weight: 700; margin-top: 8px; text-align: center; }
+.pf-name-edit input {
+  margin-top: 8px; width: 230px; padding: 6px 10px; border-radius: 10px; outline: none; text-align: center;
+  font: inherit; font-size: 22px; font-weight: 700; color: #fff;
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+}
+.pf-since { font-size: 13px; color: var(--muted); }
+.pf-error { font-size: 13px; color: #ff8a8a; }
+.pf-actions { display: flex; gap: 8px; margin-top: 10px; }
+.pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
+.pf-stats div { border-radius: 14px; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.pf-stats strong { font-size: 22px; }
+.pf-stats span { font-size: 12px; color: var(--muted); }
+.pf-more { display: block; margin: 4px auto 0; }
+
+/* ---------- Configuración ---------- */
+.set-group { border-radius: 14px; overflow: hidden; box-shadow: none; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; }
+.set-row + .set-row { border-top: 1px solid var(--glass-border); }
+.set-row > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-row strong { font-size: 15px; font-weight: 600; }
+.set-row small { font-size: 12px; color: var(--muted); }
+.set-row:disabled { opacity: .5; }
+.set-btns { display: flex; gap: 6px; flex-shrink: 0; }
+.lb, .ss-head { touch-action: none; }
+/* Hoja de búsqueda de favoritos: estrella a la derecha de cada resultado; artistas en círculo */
+.fm-hit span { flex: 1; }
+.fm-hit > i { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 8px; background: var(--glass-strong); }
+.fm-artist img, .fm-artist > i { border-radius: 50%; }
+.fm-star { flex: none; width: 34px; height: 34px; display: grid; place-items: center; color: rgba(255, 255, 255, .45); }
+.fm-star svg { width: 22px; height: 22px; }
+.fm-star.on { color: #ffc93c; }
+/* Estrellas de favorito en la canción ampliada y en la película ampliada */
+.lb-fav { display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .22); backdrop-filter: blur(14px); }
+.lb-fav svg, .mv-fav svg { width: 16px; height: 16px; }
+.lb-fav.on svg { color: #ffc93c; }
+.mv-fav { display: inline-flex; align-items: center; padding: 7px 11px; }
+.mv-fav.on { color: #ffc93c; }
+
+/* ── Perfil: letras y películas ── */
+.pf-photo span { line-height: 1; }
+h2.pf-name { margin: 8px 0 0; }
+.pf-gear { margin-left: auto; margin-right: -10px; }
+.pf-stats.pf-stats-3 { grid-template-columns: repeat(3, 1fr); }
+/* Cabecera de sección tocable: título a la izquierda, «Ver todo ›» a la derecha */
+.pf-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
+.pf-sec-head h2 { margin-bottom: 12px; }
+.pf-sec-head span { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+/* Ajustes → Perfil: foto y nombre */
+.set-pf { justify-content: flex-start; gap: 16px; }
+.set-pf-photo {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  background: #f59e0b; color: #000; display: grid; place-items: center; font-size: 28px; font-weight: 700;
+}
+.set-pf-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.set-pf-photo i {
+  position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--accent); color: #000; display: grid; place-items: center; border: 2px solid #000;
+}
+.set-pf-photo i svg { width: 14px; height: 14px; }
+.set-row > .set-pf-btns { display: flex; flex-flow: row wrap; gap: 8px; align-items: center; }
+.set-pf-name {
+  width: 50%; min-width: 0; padding: 7px 10px; border-radius: 10px; outline: none; text-align: right;
+  font: inherit; font-size: 15px; font-weight: 600; color: #fff;
+  background: var(--glass-strong); border: 1px solid var(--glass-border);
+}
+.set-pf-name:focus { border-color: var(--accent); }
+
+/* Estrellas */
+.mv-stars { display: inline-flex; gap: 1px; color: rgba(255, 255, 255, .28); }
+.mv-stars > * { display: grid; place-items: center; }
+.mv-stars .on { color: #fbbf24; }
+.mv-stars svg { width: 15px; height: 15px; }
+.mv-stars button { padding: 3px 1px; margin: -3px 0; }
+.mv-stars.lg { gap: 6px; }
+.mv-stars.lg svg { width: 34px; height: 34px; }
+.mv-stars.lg button:active { transform: scale(.88); }
+/* Muro de pósters: tres columnas 2:3, título y estrellas debajo */
+.mv-wall { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; }
+.mv-card { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.mv-card > b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-poster {
+  display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
+  background: var(--glass-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .12);
+  transition: transform .15s;
+}
+.mv-poster:active { transform: scale(.97); }
+.mv-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mv-poster span { padding: 8px; font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; }
+/* En el perfil: fila deslizable */
+.mv-row { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; }
+.mv-row::-webkit-scrollbar { display: none; }
+.mv-row .mv-card { flex: 0 0 104px; }
+/* Hoja de búsqueda */
+.mv-hit img, .mv-hit > i { flex: 0 0 44px !important; width: 44px !important; height: 66px !important; border-radius: 6px; object-fit: cover; background: var(--glass-strong); }
+.mv-hit small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mv-rate { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding-top: 8px; }
+.mv-rate img, .mv-rate > i, .mv-detail-card img, .mv-detail-card > i {
+  width: 190px; aspect-ratio: 2 / 3; border-radius: 14px; object-fit: cover; background: var(--glass-strong);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .6); margin-bottom: 8px;
+}
+.mv-rate b, .mv-detail-card b { font-size: 20px; }
+.mv-rate small, .mv-detail-card small { color: var(--muted); font-size: 13px; }
+.mv-rate .muted { margin-top: 14px; }
+.mv-rate .ss-ghost { align-self: center; margin-top: 18px; }
+/* Película ampliada sobre fondo oscurecido */
+.mv-detail {
+  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px;
+  background: rgba(0, 0, 0, .72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  opacity: 0; transition: opacity .25s;
+}
+.mv-detail.in { opacity: 1; }
+.mv-detail-card {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; max-width: 300px;
+  transform: scale(.94); transition: transform .25s cubic-bezier(.32, .72, 0, 1);
+}
+.mv-detail.in .mv-detail-card { transform: none; }
+.mv-detail-card img, .mv-detail-card > i { width: 220px; }
+.mv-detail-card .mv-stars { margin: 6px 0 10px; }
+.mv-detail-btns { display: flex; gap: 8px; }
+.mv-detail-card .muted { margin-top: 4px; }
+/* Vistas / Por ver */
+.mv-tabs { padding: 0 0 14px; }
+.mv-porver .mv-stars { opacity: .55; }
+.mv-row.mv-porver .mv-stars { display: none; }
+.pf-sub { font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 8px; }
+.mv-rate-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; }
+/* Sugerencias */
+.mv-sug .sec-head { margin-bottom: 2px; }
+.mv-sug-sub { margin-bottom: 12px; }
+.mv-sug-more { display: inline-flex; align-items: center; gap: 6px; }
+.mv-sug-more svg { width: 15px; height: 15px; }
+.mv-sug-more.spin svg { animation: mv-spin .9s linear infinite; }
+@keyframes mv-spin { to { transform: rotate(360deg); } }
+.mv-card > small { font-size: 11.5px; color: var(--muted); margin-top: -3px; }
+.mv-ghost { animation: mv-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes mv-pulse { from { opacity: .4; } to { opacity: .9; } }
+.mv-row.dim { opacity: .5; transition: opacity .2s; }

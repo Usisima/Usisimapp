@@ -9,7 +9,7 @@ App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora
 │   ├── components/   BottomNav, MiniPlayer, Card, ListRow, Icons
 │   ├── pages/        Home, Search, Library
 │   ├── data/         datos de ejemplo
-│   └── styles/       global.css (tema oscuro)
+│   └── styles/       base.css + un .css por página
 ├── android/          proyecto nativo generado por Capacitor
 ├── scripts/          dev-device.mjs (live reload en el teléfono)
 ├── capacitor.config.ts

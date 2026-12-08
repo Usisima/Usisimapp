@@ -1,0 +1,143 @@
+/* Inicio (Home). Dueño: agente pagina-inicio */
+
+.greeting { font-size: 24px; font-weight: 700; margin: 20px 0 12px; }
+.home-header .chips { padding: 0; }
+
+.quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quick {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--glass); border: 1px solid var(--glass-border); border-radius: 6px; overflow: hidden;
+  backdrop-filter: var(--blur);
+  font-size: 13px; font-weight: 700; transition: background .15s;
+}
+.quick:active { background: var(--glass-strong); }
+
+/* Desplazamiento libre (sin snap) y solo horizontal: overflow-y explícito para que nada que se
+   salga por abajo lo vuelva deslizable en vertical */
+.carousel { display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 0 16px; }
+.carousel::-webkit-scrollbar { display: none; }
+/* El hueco de --pop casi siempre está vacío (solo los peinados altos lo llenan): el carrusel sube
+   sobre el margen inferior del título para que no quede un espacio grande bajo "Recientes" */
+.carousel.mates-recent { margin-top: -16px; }
+
+/* ---------- Tarjeta de Inicio que abre Letras ---------- */
+.feature-tile {
+  width: 100%; margin-top: 16px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 14px; border-radius: 14px;
+}
+.feature-tile:active { background: var(--glass); }
+.feature-tile > div:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.feature-tile strong { font-size: 16px; }
+.feature-tile span { font-size: 12px; color: var(--muted); }
+.ft-thumb {
+  position: relative; width: 64px; height: 56px; flex-shrink: 0;
+  display: grid; place-items: center; color: #000; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent), #0891b2);
+}
+.ft-thumb:has(img) { background: none; }
+/* Portadas en abanico */
+.ft-thumb img {
+  position: absolute; top: 4px; width: 48px; height: 48px; border-radius: 8px; object-fit: cover;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+}
+.ft-thumb img:nth-child(1) { left: 0; }
+.ft-thumb img:nth-child(2) { left: 8px; transform: rotate(6deg); top: 2px; }
+.ft-thumb img:nth-child(3) { left: 16px; transform: rotate(12deg); top: 0; }
+
+/* Inicio: carrusel de materias recientes: la portada sola (con el tinte de su color, como en la
+   vista de portadas) y el nombre debajo; 20 % más ancha que una columna de esa cuadrícula */
+.carousel.materias-recent { gap: 12px; }
+.materia-rec {
+  --w: calc((100vw - 32px - 2 * 10.4px) / 3 * 1.2);
+  flex: none; width: var(--w); display: flex; flex-direction: column; gap: 7px; text-align: left; color: inherit;
+}
+.materia-rec img { width: var(--w); height: var(--w); object-fit: contain; display: block; background: rgba(var(--c-rgb), .25); }
+.materia-rec strong {
+  font-family: var(--font-serif, Georgia, serif); font-size: 13.5px; font-weight: 700; line-height: 1.2;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.materia-rec:active { transform: scale(.97); }
+
+/* ── Inicio: favoritos y pill de perfil ── */
+/* Tarjeta de perfil bajo la bienvenida (como la de Letras, más grande): foto, nombre, resumen y «Perfil completo».
+   Nombre y foto solo se ponen aquí la primera vez (pedido con lápiz / cámara) */
+.home-pill { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 18px; }
+.hp-photo { position: relative; width: 84px; height: 84px; font-size: 36px; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
+.hp-cam { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; display: grid; place-items: center; background: rgba(0, 0, 0, .55); color: #fff; }
+.hp-cam svg { width: 15px; height: 15px; }
+.hp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.hp-name { max-width: 100%; display: flex; align-items: center; gap: 6px; color: inherit; text-align: left; }
+strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hp-name svg { width: 15px; height: 15px; flex: none; color: var(--muted); }
+.hp-ask { font-size: 16px; font-weight: 600; color: var(--accent); }
+.hp-text small { font-size: 12.5px; color: var(--muted); }
+.hp-full { display: flex; align-items: center; gap: 2px; margin-top: 6px; padding: 6px 8px 6px 12px; font-weight: 600; }
+.hp-full svg { width: 15px; height: 15px; }
+.hp-edit { width: 100%; }
+.hp-edit input {
+  width: 100%; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 16px; color: #fff;
+  background: rgba(255, 255, 255, .08); border: 1px solid var(--glass-border); outline: none;
+}
+.home .greeting + .home-pill { margin-top: -2px; }
+
+/* Cambio Todo ↔ Favoritos: el contenido bajo la barra entra deslizándose desde el lado de la pestaña, con un fundido */
+.home-tab.fwd, .home-tab.back { animation: .38s cubic-bezier(.32, .72, 0, 1) backwards; } /* sin «both»: al terminar no queda capa que corte el vidrio */
+.home-tab.fwd  { animation-name: homeTabFromRight; }
+.home-tab.back { animation-name: homeTabFromLeft; }
+@keyframes homeTabFromRight { from { transform: translate3d(48px, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes homeTabFromLeft  { from { transform: translate3d(-48px, 0, 0); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .home-tab { animation: none !important; } }
+
+/* Estrella de favorito en la esquina de una portada, con el color de la materia o del matemático */
+.home-star {
+  position: absolute; z-index: 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  color: var(--c); background: rgba(0, 0, 0, .6); box-shadow: 0 2px 6px rgba(0, 0, 0, .5); pointer-events: none;
+}
+.home-star svg { width: 15px; height: 15px; stroke-width: 1.5; }
+.materia-rec { position: relative; }
+.materia-rec .home-star { top: 6px; right: 6px; }
+.mate-sq .home-star { top: var(--pop); right: 2px; }
+
+/* Temas leídos hace poco bajo el saludo (portada de su materia) y aviso cuando aún no hay */
+.quick-disc { object-fit: contain; background: rgba(var(--c-rgb), .25); }
+.quick span { padding-right: 8px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-align: left; }
+.quick-hint { color: var(--muted); font-size: 13px; margin: -4px 0 0; }
+
+/* Pestaña Favoritos: materias, temas y matemáticos */
+.home-favs .fav-h { margin: 22px 0 12px; }
+.home-favs .carousel.mates-recent { margin-top: -16px; }
+.fav-temas { display: flex; flex-direction: column; gap: 8px; }
+.fav-tema { display: flex; align-items: center; gap: 12px; padding: 10px 8px 10px 10px; border-radius: 12px; text-align: left; color: inherit; box-shadow: none; }
+.fav-tema .home-star { position: static; flex: none; box-shadow: none; background: color-mix(in srgb, var(--c) 18%, transparent); }
+.fav-tema > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fav-tema strong { font-family: var(--font-serif, Georgia, serif); font-size: 15px; line-height: 1.25; }
+.fav-tema small { font-size: 12px; color: var(--muted); }
+.fav-tema > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.fav-tema:active { transform: scale(.98); }
+
+/* Pestañas Canciones y Películas: el muro entero con «+» junto al título; el centinela pide la siguiente tanda */
+.home-wall-head { margin: 18px 0 10px; }
+.home-wall-head .icon-btn { margin-right: -8px; }
+.home-sentinel { height: 1px; }
+.home-wall-head { min-height: 40px; }
+/* Canciones favoritas: portada cuadrada con título y artista */
+.home-favsong { flex: none; width: 128px; display: flex; flex-direction: column; gap: 3px; text-align: left; color: inherit; }
+.home-favsong img, .home-favsong > i { width: 128px; height: 128px; border-radius: 6px; object-fit: cover; display: block; margin-bottom: 4px; background: var(--glass-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.home-favsong strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-favsong span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-favsong:active { transform: scale(.97); }
+/* Artistas favoritos: foto circular; el que filtra las letras lleva un aro */
+.home-artists { gap: 16px; padding-top: 4px; padding-bottom: 4px; }
+.home-artist { flex: none; width: 92px; display: flex; flex-direction: column; align-items: center; gap: 7px; color: inherit; }
+.home-artist img, .home-artist > i {
+  width: 92px; height: 92px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--glass-strong);
+  font-style: normal; font-size: 34px; font-weight: 700; color: var(--muted);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .5); outline: 2.5px solid transparent; outline-offset: 3px; transition: outline-color .2s;
+}
+.home-artist.on img, .home-artist.on > i { outline-color: var(--accent); }
+.home-artist strong { max-width: 100%; font-size: 13px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-artist:active { transform: scale(.96); }
+/* Vista pequeña de un favorito (canción: portada cuadrada; artista: circular) */
+.mv-detail-card.fm-detail img, .mv-detail-card.fm-detail > i { aspect-ratio: 1; }
+.mv-detail-card.fm-round img, .mv-detail-card.fm-round > i { border-radius: 50%; }
+.fm-detail .mv-detail-btns { margin-top: 12px; }

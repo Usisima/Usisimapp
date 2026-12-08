@@ -32,25 +32,23 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/styles/tipografia.css`, `src/assets/fonts/`
 - `src/components/Icons.tsx`, `Card.tsx`, `ListRow.tsx`, `Avatar.tsx`, `Background.tsx`,
   `BottomNav.tsx`, `SideMenu.tsx`
-- En `global.css`: todo lo que no esté asignado abajo a una página (variables y base, escritorio
-  como teléfono, Vidrio, Fondo animado, Transición entre pestañas, Ajustes del slime, Foto de perfil,
-  Menú lateral, Gestos, Reproductor, títulos de sección con «Ver todos ›»)
+- `src/styles/base.css`: variables y base, vidrio, fondo animado, transiciones, menú lateral,
+  reproductor y las clases que usan varias páginas (chips, tarjetas, `.icon-btn`, hojas `.ss-*`,
+  `.mate-sq`, `.face`…)
 
 **pagina-inicio**
 - `src/pages/Home.tsx`, `src/components/MateSquare.tsx`, `src/data/temasRecientes.ts`
-- En `global.css`: Recientes en Inicio, Tarjeta de Inicio que abre Letras, Portadas en abanico,
-  carrusel de materias recientes, «Inicio: favoritos y pill de perfil» y lo que siga de Inicio
+- `src/styles/inicio.css`
 
 **pagina-buscar**
 - `src/pages/Search.tsx`, `src/components/MateWall.tsx`, `src/lib/fuzzy.ts`
-- En `global.css`: Matemáticos: muro en Buscar, Buscar: resultados de materias y temas
+- `src/styles/buscar.css`
 
 **pagina-biblioteca**
 - `src/pages/Library.tsx`, `src/components/AddOptativaSheet.tsx`, `CoverPickerSheet.tsx`
 - `src/lib/customCover.ts`, `src/lib/flip.ts`
 - `src/data/materias.ts`, `plan.ts`, `discos.ts`, `public/discos/`
-- En `global.css`: Tus materias, Tarjeta de materia, Selector de portada, Hoja «Añadir optativa»,
-  Modo edición de portadas, herramientas y vista lista/portadas
+- `src/styles/biblioteca.css`
 
 **pagina-materia**
 - `src/pages/MateriaPage.tsx`, `src/pages/PdfViewer.tsx`
@@ -58,13 +56,12 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `MateriaTemario.tsx`, `BookCover.tsx`, `BookSheet.tsx`
 - `src/lib/pdf.ts`, `pdfStore.ts`, `public/pdfjs/`
 - `src/data/avance.ts`, `libros.ts`, `temario.ts`, `temarioCarga.ts`
-- En `global.css`: Página de una materia y todo lo de temario, avance, resultados, bibliografía y visor
+- `src/styles/materia.css`
 
 **pagina-mate**
 - `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`
 - `src/lib/hearthling/`, `src/data/mates.ts`, `matematicos.json`, `public/mates/`, `extras/animlab/`
-- En `global.css`: Página biográfica, pestañas, biografía, etiquetas, obras, Librero, lomos, libro
-  abierto, relaciones, Teoremas, Pizarra, KaTeX en la pizarra
+- `src/styles/mate.css`
 
 **pagina-perfil**
 - `src/pages/Profile.tsx`, `Lyrics.tsx`, `Peliculas.tsx`, `Settings.tsx`
@@ -72,7 +69,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `FavMusicSheet.tsx`, `MovieDetail.tsx`, `MoviePoster.tsx`, `MovieSearchSheet.tsx`,
   `MovieShelf.tsx`, `MovieStars.tsx`, `MovieSuggestions.tsx`
 - `src/data/songs.ts`, `peliculas.ts`, `musicaFav.ts`
-- En `global.css`: Muro de letras, Hoja de añadir canción, Vista ampliada, Perfil, Configuración
+- `src/styles/perfil.css`
 
 Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orquestador lo hace).
 
@@ -82,10 +79,11 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    otro (una ruta nueva en `App.tsx`, un ícono en `Icons.tsx`, un campo en `favoritos.ts`…), no lo
    hagas: escríbelo en tu informe final bajo «Cambios pedidos a otros dueños», con el archivo, el
    cambio exacto y por qué.
-2. **`global.css` es compartido por secciones.** Edita solo las secciones de tu lista, identificadas
-   por su comentario `/* ---------- … ---------- */` o `/* … */`. Reglas nuevas: al final de tu
-   propia sección, con un comentario que diga de qué son. No reordenes, reformatees ni muevas
-   reglas ajenas. Si el archivo cambió desde que lo leíste, vuelve a leerlo antes de editar.
+2. **Estilos: un archivo por dueño** (`src/styles/`, importados en `main.tsx` en este orden: base,
+   inicio, buscar, biblioteca, materia, mate, perfil, tipografía). Escribe solo en el tuyo. Puedes
+   usar clases de `base.css` o de otro dueño, y sobrescribirlas desde tu archivo con un selector de
+   tu página (`.materia-page .chip`), sin depender del orden de los archivos. Una clase nueva
+   que vayan a usar varias páginas se pide a `diseno` para `base.css`.
 3. **No cambies interfaces públicas sin avisar.** Si otro archivo importa algo tuyo (props,
    tipos, funciones exportadas), mantenlo compatible o pídelo como cambio coordinado.
 4. **Verifica sin pisar a otros:** usa `npx tsc --noEmit -p .` (no escribe nada). No corras

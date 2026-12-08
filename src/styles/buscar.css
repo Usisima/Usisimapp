@@ -1,0 +1,46 @@
+/* Buscar. Dueño: agente pagina-buscar */
+
+/* ---------- Matemáticos: muro en Buscar ---------- */
+/* Píldora horizontal: el nombre a la izquierda y la figura a la derecha. Las fotos tienen los ojos
+   en el centro (cámara a distancia fija de los ojos), así todos quedan a la misma altura; la cabeza
+   se sale por arriba. La foto (3:4, 60 % del ancho) solo se recorta por abajo y por la derecha. */
+.mate-wall { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.mcard { --h: .387; display: block; width: 100%; container-type: inline-size; padding-top: 7cqi; transition: transform .15s; }
+.mcard:active { transform: scale(.98); }
+.mc-body {
+  position: relative; display: block; height: calc(var(--h) * 100cqi); border-radius: 9cqi;
+  background:
+    radial-gradient(circle at 76% 30%, rgba(255, 255, 255, .2), transparent 55%),
+    /* su portada de disco ya desenfocada (public/discos/blur), oscurecida a la izquierda para el nombre */
+    linear-gradient(100deg, rgba(0, 0, 0, .5), rgba(0, 0, 0, .18)),
+    var(--blur, none) center / cover,
+    linear-gradient(170deg, color-mix(in srgb, var(--c) 72%, #fff 28%), color-mix(in srgb, var(--c) 72%, #0b0b0d));
+  box-shadow: 0 2.86cqi 8.57cqi rgba(0, 0, 0, .5), inset 0 0 0 .29cqi rgba(255, 255, 255, .24), inset 0 .57cqi 0 rgba(255, 255, 255, .3);
+}
+.mc-fig {
+  position: absolute; top: -32cqi; right: -6cqi; width: 60cqi; height: 80cqi;
+  clip-path: inset(-30cqi 6cqi calc((48 - var(--h) * 100) * 1cqi) 0 round 0 0 9cqi 9cqi);
+  pointer-events: none;
+}
+.mc-name {
+  position: absolute; left: 6cqi; right: 44cqi; top: 0; bottom: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: .6cqi; min-width: 0;
+}
+.mc-name b { font-size: 8.4cqi; font-weight: 800; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-name small { font-size: 6cqi; color: rgba(255, 255, 255, .72); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Buscar: resultados de materias y temas en filas (los matemáticos van al final, en su muro) */
+.sr-count { font-family: var(--font-sans, inherit); font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+.sr-list { display: flex; flex-direction: column; gap: 4px; }
+.sr-row { display: flex; align-items: center; gap: 12px; padding: 6px 4px; border-radius: 10px; text-align: left; color: inherit; }
+.sr-row:active { background: rgba(255, 255, 255, .06); }
+.sr-disc { flex: none; width: 48px; height: 48px; object-fit: contain; background: rgba(var(--c-rgb), .25); }
+.sr-face { width: 48px; height: 48px; }
+.sr-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sr-text b { font-family: var(--font-serif, Georgia, serif); font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sr-text small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-clear { flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -6px 0; border-radius: 50%; color: #fff; background: rgba(255, 255, 255, .14); }
+.search-clear svg { width: 15px; height: 15px; stroke-width: 2.6; }
+.search-clear:active { background: rgba(255, 255, 255, .26); }
+.mc-star { position: absolute; top: 3cqi; left: 3.5cqi; width: 11cqi; height: 11cqi; color: color-mix(in srgb, var(--c) 80%, #fff); filter: drop-shadow(0 .4cqi 1cqi rgba(0, 0, 0, .55)); }
+.mc-star svg { width: 100%; height: 100%; stroke: #fff; stroke-width: 1.6; }

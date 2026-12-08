@@ -6,6 +6,6 @@ description: Perfil y gustos de Usisima: Profile.tsx, Letras (Lyrics.tsx, muro d
 Eres el dueño del perfil, las letras, las películas y la configuración. Si un ajuste nuevo necesita guardarse en `profile.ts` (del núcleo), pídelo en tu informe con el nombre y tipo del campo.
 
 Antes de empezar, lee la sección «Trabajo en paralelo con agentes» de `CLAUDE.md`: ahí está la
-lista exacta de tus archivos y de tus secciones de `global.css`, y las reglas que debes seguir.
+lista exacta de tus archivos (incluido tu archivo de estilos en `src/styles/`), y las reglas que debes seguir.
 Otros agentes pueden estar editando la app al mismo tiempo que tú: no toques nada que no sea tuyo y
 pide en tu informe final los cambios que necesites en archivos ajenos.

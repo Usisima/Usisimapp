@@ -1,0 +1,188 @@
+/* Biblioteca: tus materias, portadas y optativas. Dueño: agente pagina-biblioteca */
+
+.mt-search { margin: 0 0 4px; padding: 10px 12px; } /* entra y sale animada desde Library (solo transform) */
+.mt-search button { display: grid; place-items: center; color: var(--muted); }
+.mt-search button svg { width: 20px; height: 20px; }
+.mt-tools { position: relative; display: flex; justify-content: space-between; align-items: center; margin: 2px 0 6px; }
+.mt-tool { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 0; color: #e6e6e6; }
+.mt-tool svg { width: 16px; height: 16px; }
+.mt-scrim { position: fixed; inset: 0; z-index: 20; }
+.mt-menu {
+  position: absolute; top: 100%; left: 0; z-index: 21; min-width: 210px; padding: 8px;
+  display: flex; flex-direction: column; border-radius: 14px; background: #1c1c1e;
+  border: 1px solid var(--glass-border); box-shadow: 0 12px 30px #000a;
+  animation: mt-pop .16s ease-out;
+}
+.mt-menu b { font-size: 12px; color: var(--muted); padding: 6px 10px 8px; font-weight: 600; }
+.mt-menu button { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 8px; font-size: 14px; }
+.mt-menu button:active { background: rgba(255,255,255,.08); }
+.mt-menu button.on { color: var(--accent); }
+.mt-menu svg { width: 18px; height: 18px; }
+@keyframes mt-pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+.mt-view.from-right { animation: mt-in-r .3s cubic-bezier(.32, .72, 0, 1); }
+.mt-view.from-left { animation: mt-in-l .3s cubic-bezier(.32, .72, 0, 1); }
+@keyframes mt-in-r { from { opacity: 0; transform: translateX(28px); } }
+@keyframes mt-in-l { from { opacity: 0; transform: translateX(-28px); } }
+.mt-view .empty { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.materia-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px 10.4px; }
+/* Tarjeta de materia (como en Ukishima): borde grueso arriba con el color de su portada y,
+   debajo, una píldora opaca teñida de ese color con nombre, créditos y clave.
+   --c y --c-rgb los pone Library según el color dominante del disco. */
+.materia {
+  position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  /* arriba el radio es igual al grosor del borde: el borde de color se ve redondeado y la portada,
+     por dentro, queda en recto (radio interior = radio − borde = 0) */
+  border-radius: 6px 6px 12px 12px; border: 1px solid rgba(var(--c-rgb), .35); border-top: 6px solid var(--c);
+  background: linear-gradient(rgba(var(--c-rgb), .14), rgba(var(--c-rgb), .04));
+}
+.materia:active { transform: scale(.97); }
+.materia-cover {
+  width: 100%; aspect-ratio: 1; object-fit: contain; display: block;
+  background: rgba(var(--c-rgb), .25); /* tinte suave del color de la materia detrás del disco transparente */
+}
+/* La píldora ocupa todo el ancho de la portada y se une a ella en recto; abajo la recorta la tarjeta */
+.materia-pill {
+  flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 7px 8px 8px; /* crece si la vecina tiene un nombre más largo: sin hueco bajo la portada */
+  /* opaca: el tinte va sobre un fondo sólido (sin backdrop-filter, que hacía parpadear al animar) */
+  /* la foto del disco muy desenfocada (ya viene borrosa de public/discos/blur: sin filter en vivo),
+     oscurecida un poco para que el texto se lea, sobre fondo sólido */
+  background: linear-gradient(160deg, rgba(var(--c-rgb), .3), rgba(0,0,0,.42)), linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.12)), var(--blur, none) center / cover, #111113;
+  border-top: 1px solid rgba(var(--c-rgb), .75);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
+}
+.materia-pill strong {
+  font-family: var(--font-serif, Georgia, serif); /* la de los títulos (semestres, encabezados) */
+  font-size: 12.5px; font-weight: 700; line-height: 1.2; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.materia-pill small { font-size: 10px; color: rgba(255,255,255,.78); font-weight: 600; }
+.materia-tag {
+  position: absolute; top: 8px; right: 8px; z-index: 1; font-style: normal; font-size: 9.5px; font-weight: 700;
+  padding: 3px 7px; border-radius: 99px; color: #fff; background: rgba(0,0,0,.55);
+  border: 1px solid rgba(var(--c-rgb), .8);
+}
+
+/* Selector de portada (como el de íconos de Ukishima) */
+.cp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-content: start; margin-bottom: 24px; }
+.cp-cell { position: relative; aspect-ratio: 1; border: 2px solid transparent; border-radius: 11px; overflow: hidden; background: rgba(255,255,255,.04); }
+.cp-cell img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cp-cell.cur { border-color: var(--c); box-shadow: 0 0 0 3px rgba(255,255,255,.12); }
+.cp-photo .cp-plus { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 300; color: rgba(255,255,255,.85); text-shadow: 0 1px 6px #000; }
+.cp-cell.occ::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.5); pointer-events: none; }
+.cp-id { position: absolute; top: 3px; left: 5px; z-index: 2; font-size: 9px; font-weight: 600; color: rgba(255,255,255,.8); text-shadow: 0 1px 2px #000; }
+.cp-owner {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 3px 4px; font-size: 8.5px; line-height: 1.15; color: #fff;
+  background: linear-gradient(transparent, rgba(0,0,0,.85));
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* Hoja «Añadir optativa» */
+.ao-sems { display: flex; gap: 6px; flex-wrap: wrap; }
+.ao-sems .chip { min-width: 46px; text-align: center; }
+.ao-bloque { display: flex; flex-direction: column; gap: 6px; }
+.ao-bloque + .ao-bloque { margin-top: 14px; }
+.ao-bloque h3 { font-size: 15px; margin: 4px 0 2px; }
+.ao-bloque h3 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.ao-bloque .ss-song span { flex: 1; }
+.ao-tag {
+  flex: none; font-style: normal; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
+  background: rgba(255,255,255,.08); color: #ddd; white-space: nowrap;
+}
+.ao-tag.on { background: rgba(220, 60, 60, .2); color: #ff8a8a; }
+.ao-bloque .ss-song img { object-fit: contain; }
+.mt-search input::-webkit-search-cancel-button { display: none; } /* ya hay un botón de cerrar */
+
+/* Modo edición de portadas: lápiz al otro lado de los chips. Al activarlo el lápiz da un giro y
+   se despliega «Listo». En las tarjetas, la marca de lápiz ya está puesta y solo cambia su opacidad. */
+.chip-edit {
+  margin-left: auto; display: flex; align-items: center; padding: 7px 11px;
+  transition: background-color .25s, color .25s, padding .3s cubic-bezier(.32, .72, 0, 1);
+}
+.chip-edit svg { width: 16px; height: 16px; flex: none; }
+.chip-edit-label {
+  display: inline-block; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap;
+  transition: max-width .3s cubic-bezier(.32, .72, 0, 1), opacity .2s, margin .3s cubic-bezier(.32, .72, 0, 1);
+}
+.chip-edit.active { padding: 7px 14px 7px 12px; }
+.chip-edit.active .chip-edit-label { max-width: 48px; opacity: 1; margin-left: 6px; }
+.chip-edit.active svg { animation: edit-wiggle .45s cubic-bezier(.32, .72, 0, 1); }
+@keyframes edit-wiggle { 0% { transform: rotate(0); } 35% { transform: rotate(-22deg) scale(1.15); } 70% { transform: rotate(10deg); } 100% { transform: none; } }
+.materia { transition: transform .15s; }
+.materia-edit {
+  position: absolute; top: 8px; left: 8px; z-index: 1; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: rgba(0,0,0,.65); border: 1.5px solid var(--c);
+  box-shadow: 0 2px 8px rgba(0,0,0,.5);
+  opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.32, .72, 0, 1);
+  pointer-events: none;
+}
+.mt-view.editing .materia-edit { opacity: 1; transform: none; }
+.materia-edit svg { width: 14px; height: 14px; stroke-width: 2.4; }
+
+/* Herramientas a la derecha: seccionado (solo ícono) + vista portadas/lista */
+.mt-tools-left, .mt-tools-right { display: flex; align-items: center; gap: 4px; }
+.mt-tools-left .mt-icon { margin-left: -8px; } /* el ícono alineado con el margen de la página */
+.mt-icon { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: #8a8a8a; transition: color .2s, background-color .2s; }
+.mt-icon svg { width: 18px; height: 18px; }
+.mt-icon.on { color: var(--accent); }
+.mt-icon:active { background: rgba(255,255,255,.08); }
+
+/* Títulos de semestre/bloque dentro de la cuadrícula o la lista: ocupan la fila entera */
+.mt-head { grid-column: 1 / -1; margin: 14px 0 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.mt-head:first-child { margin-top: 4px; }
+.mt-head small { font-size: 12px; font-weight: 500; color: var(--muted); }
+
+/* Vista lista: portada y píldora unidas en un solo bloque; solo las esquinas de la derecha (píldora) van redondeadas.
+   La portada mide lo mismo que la píldora. El fondo de la píldora (el blur de la portada) va en una capa
+   con máscara: se ve entera en la mitad derecha de la píldora y en la mitad junto a la portada se
+   desvanece suave hasta quedar transparente (se ve el fondo de la pantalla). El texto queda fuera de la máscara */
+.materia-list { display: flex; flex-direction: column; gap: 10.4px; }
+.materia.row {
+  --row-h: 59px;
+  display: grid; grid-template-columns: var(--row-h) 1fr; align-items: stretch; gap: 0; padding: 0;
+  /* a la izquierda, el mismo borde grueso de color que la tarjeta lleva arriba en la cuadrícula; su radio es
+     igual al grosor, así se ve redondeado por fuera y la portada queda en recto por dentro */
+  border: none; border-left: 6px solid var(--c); border-radius: 6px 24px 24px 6px; overflow: hidden;
+  background: none;
+}
+.materia.row .materia-cover {
+  width: var(--row-h); height: var(--row-h); padding: 0; object-fit: contain; border-radius: 0;
+  background: rgba(var(--c-rgb), .25); box-shadow: none; /* el mismo tinte translúcido que en la cuadrícula */
+}
+.materia.row .materia-pill {
+  position: relative; isolation: isolate;
+  flex: none; height: var(--row-h); justify-content: center; gap: 2px; padding: 7px 12px 7px 16px;
+  border-radius: 0; border: none; box-shadow: none; background: none;
+}
+.materia.row .materia-pill::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,.1), rgba(0,0,0,.32)), var(--blur, none) center / cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.12) 8%, rgba(0,0,0,.32) 18%, rgba(0,0,0,.56) 30%, rgba(0,0,0,.8) 42%, rgba(0,0,0,.95) 52%, #000 58%);
+  mask-image: linear-gradient(90deg, transparent 0%, rgba(0,0,0,.12) 8%, rgba(0,0,0,.32) 18%, rgba(0,0,0,.56) 30%, rgba(0,0,0,.8) 42%, rgba(0,0,0,.95) 52%, #000 58%);
+}
+/* Una sola línea: si el nombre no cabe, se desvanece antes del borde de la píldora (sin crecer en alto) */
+.materia.row .materia-pill strong {
+  display: block; font-size: 17.5px; line-height: 1.2; white-space: nowrap; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+.materia.row:has(.materia-tag) .materia-pill strong { padding-right: 56px; }
+.materia.row .materia-pill small { font-size: 9.5px; color: rgba(255,255,255,.85); }
+.materia.row .materia-tag { top: 50%; right: 10px; transform: translateY(-50%); }
+.materia.row .materia-edit { top: 3px; left: 4px; width: 18px; height: 18px; }
+.materia.row .materia-edit svg { width: 10px; height: 10px; }
+
+/* Botón de vista: solo el ícono. Portadas = 4 bloques; lista = 2 bloques + 2 líneas. Las
+   coordenadas de cada rect se animan (x, y, width, height y rx son propiedades CSS en SVG). */
+.mt-view-btn { color: #e6e6e6; }
+
+/* ── Materias: portadas y arranque ── */
+/* Materia favorita: estrella rellena del color de la materia en la esquina de arriba a la izquierda
+   (en modo edición ahí va el lápiz, así que se esconde) */
+.materia-fav {
+  position: absolute; top: 6px; left: 6px; z-index: 1; display: grid; place-items: center;
+  width: 22px; height: 22px; color: var(--c); filter: drop-shadow(0 1px 2px rgba(0,0,0,.8)) drop-shadow(0 0 1px rgba(0,0,0,.9));
+  transition: opacity .2s; pointer-events: none;
+}
+.materia-fav svg { width: 100%; height: 100%; stroke: rgba(0,0,0,.35); stroke-width: 1.2; }
+.mt-view.editing .materia-fav { opacity: 0; }
+.materia.row .materia-fav { top: 3px; left: 3px; width: 15px; height: 15px; }

@@ -8,7 +8,7 @@ Para volver a ponerlo:
 - `AnimLab.tsx` → `src/pages/`
 - `lab.ts` → `src/lib/hearthling/`
 - `anims/` → `public/anims/`
-- el contenido de `lab.css` → al final de `src/styles/global.css`
+- el contenido de `lab.css` → al final de `src/styles/mate.css`
 - en `App.tsx`: `import AnimLab from './pages/AnimLab'` y `case 'anims': return <AnimLab />;`
 - en `BottomNav.tsx`: añadir `'anims'` al tipo `Tab`
 - en `Home.tsx`: la tarjeta «Animaciones» que llama a `onNavigate('anims')`
