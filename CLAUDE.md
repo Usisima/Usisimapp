@@ -26,6 +26,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 
 **nucleo**
 - `src/App.tsx`, `src/main.tsx`, `src/vite-env.d.ts`, `src/components/MiniPlayer.tsx`
+- `index.html` (incluye la pantalla de carga con el logo que se dibuja; `main.tsx` la quita)
 - `src/lib/back.ts`, `tap.ts`, `drag.ts`, `preload.ts`, `safeArea.ts`, `rich.tsx`,
   `sheet.ts` (`useSheet`: entrada, cierre, «atrás» y arrastre de las hojas; lo usan biblioteca y perfil)
 - `src/data/profile.ts`, `favoritos.ts`, `mock.ts` (almacenes compartidos)

@@ -75,12 +75,17 @@ export default function Social(props: SocialProps) {
         </div>
       )}
       {s.fase === 'fuera' && <Entrar />}
-      {s.fase === 'aceptar' && !s.error && <AceptarTerminos />}
+      {s.fase === 'aceptar' && (!s.error || s.yo) && (
+        <AceptarTerminos key={s.yo?.aceptado?.version ?? 'nueva'} edadInicial={s.yo?.aceptado?.edad} renovar={!!s.yo} onCuenta={s.yo ? abrirPrivacidad : undefined} />
+      )}
+      {s.fase === 'aceptar' && s.yo && s.error && <p className="sc-error" role="alert">{s.error}</p>}
       {dentro && <Principal />}
 
       {dentro && active && v.amigo && <PerfilAmigo key={v.amigo} uid={v.amigo} onClose={cerrarAmigo} {...props} />}
       {dentro && active && v.chat && <Chat key={v.chat} otro={v.chat} onClose={cerrarChat} {...props} />}
       {dentro && active && v.privacidad && <Privacidad onClose={cerrarPrivacidad} onNavigate={props.onNavigate} />}
+      {/* Sin aceptar los textos nuevos: solo la cuenta (cerrar sesión, borrarla) y los textos */}
+      {s.fase === 'aceptar' && s.yo && active && v.privacidad && <Privacidad soloCuenta onClose={cerrarPrivacidad} onNavigate={props.onNavigate} />}
     </div>
   );
 }

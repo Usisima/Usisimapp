@@ -1,6 +1,7 @@
 import { profileStore } from '../profile';
 import { SocialError } from './errores';
-import { aceptarTerminos, fb, miUid, pararEscuchas, reintentarSocial, socialStore, type Edad } from './sesion';
+import { aceptarTerminos, fb, miUid, pararEscuchas, reintentarSocial, socialStore } from './sesion';
+import { chatIdCon, type Edad } from './modelo';
 
 // Cuenta con correo y contraseña: entrar, crearla, recuperar la contraseña, salir y borrarla.
 // Los errores llegan tal cual de Firebase: la pantalla los traduce con mensajeDeError.
@@ -77,7 +78,7 @@ export async function borrarCuenta(clave: string) {
 
 async function borrarDocumentos(uid: string, codigo: string | undefined) {
   const { db, F } = await fb();
-  const { doc, collection, query, where, getDocs, writeBatch, limit } = F;
+  const { doc, collection, collectionGroup, query, where, getDocs, writeBatch, limit } = F;
 
   // Borrados en tandas (un lote admite 500 escrituras)
   let lote = writeBatch(db), n = 0;
@@ -86,22 +87,25 @@ async function borrarDocumentos(uid: string, codigo: string | undefined) {
     if (++n >= 450) { await lote.commit(); lote = writeBatch(db); n = 0; }
   };
 
-  // Chats: tus mensajes (las reglas te dejan leer y borrar los tuyos) y el documento del chat.
-  // Los del otro quedan inaccesibles: sin amistad nadie puede leerlos.
-  const chats = await getDocs(query(collection(db, 'chats'), where('miembros', 'array-contains', uid)));
-  for (const c of chats.docs) {
-    for (;;) {
-      const mios = await getDocs(query(collection(db, 'chats', c.id, 'mensajes'), where('de', '==', uid), limit(400)));
-      for (const m of mios.docs) await borrar('chats', c.id, 'mensajes', m.id);
-      await lote.commit(); lote = writeBatch(db); n = 0;
-      if (mios.size < 400) break;
-    }
-    await borrar('chats', c.id);
+  // Tus mensajes de todos los chats, con una consulta de grupo: sirve aunque el chat ya no exista o
+  // ya no sean amigos (las reglas te dejan leer y borrar los tuyos siempre). Se borran por su ruta.
+  for (;;) {
+    const mios = await getDocs(query(collectionGroup(db, 'mensajes'), where('de', '==', uid), limit(400)));
+    for (const m of mios.docs) { lote.delete(m.ref); if (++n >= 450) { await lote.commit(); lote = writeBatch(db); n = 0; } }
+    await lote.commit(); lote = writeBatch(db); n = 0;
+    if (mios.size < 400) break;
   }
-  // Amistades (tu copia y la del otro), bloqueos y solicitudes
+  // Documentos de chat: los que aparecen en la lista y, por id (sin leerlos), los que tendrías con
+  // tus amigos y bloqueados. Los mensajes del otro quedan inaccesibles: sin amistad nadie los lee.
+  const chatIds = new Set<string>();
+  const chats = await getDocs(query(collection(db, 'chats'), where('miembros', 'array-contains', uid)));
+  chats.docs.forEach((c) => chatIds.add(c.id));
   const amigos = await getDocs(collection(db, 'usuarios', uid, 'amigos'));
-  for (const a of amigos.docs) { await borrar('usuarios', uid, 'amigos', a.id); await borrar('usuarios', a.id, 'amigos', uid); }
   const bloqueados = await getDocs(collection(db, 'usuarios', uid, 'bloqueados'));
+  [...amigos.docs, ...bloqueados.docs].forEach((d) => chatIds.add(chatIdCon(uid, d.id)));
+  for (const id of chatIds) await borrar('chats', id);
+  // Amistades (tu copia y la del otro), bloqueos y solicitudes
+  for (const a of amigos.docs) { await borrar('usuarios', uid, 'amigos', a.id); await borrar('usuarios', a.id, 'amigos', uid); }
   for (const b of bloqueados.docs) await borrar('usuarios', uid, 'bloqueados', b.id);
   for (const campo of ['de', 'para']) {
     const sols = await getDocs(query(collection(db, 'solicitudes'), where(campo, '==', uid)));

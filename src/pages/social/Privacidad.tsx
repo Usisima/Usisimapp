@@ -9,7 +9,12 @@ import type { Tab } from '../../components/BottomNav';
 
 // Privacidad y cuenta: qué partes de tu perfil ven tus amigos (por defecto solo nombre y foto),
 // a quién bloqueaste, cerrar sesión y borrar la cuenta.
-export default function Privacidad({ onClose, onNavigate }: { onClose: () => void; onNavigate: (t: Tab) => void }) {
+export default function Privacidad({ onClose, onNavigate, soloCuenta = false }: {
+  onClose: () => void;
+  onNavigate: (t: Tab) => void;
+  /** Sin aceptar los textos vigentes: solo los textos, cerrar sesión y borrar la cuenta. */
+  soloCuenta?: boolean;
+}) {
   const hoja = useSheet(onClose);
   const s = useSocial();
   const datos = useDatosLocales();
@@ -46,6 +51,7 @@ export default function Privacidad({ onClose, onNavigate }: { onClose: () => voi
         <b className="ss-title">Privacidad y cuenta</b>
       </div>
       <div className="ss-body sc-privacidad">
+        {!soloCuenta && (<>
         <h3 className="sc-h3">Qué ven tus amigos</h3>
         <p className="muted">Tu nombre, tu foto y tu código siempre. Lo demás, solo lo que enciendas aquí.</p>
         <div className="sc-ajustes glass">
@@ -69,6 +75,7 @@ export default function Privacidad({ onClose, onNavigate }: { onClose: () => voi
             ))}
           </div>
         ) : <p className="muted">No has bloqueado a nadie.</p>}
+        </>)}
 
         <button type="button" className="link sc-legal-ir" onClick={() => onNavigate('legal')}>Privacidad y términos ›</button>
 

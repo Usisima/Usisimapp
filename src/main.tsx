@@ -26,3 +26,9 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Pantalla de carga (index.html): se quita cuando terminan el dibujo del logo y el primer pintado de
+// la app (dos fotogramas tras montar), así no asoma una página a medio dibujar
+declare global { interface Window { splashAnim?: Promise<void>; hideSplash?: () => void } }
+const pintada = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+Promise.all([window.splashAnim ?? Promise.resolve(), pintada]).then(() => window.hideSplash?.());

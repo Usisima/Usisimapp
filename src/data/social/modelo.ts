@@ -72,13 +72,24 @@ export const LIM = {
   lista: 60, // materias, favoritos
 };
 
+// Versión vigente de los Términos, el Aviso de privacidad y las Normas de la comunidad. Cámbiala
+// junto con la fecha de los textos de docs/legal/: quien aceptó una versión anterior tendrá que
+// volver a aceptar al entrar en Amigos (se comparan como texto AAAA-MM-DD).
+export const VERSION_TERMINOS = '2026-12-08';
+export type Edad = 'adulto' | 'menor-con-permiso';
+
 export interface Usuario {
   uid: string;
   nombre: string;
   foto: string | null;
   codigo: string;
   visible: Visible;
+  /** Lo último que aceptó (null en cuentas creadas antes de pedir la aceptación). */
+  aceptado: { version: string; edad: Edad } | null;
 }
+
+/** ¿Tiene que (volver a) aceptar los textos? */
+export const faltaAceptar = (u: Usuario) => !u.aceptado || u.aceptado.version < VERSION_TERMINOS;
 
 /** Otra persona tal como la ve la app: amigo, solicitud o resultado de buscar un código. */
 export interface Persona { uid: string; nombre: string; foto: string | null }

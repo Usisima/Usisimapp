@@ -191,12 +191,15 @@ service cloud.firestore {
         && (!cambios.hasAny(['ultimo', 'ultimoEn']) || (ultimoOk(d.ultimo) && d.ultimoEn == request.time));
     }
     match /chats/{chatId} {
-      // get por el id (sirve aunque el chat aún no exista); list solo con array-contains tu uid
-      allow get: if enChat(chatId);
+      // get: solo mientras sean amigos (la app no lo usa: crear y actualizar el chat no lo leen).
+      // list: con array-contains tu uid. Las reglas de una consulta no pueden comprobar la amistad
+      // de cada chat (no hay {chatId} que mirar), así que el resumen se protege de otra forma:
+      // al quitar o bloquear a alguien, la app borra el documento del chat en el mismo lote.
+      allow get: if enChat(chatId) && sonAmigos(chatId);
       allow list: if dentro() && request.auth.uid in resource.data.miembros;
       allow create: if enChat(chatId) && sonAmigos(chatId) && chatNuevoOk(chatId);
       allow update: if enChat(chatId) && sonAmigos(chatId) && chatCambioOk(chatId);
-      // Solo al borrar tu cuenta (la app no lo ofrece en otro sitio)
+      // Al quitar o bloquear a alguien y al borrar tu cuenta. Por el id: no hace falta leerlo ni que exista
       allow delete: if enChat(chatId);
 
       function tarjetaOk(t) {
@@ -226,6 +229,12 @@ service cloud.firestore {
         allow update: if false; // no se editan (ni el autor ni la hora)
         allow delete: if enChat(chatId) && resource.data.de == request.auth.uid;
       }
+    }
+
+    // Tus mensajes de todos los chats (consulta de grupo «mensajes» con de == tu uid): para borrarlos
+    // con tu cuenta aunque el chat ya no exista o ya no sean amigos
+    match /{ruta=**}/mensajes/{id} {
+      allow read: if dentro() && resource.data.de == request.auth.uid;
     }
   }
 }

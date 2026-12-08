@@ -76,8 +76,15 @@ export function HojaLegal({ id, onClose }: { id: DocLegal; onClose: () => void }
 }
 
 /** Pantalla para una cuenta que entra por primera vez sin haber aceptado en este teléfono. */
-export function AceptarTerminos() {
-  const [edad, setEdad] = useState<EdadElegida>(null);
+export function AceptarTerminos({ edadInicial, renovar = false, onCuenta }: {
+  /** Edad que declaró la vez anterior (la casilla, en cambio, empieza sin marcar). */
+  edadInicial?: Edad;
+  /** Ya tenía cuenta y cambiaron los textos. */
+  renovar?: boolean;
+  /** Abrir «Privacidad y cuenta» (para borrar la cuenta sin aceptar). */
+  onCuenta?: () => void;
+}) {
+  const [edad, setEdad] = useState<EdadElegida>(edadInicial ?? null);
   const [acepto, setAcepto] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seguir = () => {
@@ -87,11 +94,14 @@ export function AceptarTerminos() {
   };
   return (
     <div className="sc-entrar">
-      <p className="muted sc-intro">Antes de terminar de crear tu perfil en Amigos, confirma tu edad y acepta las condiciones.</p>
+      <p className="muted sc-intro">{renovar
+        ? 'Actualizamos los Términos, el Aviso de privacidad o las Normas de la comunidad. Léelos y acéptalos para seguir usando Amigos y los chats.'
+        : 'Antes de terminar de crear tu perfil en Amigos, confirma tu edad y acepta las condiciones.'}</p>
       <CamposAceptacion edad={edad} setEdad={(v) => { setEdad(v); setError(null); }} acepto={acepto} setAcepto={(v) => { setAcepto(v); setError(null); }} />
       {error && edad !== 'menor-13' && <p className="sc-error" role="alert">{error}</p>}
       <button type="button" className="ss-btn ss-primary sc-submit sc-ancho" disabled={edad === 'menor-13'} onClick={seguir}>Continuar</button>
       <button type="button" className="link sc-olvide" onClick={() => { salir().catch(() => {}); }}>Cerrar sesión</button>
+      {onCuenta && <button type="button" className="link sc-olvide sc-peligro" onClick={onCuenta}>Borrar mi cuenta</button>}
     </div>
   );
 }

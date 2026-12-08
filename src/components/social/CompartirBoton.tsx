@@ -71,6 +71,12 @@ function HojaCompartir({ item, onClose, onAbrirSocial }: { item: Compartible; on
       {onAbrirSocial && <button type="button" className="ss-btn ss-primary" onClick={() => { hoja.close(); onAbrirSocial(); }}>Ir a Amigos</button>}
     </div>
   );
+  else if (s.fase === 'aceptar') cuerpo = (
+    <div className="sc-vacio">
+      <p className="muted">Para enviar cosas a tus amigos, acepta antes las condiciones en «Amigos».</p>
+      {onAbrirSocial && <button type="button" className="ss-btn ss-primary" onClick={() => { hoja.close(); onAbrirSocial(); }}>Ir a Amigos</button>}
+    </div>
+  );
   else if (s.fase !== 'dentro' || !s.cargado) cuerpo = <p className="muted sc-cargando"><span className="ss-spin" aria-hidden />Cargando tus amigos…</p>;
   else cuerpo = (
     <>

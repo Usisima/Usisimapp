@@ -5,7 +5,7 @@ import { cargarFirebase, socialConfigurado, type Fb } from './firebase';
 import { mensajeDeError } from './errores';
 import { fotoReducida, fotoValida, leerPerfil, leerVisible } from './perfil';
 import {
-  CODIGO_ABC, CODIGO_LARGO, LIM, VISIBLE_INICIAL, otroDelChat,
+  CODIGO_ABC, CODIGO_LARGO, LIM, VERSION_TERMINOS, VISIBLE_INICIAL, faltaAceptar, otroDelChat, type Edad,
   type Amigo, type Bloqueado, type ChatResumen, type PerfilPublico, type Solicitud, type Usuario,
 } from './modelo';
 
@@ -17,8 +17,8 @@ import {
 
 // apagado: aún no se entra en lo social · sin-config: faltan las variables de Firebase
 // cargando: bajando el SDK o esperando la sesión · fuera: sin cuenta abierta
-// aceptar: primera vez con esta cuenta y sin aceptación de los términos en este teléfono (p. ej. la
-// cuenta se creó en otro): hay que aceptarlos antes de crear el usuario
+// aceptar: falta aceptar los textos vigentes: primera vez sin aceptación en este teléfono (la cuenta
+// se creó en otro; yo es null) o textos nuevos desde la última aceptación (yo ya existe)
 // creando: primera vez con esta cuenta (se crea el usuario y su código) · dentro: listo
 // error: no se pudo cargar (sin conexión la primera vez, configuración mala…)
 export type Fase = 'apagado' | 'sin-config' | 'cargando' | 'fuera' | 'aceptar' | 'creando' | 'dentro' | 'error';
@@ -49,7 +49,7 @@ const get = socialStore.get;
 
 export const useSocial = () => useSyncExternalStore(socialStore.subscribe, socialStore.get);
 /** Mensajes sin leer en todos tus chats (0 mientras no se ha entrado en lo social: no carga Firebase). */
-export const useNoLeidos = () => useSyncExternalStore(socialStore.subscribe, () => get().chats.reduce((n, c) => n + c.noLeidos, 0));
+export const useNoLeidos = () => useSyncExternalStore(socialStore.subscribe, () => (get().fase === 'dentro' ? get().chats.reduce((n, c) => n + c.noLeidos, 0) : 0));
 
 // ---------- Conexión ----------
 // Sin red: el sistema dice que no hay internet, o Firestore lleva un rato respondiendo desde la caché
@@ -153,8 +153,13 @@ function escuchar(fb: Fb, uid: string) {
       return;
     }
     const d = snap.data();
-    const yo: Usuario = { uid, nombre: txt(d.nombre) || 'Usuario', foto: fotoValida(d.foto), codigo: txt(d.codigo, 12), visible: leerVisible(d.visible) };
-    set({ yo, fase: 'dentro', error: null });
+    const a = d.aceptado && typeof d.aceptado === 'object' ? d.aceptado : null;
+    const yo: Usuario = {
+      uid, nombre: txt(d.nombre) || 'Usuario', foto: fotoValida(d.foto), codigo: txt(d.codigo, 12), visible: leerVisible(d.visible),
+      aceptado: a && typeof a.version === 'string' ? { version: a.version, edad: a.edad === 'menor-con-permiso' ? 'menor-con-permiso' : 'adulto' } : null,
+    };
+    // Textos nuevos (o cuenta anterior a la aceptación): hasta aceptarlos no se usan amigos ni chats
+    set({ yo, fase: faltaAceptar(yo) ? 'aceptar' : 'dentro', error: null });
   }, fallo));
 
   // Amigos (una copia en cada lado) y el perfil que publica cada uno
@@ -225,14 +230,18 @@ function escuchar(fb: Fb, uid: string) {
 let creando = false;
 
 // Aceptación de los términos al crear la cuenta: se guarda en usuarios/{uid}.aceptado
-export const VERSION_TERMINOS = '2026-12-08';
-export type Edad = 'adulto' | 'menor-con-permiso';
 let aceptacion: Edad | null = null;
 /** Anota la aceptación (antes de crear la cuenta de acceso, o en la fase «aceptar»). */
 export function aceptarTerminos(edad: Edad) {
   aceptacion = edad;
-  const { uid } = get();
-  if (get().fase === 'aceptar' && uid && fbActual) crearUsuario(fbActual, uid);
+  const { uid, yo, fase } = get();
+  if (fase !== 'aceptar' || !uid || !fbActual) return;
+  if (!yo) { crearUsuario(fbActual, uid); return; }
+  // Ya tenía usuario: se renueva la aceptación con la versión vigente. La escucha de tu usuario ve
+  // el cambio (aunque sea sin conexión, con la copia local) y pasa a «dentro».
+  const { db, F } = fbActual;
+  F.updateDoc(F.doc(db, 'usuarios', uid), { aceptado: { version: VERSION_TERMINOS, en: F.serverTimestamp(), edad } })
+    .catch((e) => { console.warn('Social: aceptación', e); set({ error: mensajeDeError(e) }); });
 }
 
 export const nombreLocal = () => profileStore.get().name.trim().slice(0, LIM.nombre) || 'Usuario';

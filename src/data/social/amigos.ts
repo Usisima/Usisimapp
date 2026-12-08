@@ -2,7 +2,7 @@ import { profileStore } from '../profile';
 import { SocialError } from './errores';
 import { armarPartes, fotoReducida, fotoValida, type DatosLocales } from './perfil';
 import { fb, miUid, nombreLocal, socialStore } from './sesion';
-import { CODIGO_ABC, CODIGO_LARGO, LIM, type Persona, type Solicitud, type Visible } from './modelo';
+import { CODIGO_ABC, CODIGO_LARGO, LIM, chatIdCon, type Persona, type Solicitud, type Visible } from './modelo';
 
 // Amigos: buscar por código, solicitudes (enviar, aceptar, rechazar, cancelar), quitar, bloquear,
 // y publicar tu perfil y tu privacidad.
@@ -61,11 +61,16 @@ export async function descartar(s: Solicitud) {
   await F.deleteDoc(F.doc(db, 'solicitudes', s.id));
 }
 
-/** Deja de ser amigos (se borra la amistad en los dos lados; el chat deja de ser accesible). */
+/**
+ * Deja de ser amigos: se borra la amistad en los dos lados y el documento del chat (con el resumen
+ * del último mensaje), en el mismo lote: las reglas aún los ven como amigos al evaluarlo. Los mensajes
+ * quedan sin acceso (cada quien solo puede leer los suyos, para borrarlos con su cuenta).
+ */
 export async function quitarAmigo(uid: string) {
   const yo = miUid();
   const { db, F } = await fb();
   const b = F.writeBatch(db);
+  b.delete(F.doc(db, 'chats', chatIdCon(yo, uid)));
   b.delete(F.doc(db, 'usuarios', yo, 'amigos', uid));
   b.delete(F.doc(db, 'usuarios', uid, 'amigos', yo));
   await b.commit();
@@ -81,6 +86,7 @@ export async function bloquear(p: Persona) {
   b.set(doc(db, 'usuarios', yo, 'bloqueados', p.uid), { en: serverTimestamp(), nombre: p.nombre.slice(0, LIM.nombre) });
   // La amistad se borra en los dos lados siempre (aunque aquí ya no se vea): sin ella las reglas
   // cierran el chat y el perfil, y el bloqueo impide volver a pedirla
+  b.delete(doc(db, 'chats', chatIdCon(yo, p.uid))); // el resumen del último mensaje deja de existir
   b.delete(doc(db, 'usuarios', yo, 'amigos', p.uid));
   b.delete(doc(db, 'usuarios', p.uid, 'amigos', yo));
   [...s.recibidas, ...s.enviadas].filter((x) => x.de.uid === p.uid || x.para.uid === p.uid)

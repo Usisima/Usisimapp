@@ -6,8 +6,8 @@ export * from './modelo';
 export { socialConfigurado } from './firebase';
 export { SocialError, mensajeDeError } from './errores';
 export {
-  useSocial, useNoLeidos, arrancarSocial, reintentarSocial, esperarSesion, socialStore, nombreLocal, aceptarTerminos, VERSION_TERMINOS,
-  type EstadoSocial, type Fase, type Edad,
+  useSocial, useNoLeidos, arrancarSocial, reintentarSocial, esperarSesion, socialStore, nombreLocal, aceptarTerminos,
+  type EstadoSocial, type Fase,
 } from './sesion';
 export { entrar, crearCuenta, recuperarClave, salir, borrarCuenta } from './cuenta';
 export {

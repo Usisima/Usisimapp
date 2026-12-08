@@ -20,6 +20,13 @@
     { "collectionGroup": "perfiles", "fieldPath": "materias", "indexes": [] },
     { "collectionGroup": "solicitudes", "fieldPath": "deFoto", "indexes": [] },
     { "collectionGroup": "solicitudes", "fieldPath": "paraFoto", "indexes": [] },
+    {
+      "collectionGroup": "mensajes", "fieldPath": "de",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
     { "collectionGroup": "mensajes", "fieldPath": "tarjeta", "indexes": [] },
     { "collectionGroup": "mensajes", "fieldPath": "texto", "indexes": [] }
   ]
