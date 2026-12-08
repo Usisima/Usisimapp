@@ -18,26 +18,30 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 | `pagina-materia` | Página de materia: temario, avance, resultados, bibliografía y visor PDF |
 | `pagina-mate` | Página biográfica de los matemáticos y su modelo 3D |
 | `pagina-perfil` | Perfil, Letras, Películas y Configuración |
+| `social` | Funciones sociales: compartir perfil, amigos, perfiles de otros y chats |
+| `rendimiento` | Optimización de toda la app. Puede editar cualquier archivo, pero solo cuando no hay otros agentes trabajando (al final de una ronda) |
 
 ### Mapa de dueños
 
 **nucleo**
 - `src/App.tsx`, `src/main.tsx`, `src/vite-env.d.ts`, `src/components/MiniPlayer.tsx`
-- `src/lib/back.ts`, `tap.ts`, `drag.ts`, `preload.ts`, `safeArea.ts`, `rich.tsx`
+- `src/lib/back.ts`, `tap.ts`, `drag.ts`, `preload.ts`, `safeArea.ts`, `rich.tsx`,
+  `sheet.ts` (`useSheet`: entrada, cierre, «atrás» y arrastre de las hojas; lo usan biblioteca y perfil)
 - `src/data/profile.ts`, `favoritos.ts`, `mock.ts` (almacenes compartidos)
 - `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `capacitor.config.ts`,
   `android/`, `.github/`, `scripts/`, `dev-connect/`, `README.md`, `CLAUDE.md`, `.claude/`
 
 **diseno**
 - `src/styles/tipografia.css`, `src/assets/fonts/`
-- `src/components/Icons.tsx`, `Card.tsx`, `ListRow.tsx`, `Avatar.tsx`, `Background.tsx`,
-  `BottomNav.tsx`, `SideMenu.tsx`
+- `src/components/Icons.tsx`, `Avatar.tsx`, `Background.tsx`, `BottomNav.tsx`, `SideMenu.tsx`
 - `src/styles/base.css`: variables y base, vidrio, fondo animado, transiciones, menú lateral,
   reproductor y las clases que usan varias páginas (chips, tarjetas, `.icon-btn`, hojas `.ss-*`,
   `.mate-sq`, `.face`…)
 
 **pagina-inicio**
-- `src/pages/Home.tsx`, `src/components/MateSquare.tsx`, `src/data/temasRecientes.ts`
+- `src/pages/Home.tsx`, `src/pages/home/` (`piezas.tsx`, `ProfilePill.tsx`, `HomeTodo.tsx`,
+  `HomeFavs.tsx`, `HomeSongs.tsx`, `HomeMovies.tsx`), `src/components/MateSquare.tsx`,
+  `src/data/temasRecientes.ts`
 - `src/styles/inicio.css`
 
 **pagina-buscar**
@@ -59,7 +63,8 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/styles/materia.css`
 
 **pagina-mate**
-- `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`
+- `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`, `MateStage.tsx`,
+  `MateRelaciones.tsx`
 - `src/lib/hearthling/`, `src/data/mates.ts`, `matematicos.json`, `public/mates/`, `extras/animlab/`
 - `src/styles/mate.css`
 
@@ -67,9 +72,14 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/pages/Profile.tsx`, `Lyrics.tsx`, `Peliculas.tsx`, `Settings.tsx`
 - `src/components/LyricCard.tsx`, `Masonry.tsx`, `SongDetail.tsx`, `AddSongSheet.tsx`,
   `FavMusicSheet.tsx`, `MovieDetail.tsx`, `MoviePoster.tsx`, `MovieSearchSheet.tsx`,
-  `MovieShelf.tsx`, `MovieStars.tsx`, `MovieSuggestions.tsx`
-- `src/data/songs.ts`, `peliculas.ts`, `musicaFav.ts`
+  `MovieStars.tsx`, `MovieSuggestions.tsx`, `hojas.tsx` (búsqueda de las hojas)
+- `src/data/songs.ts`, `peliculas.ts`, `musicaFav.ts`, `red.ts` (peticiones web y sus errores)
 - `src/styles/perfil.css`
+
+**social**
+- `src/pages/social/`, `src/components/social/`, `src/data/social/` (toda la capa del servidor)
+- `src/styles/social.css` (se importará en `main.tsx` después de `perfil.css`)
+- Servidor: **sin decidir**. Hasta que se elija, el agente no escribe código que dependa de él.
 
 Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orquestador lo hace).
 
@@ -80,7 +90,7 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    hagas: escríbelo en tu informe final bajo «Cambios pedidos a otros dueños», con el archivo, el
    cambio exacto y por qué.
 2. **Estilos: un archivo por dueño** (`src/styles/`, importados en `main.tsx` en este orden: base,
-   inicio, buscar, biblioteca, materia, mate, perfil, tipografía). Escribe solo en el tuyo. Puedes
+   inicio, buscar, biblioteca, materia, mate, perfil, social, tipografía). Escribe solo en el tuyo. Puedes
    usar clases de `base.css` o de otro dueño, y sobrescribirlas desde tu archivo con un selector de
    tu página (`.materia-page .chip`), sin depender del orden de los archivos. Una clase nueva
    que vayan a usar varias páginas se pide a `diseno` para `base.css`.
