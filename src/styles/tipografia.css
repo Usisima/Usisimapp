@@ -1,8 +1,9 @@
 /* =====================================================================================
-   Tipografía de Ukishima
+   Tipografía de Usisima. Dueño: agente diseno
    - DM Sans (variable 100–1000): todo el texto de la interfaz y de lectura.
    - Playfair Display (variable 400–900, con cursiva): títulos de página y de sección y nombres.
    - DM Mono (400/500): números y metadatos (créditos, claves, años, contadores, etiquetas).
+   Úsalas con las variables --font-sans, --font-serif y --font-mono (al final de este archivo).
    Archivos copiados de Ukishima/assets/fonts (solo latino y latino extendido) y servidos en
    local: funcionan sin conexión dentro de la app. Para volver a la fuente del sistema basta con
    quitar `import './styles/tipografia.css'` de src/main.tsx.
@@ -70,7 +71,7 @@ body { font-family: var(--font-sans); }
 .book.articulo .book-title { font-family: var(--font-sans); }
 
 /* ---------- Títulos y nombres: Playfair Display ---------- */
-h2, .page-title, .greeting, .pf-name, .pf-name-edit input, .mate-name, .thm-name,
+h2, .page-title, .greeting, .pf-name, .mate-name, .thm-name,
 .ss-title, .sm-profile strong, .songs-empty b, .ao-bloque h3, .mc-name b, .cover-title, .pf-stats strong {
   font-family: var(--font-serif);
 }

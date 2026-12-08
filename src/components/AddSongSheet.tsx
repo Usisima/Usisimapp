@@ -1,85 +1,64 @@
-import { useEffect, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LyricCard from './LyricCard';
+import { AvisoBusqueda, Miniatura, useBusqueda, useFocoAlEntrar } from './hojas';
+import { useSheet } from '../lib/sheet';
 import { useBackHandler } from '../lib/back';
-import { useDrag } from '../lib/drag';
+import { RedError } from '../data/red';
 import {
-  coverColors, fetchLyrics, FALLBACK_COLORS, MAX_LINES, newId, searchSongs,
+  coverColors, fetchLyrics, FALLBACK_COLORS, loadSongs, MAX_LINES, newId, searchSongs, songKey,
   type SearchHit, type Song,
 } from '../data/songs';
+import { CloseIcon } from './Icons';
 
 type Step = 'search' | 'lyrics' | 'preview';
+// Letra de la canción elegida: cargando, lista (puede venir vacía si no la hay) o sin poder consultarla
+type Letra = { estado: 'cargando' } | { estado: 'lista'; lines: string[] } | { estado: 'error'; offline: boolean };
 
 // Hoja a pantalla completa para añadir una canción: buscar → elegir versos → vista previa con color → guardar
 export default function AddSongSheet({ onClose, onSave }: { onClose: () => void; onSave: (s: Song) => void }) {
-  const [shown, setShown] = useState(false);
+  const hoja = useSheet(onClose);
   const [step, setStep] = useState<Step>('search');
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<SearchHit[]>([]);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  const busqueda = useBusqueda(q, searchSongs);
   const [song, setSong] = useState<SearchHit | null>(null);
-  const [lines, setLines] = useState<string[] | null>(null);
+  const [letra, setLetra] = useState<Letra>({ estado: 'cargando' });
   const [colors, setColors] = useState<string[]>([]);
   const [picked, setPicked] = useState<Set<number>>(new Set());
   const [own, setOwn] = useState('');
   const [chosen, setChosen] = useState<string[]>([]);
   const [color, setColor] = useState('');
-  const seq = useRef(0);
+  const pickSeq = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLDivElement>(null);
+  useFocoAlEntrar(inputRef);
+  // Canciones que ya están en el muro (se avisa, pero se puede guardar otra vez con otros versos)
+  const guardadas = useMemo(() => new Set(loadSongs().map(songKey)), []);
 
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setShown(true));
-    const t = setTimeout(() => inputRef.current?.focus(), 320);
-    return () => { cancelAnimationFrame(raf); clearTimeout(t); };
-  }, []);
-
-  const close = () => { setShown(false); setTimeout(onClose, 300); };
-
-  // «Atrás» retrocede un paso; desde la búsqueda cierra la hoja
+  // «Atrás» retrocede un paso; desde la búsqueda cierra la hoja. Se registra después de useSheet,
+  // así queda encima de su «atrás» (que solo cerraría) y es el que responde.
   useBackHandler(true, () => {
     if (step === 'preview') setStep('lyrics');
     else if (step === 'lyrics') setStep('search');
-    else close();
-  });
-  // Arrastrar la cabecera hacia abajo cierra la hoja (sigue al dedo)
-  useDrag(headRef, {
-    axis: 'y',
-    onMove: (d) => {
-      const el = sheetRef.current!;
-      el.style.transition = 'none';
-      el.style.transform = `translateY(${Math.max(0, d)}px)`;
-    },
-    onEnd: (d, v) => {
-      const el = sheetRef.current!;
-      el.style.transition = el.style.transform = '';
-      if (d > 120 || v > 0.6) close();
-    },
+    else hoja.close();
   });
 
-  // Búsqueda con espera de 350 ms; se ignoran respuestas viejas
-  useEffect(() => {
-    const qq = q.trim();
-    const my = ++seq.current;
-    if (qq.length < 2) { setResults([]); setStatus('idle'); return; }
-    const t = setTimeout(async () => {
-      setStatus('loading');
-      try {
-        const res = await searchSongs(qq);
-        if (my === seq.current) { setResults(res); setStatus('idle'); }
-      } catch {
-        if (my === seq.current) setStatus('error');
-      }
-    }, 350);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const pickSong = async (s: SearchHit) => {
-    setSong(s); setStep('lyrics'); setLines(null); setPicked(new Set()); setOwn(''); setColor('');
-    const [lyr, cols] = await Promise.all([fetchLyrics(s).catch(() => []), coverColors(s.cover)]);
+  // Pide letra y colores de la portada; si mientras tanto se eligió otra canción, se ignora la respuesta
+  const loadLyrics = async (s: SearchHit) => {
+    const my = ++pickSeq.current;
+    setLetra({ estado: 'cargando' });
+    const [lyr, cols] = await Promise.all([
+      fetchLyrics(s).then((lines): Letra => ({ estado: 'lista', lines }))
+        .catch((e): Letra => ({ estado: 'error', offline: e instanceof RedError && e.kind === 'offline' })),
+      coverColors(s.cover),
+    ]);
+    if (my !== pickSeq.current) return;
     setColors(cols.length ? cols : FALLBACK_COLORS);
-    setLines(lyr);
+    setLetra(lyr);
+  };
+
+  const pickSong = (s: SearchHit) => {
+    setSong(s); setStep('lyrics'); setPicked(new Set()); setOwn(''); setColor('');
+    loadLyrics(s);
   };
 
   const toggle = (i: number) => {
@@ -88,25 +67,24 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
     setPicked(next);
   };
 
-  const hasLyrics = !!lines?.some((l) => l);
+  const lines = letra.estado === 'lista' ? letra.lines : [];
+  const hasLyrics = lines.some((l) => l);
+  const ownLines = own.split('\n').map((l) => l.trim()).filter(Boolean);
   const toPreview = () => {
-    const sel = hasLyrics
-      ? [...picked].sort((a, b) => a - b).map((i) => lines![i])
-      : own.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, MAX_LINES);
-    setChosen(sel);
-    setColor((c) => c || colors[0]);
+    setChosen(hasLyrics ? [...picked].sort((a, b) => a - b).map((i) => lines[i]) : ownLines.slice(0, MAX_LINES));
+    setColor((c) => c || colors[0] || FALLBACK_COLORS[0]);
     setStep('preview');
   };
 
   const save = () => {
     if (!song) return;
     onSave({ id: newId(), title: song.title, artist: song.artist, album: song.album, cover: song.cover, color, lines: chosen, added: Date.now() });
-    close();
+    hoja.close();
   };
 
   const songHead = song && (
     <div className="ss-songhead">
-      <img src={song.thumb} alt="" />
+      <Miniatura src={song.thumb} />
       <span><b>{song.title}</b><small>{song.artist}</small></span>
     </div>
   );
@@ -117,16 +95,20 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
   if (step === 'search') {
     body = (
       <>
-        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una canción o artista"
-          value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una canción o artista" enterKeyHint="search"
+          value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         <div className="ss-results">
-          {status === 'loading' && <p className="muted">Buscando…</p>}
-          {status === 'error' && <p className="muted">No se pudo buscar. Revisa la conexión a internet.</p>}
-          {status === 'idle' && q.trim().length >= 2 && results.length === 0 && <p className="muted">Sin resultados</p>}
-          {status !== 'error' && results.map((r, i) => (
+          {q.trim().length < 2 && <p className="muted ss-aviso">Escribe el título, el artista o los dos.</p>}
+          <AvisoBusqueda {...busqueda} servicio="El buscador de canciones" />
+          {busqueda.status !== 'error' && busqueda.status !== 'offline' && busqueda.results.map((r, i) => (
             <button key={i} className="ss-song" type="button" onClick={() => pickSong(r)}>
-              <img src={r.thumb} alt="" />
-              <span><b>{r.title}</b><small>{r.artist} · {r.album}</small></span>
+              <Miniatura src={r.thumb} />
+              <span>
+                <b>{r.title}</b>
+                <small>{[r.artist, r.album].filter(Boolean).join(' · ')}</small>
+                {guardadas.has(songKey(r)) && <small className="ss-ya">Ya está en tus letras</small>}
+              </span>
             </button>
           ))}
         </div>
@@ -134,7 +116,7 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
     );
   } else if (step === 'lyrics') {
     title = 'Elige los versos';
-    const ready = hasLyrics ? picked.size > 0 : own.trim().length > 0;
+    const ready = hasLyrics ? picked.size > 0 : ownLines.length > 0;
     action = (
       <button className="ss-btn ss-primary" type="button" disabled={!ready} onClick={toPreview}>
         {hasLyrics && picked.size ? `Siguiente (${picked.size})` : 'Siguiente'}
@@ -144,22 +126,31 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
       <>
         {songHead}
         <button className="ss-btn ss-ghost" type="button" onClick={() => setStep('search')}>‹ Otra canción</button>
-        {lines === null ? (
-          <p className="muted">Buscando la letra…</p>
+        {letra.estado === 'cargando' ? (
+          <p className="muted ss-aviso"><span className="ss-spin" aria-hidden />Buscando la letra…</p>
         ) : hasLyrics ? (
           <>
-            <p className="muted">Toca hasta {MAX_LINES} versos.</p>
+            <p className="muted">
+              {picked.size >= MAX_LINES ? `Llegaste al máximo de ${MAX_LINES} versos. Toca uno para quitarlo.` : `Toca hasta ${MAX_LINES} versos.`}
+            </p>
             <div className="ss-lines">
               {lines.map((l, i) => l
-                ? <button key={i} className={picked.has(i) ? 'ss-line sel' : 'ss-line'} type="button" onClick={() => toggle(i)}>{l}</button>
+                ? <button key={i} className={picked.has(i) ? 'ss-line sel' : 'ss-line'} type="button" aria-pressed={picked.has(i)} onClick={() => toggle(i)}>{l}</button>
                 : <span key={i} className="ss-gap" />)}
             </div>
           </>
         ) : (
           <>
-            <p className="muted">No encontré la letra de esta canción. Escribe los versos que quieras (uno por línea):</p>
+            <p className="muted">
+              {letra.estado === 'error'
+                ? <>{letra.offline ? 'Sin conexión: no se pudo traer la letra.' : 'El buscador de letras no respondió.'}{' '}
+                    <button type="button" className="link" onClick={() => song && loadLyrics(song)}>Reintentar</button>{' '}
+                    o escribe los versos que quieras (uno por línea):</>
+                : 'No encontré la letra de esta canción. Escribe los versos que quieras (uno por línea):'}
+            </p>
             <textarea className="ss-own" rows={6} placeholder="Escribe aquí…" value={own} onChange={(e) => setOwn(e.target.value)}
               onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 300); }} />
+            {ownLines.length > MAX_LINES && <p className="muted">Solo se guardan los primeros {MAX_LINES} versos.</p>}
           </>
         )}
       </>
@@ -176,7 +167,7 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
         <div className="ss-colors">
           {colors.map((c) => (
             <button key={c} className={c === color ? 'ss-sw sel' : 'ss-sw'} style={{ background: c }} type="button"
-              aria-label={`Color ${c}`} onClick={() => setColor(c)} />
+              aria-label={`Color ${c}`} aria-pressed={c === color} onClick={() => setColor(c)} />
           ))}
         </div>
         <button className="ss-btn ss-ghost" type="button" onClick={() => setStep('lyrics')}>‹ Cambiar versos</button>
@@ -185,9 +176,9 @@ export default function AddSongSheet({ onClose, onSave }: { onClose: () => void;
   }
 
   return createPortal(
-    <div ref={sheetRef} className={shown ? 'songs-sheet in' : 'songs-sheet'}>
-      <div ref={headRef} className="ss-head">
-        <button className="ss-btn ss-close" type="button" aria-label="Cerrar" onClick={close}>✕</button>
+    <div ref={hoja.sheetRef} className={hoja.className}>
+      <div ref={hoja.headRef} className="ss-head">
+        <button className="ss-btn ss-close" type="button" aria-label="Cerrar" onClick={hoja.close}><CloseIcon /></button>
         <b className="ss-title">{title}</b>
         {action}
       </div>

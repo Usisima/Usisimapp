@@ -7,22 +7,30 @@ import { createStore } from './profile';
 // necesario para mostrarlo y abrirlo sin buscarlo de nuevo. También películas (id) y canciones y
 // artistas sueltos (no dependen de las letras guardadas: se buscan aparte o se marcan desde una letra);
 // los datos guardados antes de existir esas listas se completan con las vacías.
-export type FavKind = 'materias' | 'temas' | 'mates';
 export interface FavTema { key: string; titulo: string; sub?: string; materiaId?: string; mateId?: string }
 export interface FavCancion { id: string; title: string; artist: string; cover: string }
 export interface FavArtista { id: string; name: string; image: string }
 interface State { materias: string[]; temas: FavTema[]; mates: string[]; canciones: FavCancion[]; artistas: FavArtista[]; peliculas: string[] }
 
 const store = createStore<State>('usisima:favoritos', { materias: [], temas: [], mates: [], canciones: [], artistas: [], peliculas: [] });
-// Una versión anterior guardaba canciones y artistas como texto: se descartan
+// Limpieza al arrancar: una versión anterior guardaba canciones y artistas como texto, y una lista
+// dañada podría traer elementos vacíos o de otro tipo. Se descartan solo esos elementos; los
+// válidos se conservan en su orden.
 {
   const s = store.get();
-  if (s.canciones.some((x) => typeof x !== 'object') || s.artistas.some((x) => typeof x !== 'object'))
-    store.set({ canciones: s.canciones.filter((x) => typeof x === 'object'), artistas: s.artistas.filter((x) => typeof x === 'object') });
+  const isId = (x: unknown): x is string => typeof x === 'string';
+  const isObj = (k: string) => (x: unknown) => typeof x === 'object' && x !== null && typeof (x as Record<string, unknown>)[k] === 'string';
+  const limpio: State = {
+    materias: s.materias.filter(isId),
+    mates: s.mates.filter(isId),
+    peliculas: s.peliculas.filter(isId),
+    temas: s.temas.filter(isObj('key')),
+    canciones: s.canciones.filter(isObj('id')),
+    artistas: s.artistas.filter(isObj('id')),
+  };
+  if ((Object.keys(limpio) as (keyof State)[]).some((k) => limpio[k].length !== s[k].length)) store.set(limpio);
 }
 export const useFavoritos = () => useSyncExternalStore(store.subscribe, store.get);
-export const getFavoritos = store.get;
-
 export const isFavMateria = (id: string, s = store.get()) => s.materias.includes(id);
 export const isFavMate = (id: string, s = store.get()) => s.mates.includes(id);
 export const isFavTema = (key: string, s = store.get()) => s.temas.some((t) => t.key === key);

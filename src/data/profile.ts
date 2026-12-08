@@ -2,19 +2,46 @@ import { useSyncExternalStore } from 'react';
 
 // Almacenes pequeños guardados en el teléfono (localStorage) y compartidos por toda la app
 
+// ¿El valor guardado tiene la misma forma que el inicial? (lista con lista, objeto con objeto,
+// texto con texto...). Un inicial null acepta cualquier valor.
+function sameShape(init: unknown, v: unknown) {
+  if (init === null) return v !== undefined;
+  if (Array.isArray(init)) return Array.isArray(v);
+  if (typeof init === 'object') return typeof v === 'object' && v !== null && !Array.isArray(v);
+  return typeof v === typeof init;
+}
+
+// Lo guardado sobre los valores iniciales. Un campo con otra forma (dato dañado o de una versión
+// vieja) vuelve a su valor inicial en lugar de romper la pantalla que lo lee; los campos que ya no
+// existen se conservan tal cual. fixed: faltaba algún campo o se corrigió, hay que guardarlo.
+function merge<T extends object>(initial: T, saved: unknown): { value: T; fixed: boolean } {
+  if (typeof saved !== 'object' || saved === null || Array.isArray(saved)) return { value: initial, fixed: true };
+  const value = { ...saved } as Record<string, unknown>;
+  let fixed = false;
+  for (const [k, init] of Object.entries(initial)) {
+    if (!sameShape(init, value[k])) { value[k] = init; fixed = true; }
+  }
+  return { value: value as T, fixed };
+}
+
 export function createStore<T extends object>(key: string | null, initial: T) {
   let value: T = initial;
-  try {
-    const raw = key && localStorage.getItem(key);
-    if (raw) value = { ...initial, ...JSON.parse(raw) };
-    else if (key) localStorage.setItem(key, JSON.stringify(value)); // fija 'since' la primera vez
-  } catch { /* se usan los valores iniciales */ }
+  const save = () => {
+    try { if (key) localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin espacio: queda en memoria */ }
+  };
+  if (key) {
+    let saved: unknown = undefined;
+    try { saved = JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { /* texto dañado: valores iniciales */ }
+    const r = merge(initial, saved);
+    value = r.value;
+    if (r.fixed) save(); // fija 'since' la primera vez (y los campos nuevos o corregidos)
+  }
   const subs = new Set<() => void>();
   return {
     get: () => value,
     set(patch: Partial<T>) {
       value = { ...value, ...patch };
-      try { if (key) localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin espacio: queda en memoria */ }
+      save();
       subs.forEach((f) => f());
     },
     subscribe(f: () => void) {

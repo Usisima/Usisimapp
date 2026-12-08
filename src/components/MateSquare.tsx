@@ -9,7 +9,7 @@ import { StarIcon } from './Icons';
 export default function MateSquare({ mate, onClick }: { mate: Mate; onClick: () => void }) {
   const fav = useFavoritos().mates.includes(mate.id);
   return (
-    <button className="card mate-sq" onClick={onClick}
+    <button type="button" className="card mate-sq" onClick={onClick}
       style={{ '--c': mate.color, '--blur': mate.blur ? `url("${mate.blur}")` : 'none' } as CSSProperties}>
       <span className="mate-sq-cover">
         <span className="mate-sq-fig"><img src={mateImg(mate)} alt="" decoding="async" /></span>

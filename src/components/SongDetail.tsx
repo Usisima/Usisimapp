@@ -5,7 +5,7 @@ import type { Song } from '../data/songs';
 import { useBackHandler } from '../lib/back';
 import { useDrag } from '../lib/drag';
 import { artistaId, cancionId, toggleFavArtista, toggleFavCancion, useFavoritos } from '../data/favoritos';
-import { StarIcon } from './Icons';
+import { CloseIcon, StarIcon } from './Icons';
 
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const DUR = 420;
@@ -176,7 +176,7 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
           </>
         )}
       </div>
-      <button className="ss-btn ss-close lb-close" type="button" aria-label="Cerrar" onClick={close}>✕</button>
+      <button className="ss-btn ss-close lb-close" type="button" aria-label="Cerrar" onClick={close}><CloseIcon /></button>
     </div>,
     document.querySelector('.app')!,
   );

@@ -1,104 +1,75 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import MovieStars from './MovieStars';
+import { PosterImg } from './MoviePoster';
+import { AvisoBusqueda, useBusqueda, useFocoAlEntrar } from './hojas';
+import { useSheet } from '../lib/sheet';
 import { useBackHandler } from '../lib/back';
-import { useDrag } from '../lib/drag';
-import { addMovie, searchMovies, SearchError, useMovies, type MovieHit } from '../data/peliculas';
+import { addMovie, isVista, searchMovies, useMovies, type MovieHit } from '../data/peliculas';
+import { CloseIcon } from './Icons';
 
 // Hoja para añadir una película: buscar → calificar con estrellas (Vista) o dejarla en «Por ver».
-// Con `initial` (una sugerencia) abre directo en el segundo paso.
+// Con `initial` (una sugerencia) abre directo en el segundo paso. Si la película ya está en tu muro
+// se avisa y se parte de sus estrellas, para no perder la calificación al guardarla otra vez.
 export default function MovieSearchSheet({ onClose, initial }: { onClose: () => void; initial?: MovieHit }) {
-  const [shown, setShown] = useState(false);
+  const hoja = useSheet(onClose);
+  const movies = useMovies();
   const [q, setQ] = useState('');
-  const [results, setResults] = useState<MovieHit[]>([]);
-  const [status, setStatus] = useState<'idle' | 'loading' | 'offline' | 'error'>('idle');
+  const busqueda = useBusqueda(q, searchMovies);
   const [movie, setMovie] = useState<MovieHit | null>(initial ?? null);
-  const [stars, setStars] = useState(0);
-  const saved = new Set(useMovies().map((m) => m.id));
-  const seq = useRef(0);
+  const [stars, setStars] = useState(() => movies.find((m) => m.id === initial?.id)?.stars ?? 0);
   const inputRef = useRef<HTMLInputElement>(null);
-  const sheetRef = useRef<HTMLDivElement>(null);
-  const headRef = useRef<HTMLDivElement>(null);
+  useFocoAlEntrar(inputRef, !initial);
+  const saved = (id: string) => movies.find((m) => m.id === id);
 
-  useEffect(() => {
-    const raf = requestAnimationFrame(() => setShown(true));
-    const t = setTimeout(() => { if (!initial) inputRef.current?.focus(); }, 320);
-    return () => { cancelAnimationFrame(raf); clearTimeout(t); };
-  }, []);
+  // «Atrás» vuelve a la búsqueda; desde la búsqueda cierra la hoja (registrado después de useSheet:
+  // queda encima de su «atrás», que solo cerraría)
+  useBackHandler(true, () => { if (movie && !initial) setMovie(null); else hoja.close(); });
 
-  const close = () => { setShown(false); setTimeout(onClose, 300); };
-
-  // «Atrás» vuelve a la búsqueda; desde la búsqueda cierra la hoja
-  useBackHandler(true, () => { if (movie && !initial) setMovie(null); else close(); });
-  // Arrastrar la cabecera hacia abajo cierra la hoja
-  useDrag(headRef, {
-    axis: 'y',
-    onMove: (d) => {
-      const el = sheetRef.current!;
-      el.style.transition = 'none';
-      el.style.transform = `translateY(${Math.max(0, d)}px)`;
-    },
-    onEnd: (d, v) => {
-      const el = sheetRef.current!;
-      el.style.transition = el.style.transform = '';
-      if (d > 120 || v > 0.6) close();
-    },
-  });
-
-  // Búsqueda con espera de 350 ms; se ignoran respuestas viejas
-  useEffect(() => {
-    const qq = q.trim();
-    const my = ++seq.current;
-    if (qq.length < 2) { setResults([]); setStatus('idle'); return; }
-    const t = setTimeout(async () => {
-      setStatus('loading');
-      try {
-        const res = await searchMovies(qq);
-        if (my === seq.current) { setResults(res); setStatus('idle'); }
-      } catch (e) {
-        if (my === seq.current) setStatus(e instanceof SearchError && e.kind === 'offline' ? 'offline' : 'error');
-      }
-    }, 350);
-    return () => clearTimeout(t);
-  }, [q]);
-
-  const save = (status: 'vista' | 'porver') => { if (movie) { addMovie(movie, status, stars); close(); } };
+  const pick = (h: MovieHit) => { setMovie(h); setStars(saved(h.id)?.stars ?? 0); };
+  const save = (status: 'vista' | 'porver') => { if (movie) { addMovie(movie, status, stars); hoja.close(); } };
 
   let body;
   if (!movie) {
     body = (
       <>
-        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una película"
-          value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" />
+        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una película" enterKeyHint="search"
+          value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
+          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         <div className="ss-results">
-          {status === 'loading' && <p className="muted">Buscando…</p>}
-          {status === 'offline' && <p className="muted">Sin conexión a internet. Conéctate y vuelve a intentarlo.</p>}
-          {status === 'error' && <p className="muted">El buscador de películas no respondió (IMDb ni Wikipedia). Inténtalo en un momento.</p>}
-          {status === 'idle' && q.trim().length >= 2 && results.length === 0 && <p className="muted">Sin resultados</p>}
-          {(status === 'idle' || status === 'loading') && results.map((r) => (
-            <button key={r.id} className="ss-song mv-hit" type="button" onClick={() => { setMovie(r); setStars(0); }}>
-              {r.poster ? <img src={r.poster} alt="" /> : <i />}
-              <span>
-                <b>{r.title}</b>
-                <small>{[r.kind, r.year].filter(Boolean).join(' · ')}{saved.has(r.id) ? ' · En tu muro' : ''}</small>
-                {r.cast && <small>{r.cast}</small>}
-              </span>
-            </button>
-          ))}
+          {q.trim().length < 2 && <p className="muted ss-aviso">Escribe el título (en inglés o en español). Los resultados vienen de IMDb.</p>}
+          <AvisoBusqueda {...busqueda} servicio="El buscador de películas (IMDb y Wikipedia)" />
+          {(busqueda.status === 'idle' || busqueda.status === 'loading') && busqueda.results.map((r) => {
+            const ya = saved(r.id);
+            return (
+              <button key={r.id} className="ss-song mv-hit" type="button" onClick={() => pick(r)}>
+                <span className="mv-hit-img"><PosterImg poster={r.poster} title="" /></span>
+                <span>
+                  <b>{r.title}</b>
+                  <small>{[r.kind, r.year].filter(Boolean).join(' · ')}</small>
+                  {r.cast && <small>{r.cast}</small>}
+                  {ya && <small className="ss-ya">{isVista(ya) ? 'Ya en Vistas' : 'Ya en Por ver'}</small>}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </>
     );
   } else {
+    const ya = saved(movie.id);
     body = (
       <div className="mv-rate">
-        {movie.poster ? <img src={movie.poster.replace('UX300', 'UX600')} alt="" /> : <i />}
+        <div className="mv-big"><PosterImg poster={movie.poster} title={movie.title} w={600} /></div>
         <b>{movie.title}</b>
         <small>{[movie.kind, movie.year].filter(Boolean).join(' · ')}</small>
+        {movie.cast && <small>{movie.cast}</small>}
+        {ya && <p className="ss-ya">Ya está en tu muro ({isVista(ya) ? 'Vistas' : 'Por ver'}). Guardarla de nuevo la actualiza.</p>}
         <p className="muted">¿Ya la viste? ¿Cuántas estrellas le das?</p>
         <MovieStars value={stars} onChange={setStars} size="lg" />
         <span className="mv-rate-btns">
           <button className="ss-btn ss-primary" type="button" onClick={() => save('vista')}>{stars ? 'Guardar en Vistas' : 'Ya la vi'}</button>
-          <button className="ss-btn" type="button" onClick={() => save('porver')}>Añadir a Por ver</button>
+          <button className="ss-btn" type="button" onClick={() => save('porver')}>{ya && !isVista(ya) ? 'Dejar en Por ver' : 'Añadir a Por ver'}</button>
         </span>
         {!initial && <button className="ss-btn ss-ghost" type="button" onClick={() => setMovie(null)}>‹ Otra película</button>}
       </div>
@@ -106,9 +77,9 @@ export default function MovieSearchSheet({ onClose, initial }: { onClose: () => 
   }
 
   return createPortal(
-    <div ref={sheetRef} className={shown ? 'songs-sheet in' : 'songs-sheet'}>
-      <div ref={headRef} className="ss-head">
-        <button className="ss-btn ss-close" type="button" aria-label="Cerrar" onClick={close}>✕</button>
+    <div ref={hoja.sheetRef} className={hoja.className}>
+      <div ref={hoja.headRef} className="ss-head">
+        <button className="ss-btn ss-close" type="button" aria-label="Cerrar" onClick={hoja.close}><CloseIcon /></button>
         <b className="ss-title">{movie ? 'Guardar película' : 'Añadir película'}</b>
       </div>
       <div className="ss-body">{body}</div>

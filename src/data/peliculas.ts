@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { createStore } from './profile';
+import { fallo, getJson, RedError, sinConexion } from './red';
 
 // Películas (como en Ukishima99): «Vistas», con tu calificación en estrellas (sin reseña escrita), y
 // «Por ver», sin estrellas. Calificar una de «Por ver» la pasa a «Vistas».
@@ -10,14 +10,36 @@ export interface Movie { id: string; title: string; year: number | null; cast: s
 export interface MovieHit { id: string; title: string; year: number | null; cast: string; poster: string | null; kind: string }
 
 export const moviesStore = createStore<{ list: Movie[] }>('usisima:peliculas', { list: [] });
+// Datos guardados viejos o dañados: se descartan las entradas sin id ni título y los repetidos, y se
+// corrigen estrellas y estado fuera de rango. Solo se reescribe si había algo que arreglar.
+{
+  const raw: unknown = moviesStore.get().list;
+  const seen = new Set<string>();
+  const list = (Array.isArray(raw) ? raw : []).flatMap((x): Movie[] => {
+    if (!x || typeof x !== 'object') return [];
+    const m = x as Partial<Movie>;
+    if (typeof m.id !== 'string' || !m.id || typeof m.title !== 'string' || seen.has(m.id)) return [];
+    seen.add(m.id);
+    const stars = typeof m.stars === 'number' ? Math.max(0, Math.min(5, Math.round(m.stars))) : 0;
+    const status: MovieStatus = m.status === 'porver' ? 'porver' : 'vista';
+    return [{
+      id: m.id, title: m.title, year: typeof m.year === 'number' ? m.year : null, cast: typeof m.cast === 'string' ? m.cast : '',
+      poster: typeof m.poster === 'string' && m.poster ? m.poster : null, status, stars: status === 'vista' ? stars : 0,
+      added: typeof m.added === 'number' ? m.added : 0,
+    }];
+  });
+  if (JSON.stringify(list) !== JSON.stringify(raw)) moviesStore.set({ list });
+}
 export const useMovies = () => useSyncExternalStore(moviesStore.subscribe, moviesStore.get).list;
-// Las guardadas antes de existir «Por ver» no tienen status: son vistas
+// Las guardadas antes de existir «Por ver» no tenían status: son vistas (el saneo de arriba ya se lo pone)
 export const isVista = (m: Movie) => (m.status ?? 'vista') === 'vista';
 
+// Añade (o vuelve a guardar) una película; si ya estaba, sube al principio y conserva su fecha
 export function addMovie(h: MovieHit, status: MovieStatus, stars = 0) {
-  const list = moviesStore.get().list.filter((m) => m.id !== h.id);
-  const item: Movie = { id: h.id, title: h.title, year: h.year, cast: h.cast, poster: h.poster, status, stars: status === 'vista' ? stars : 0, added: Date.now() };
-  moviesStore.set({ list: [item, ...list] });
+  const all = moviesStore.get().list;
+  const prev = all.find((m) => m.id === h.id);
+  const item: Movie = { id: h.id, title: h.title, year: h.year, cast: h.cast, poster: h.poster, status, stars: status === 'vista' ? stars : 0, added: prev?.added || Date.now() };
+  moviesStore.set({ list: [item, ...all.filter((m) => m.id !== h.id)] });
 }
 const patch = (id: string, f: (m: Movie) => Movie) =>
   moviesStore.set({ list: moviesStore.get().list.map((m) => (m.id === id ? f(m) : m)) });
@@ -25,23 +47,6 @@ const patch = (id: string, f: (m: Movie) => Movie) =>
 export const rateMovie = (id: string, stars: number) => patch(id, (m) => ({ ...m, stars, status: stars || isVista(m) ? 'vista' : 'porver' }));
 export const setMovieStatus = (id: string, status: MovieStatus) => patch(id, (m) => ({ ...m, status, stars: status === 'vista' ? m.stars : 0 }));
 export const removeMovie = (id: string) => moviesStore.set({ list: moviesStore.get().list.filter((m) => m.id !== id) });
-
-// Pide un JSON. En el APK va por CapacitorHttp (petición nativa: sin CORS ni bloqueos del WebView);
-// en el navegador, fetch normal. Corta a los 8 s.
-async function getJson(url: string): Promise<unknown> {
-  if (Capacitor.isNativePlatform()) {
-    const r = await CapacitorHttp.get({ url, responseType: 'json', connectTimeout: 8000, readTimeout: 8000 });
-    if (r.status < 200 || r.status >= 300) throw new Error(`HTTP ${r.status}`);
-    return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
-  }
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 8000);
-  try {
-    const r = await fetch(url, { signal: ctl.signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return await r.json();
-  } finally { clearTimeout(t); }
-}
 
 // Póster de Amazon (IMDb) reescalado: la URL admite el ancho en el sufijo «._V1_…»
 const sized = (url: string, w: number) => url.replace(/\._V1_.*\.jpg$/, `._V1_QL75_UX${w}_.jpg`);
@@ -83,15 +88,9 @@ async function searchWiki(term: string): Promise<MovieHit[]> {
     });
 }
 
-// Error de búsqueda: 'offline' (sin internet) o 'servicio' (los servidores no respondieron bien)
-export class SearchError extends Error {
-  kind: 'offline' | 'servicio';
-  constructor(kind: 'offline' | 'servicio') { super(kind); this.kind = kind; }
-}
-
-// Busca en IMDb y, si falla o no encuentra nada, en Wikipedia
+// Busca en IMDb y, si falla o no encuentra nada, en Wikipedia. Lanza RedError si fallan los dos.
 export async function searchMovies(q: string): Promise<MovieHit[]> {
-  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new SearchError('offline');
+  if (sinConexion()) throw new RedError('offline');
   const term = q.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   let failed = 0;
   for (const source of [searchImdb, searchWiki]) {
@@ -103,7 +102,7 @@ export async function searchMovies(q: string): Promise<MovieHit[]> {
       console.warn('Búsqueda de películas falló:', source.name, e);
     }
   }
-  if (failed === 2) throw new SearchError(navigator.onLine === false ? 'offline' : 'servicio');
+  if (failed === 2) fallo();
   return [];
 }
 
@@ -162,6 +161,7 @@ async function wikidataPool(list: Movie[]): Promise<string[]> {
 
 async function wikiMoreLike(list: Movie[], have: Set<string>): Promise<MovieHit[]> {
   const pool = seedsOf(list);
+  if (!pool.length) return [];
   const picked = pool.sort(() => Math.random() - 0.5).slice(0, 3).map((m) => m.title);
   const qs = new URLSearchParams({
     action: 'query', format: 'json', origin: '*', generator: 'search', gsrlimit: '40',

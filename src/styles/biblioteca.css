@@ -6,24 +6,15 @@
 .mt-tools { position: relative; display: flex; justify-content: space-between; align-items: center; margin: 2px 0 6px; }
 .mt-tool { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 0; color: #e6e6e6; }
 .mt-tool svg { width: 16px; height: 16px; }
-.mt-scrim { position: fixed; inset: 0; z-index: 20; }
-.mt-menu {
-  position: absolute; top: 100%; left: 0; z-index: 21; min-width: 210px; padding: 8px;
-  display: flex; flex-direction: column; border-radius: 14px; background: #1c1c1e;
-  border: 1px solid var(--glass-border); box-shadow: 0 12px 30px #000a;
-  animation: mt-pop .16s ease-out;
-}
-.mt-menu b { font-size: 12px; color: var(--muted); padding: 6px 10px 8px; font-weight: 600; }
-.mt-menu button { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-radius: 8px; font-size: 14px; }
-.mt-menu button:active { background: rgba(255,255,255,.08); }
-.mt-menu button.on { color: var(--accent); }
-.mt-menu svg { width: 18px; height: 18px; }
-@keyframes mt-pop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
+.mt-search input::-webkit-search-cancel-button { display: none; } /* ya hay un botón de borrar */
 .mt-view.from-right { animation: mt-in-r .3s cubic-bezier(.32, .72, 0, 1); }
 .mt-view.from-left { animation: mt-in-l .3s cubic-bezier(.32, .72, 0, 1); }
 @keyframes mt-in-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes mt-in-l { from { opacity: 0; transform: translateX(-28px); } }
-.mt-view .empty { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+/* Sin resultados: lupa tenue, el mensaje y, si hay optativas que coinciden, el botón para verlas */
+.mt-view .mt-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 12px; }
+.mt-empty > svg { width: 34px; height: 34px; opacity: .35; }
+.mt-empty p { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
 .materia-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px 10.4px; }
 /* Tarjeta de materia (como en Ukishima): borde grueso arriba con el color de su portada y,
    debajo, una píldora opaca teñida de ese color con nombre, créditos y clave.
@@ -70,6 +61,9 @@
 .cp-photo .cp-plus { position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; font-weight: 300; color: rgba(255,255,255,.85); text-shadow: 0 1px 6px #000; }
 .cp-cell.occ::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,.5); pointer-events: none; }
 .cp-id { position: absolute; top: 3px; left: 5px; z-index: 2; font-size: 9px; font-weight: 600; color: rgba(255,255,255,.8); text-shadow: 0 1px 2px #000; }
+.cp-photo.busy .cp-plus { animation: cp-busy 1s ease-in-out infinite; }
+@keyframes cp-busy { 50% { opacity: .35; } }
+.cp-error { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #ffb4b4; background: rgba(220, 60, 60, .16); }
 .cp-owner {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 3px 4px; font-size: 8.5px; line-height: 1.15; color: #fff;
   background: linear-gradient(transparent, rgba(0,0,0,.85));
@@ -89,8 +83,23 @@
   background: rgba(255,255,255,.08); color: #ddd; white-space: nowrap;
 }
 .ao-tag.on { background: rgba(220, 60, 60, .2); color: #ff8a8a; }
-.ao-bloque .ss-song img { object-fit: contain; }
-.mt-search input::-webkit-search-cancel-button { display: none; } /* ya hay un botón de cerrar */
+.ao-tag.move { background: rgba(255,255,255,.04); color: var(--muted); }
+/* Filas propias (sin depender de cómo otras hojas dibujan .ss-song): disco cuadrado sin recorte y
+   textos en una línea. La optativa que ya está en el semestre elegido va resaltada. */
+.ao-bloque .ss-song { min-height: 60px; text-align: left; }
+.ao-bloque .ss-song img { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 6px; object-fit: contain; }
+.ao-bloque .ss-song span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ao-bloque .ss-song b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ao-bloque .ss-song small { font-size: 12px; color: var(--muted); }
+.ao-bloque .ss-song.in-sem { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+/* Número de optativas que ya tiene cada semestre, sobre su chip */
+.ao-sems .chip { position: relative; }
+.ao-count {
+  position: absolute; top: -5px; right: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px;
+  display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; line-height: 1;
+  background: #fff; color: #000; box-shadow: 0 0 0 2px #000;
+}
+.ao-empty { text-align: center; padding: 18px 0; }
 
 /* Modo edición de portadas: lápiz al otro lado de los chips. Al activarlo el lápiz da un giro y
    se despliega «Listo». En las tarjetas, la marca de lápiz ya está puesta y solo cambia su opacidad. */
@@ -118,7 +127,7 @@
 .mt-view.editing .materia-edit { opacity: 1; transform: none; }
 .materia-edit svg { width: 14px; height: 14px; stroke-width: 2.4; }
 
-/* Herramientas a la derecha: seccionado (solo ícono) + vista portadas/lista */
+/* Herramientas: a la izquierda seccionado (solo ícono) y orden; a la derecha vista portadas/lista */
 .mt-tools-left, .mt-tools-right { display: flex; align-items: center; gap: 4px; }
 .mt-tools-left .mt-icon { margin-left: -8px; } /* el ícono alineado con el margen de la página */
 .mt-icon { width: 34px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: #8a8a8a; transition: color .2s, background-color .2s; }
@@ -175,7 +184,6 @@
    coordenadas de cada rect se animan (x, y, width, height y rx son propiedades CSS en SVG). */
 .mt-view-btn { color: #e6e6e6; }
 
-/* ── Materias: portadas y arranque ── */
 /* Materia favorita: estrella rellena del color de la materia en la esquina de arriba a la izquierda
    (en modo edición ahí va el lápiz, así que se esconde) */
 .materia-fav {
@@ -186,3 +194,20 @@
 .materia-fav svg { width: 100%; height: 100%; stroke: rgba(0,0,0,.35); stroke-width: 1.2; }
 .mt-view.editing .materia-fav { opacity: 0; }
 .materia.row .materia-fav { top: 3px; left: 3px; width: 15px; height: 15px; }
+
+/* Hueco de un semestre sin materias: tarjeta punteada y neutra con un «+» en lugar de la portada.
+   Abre «Añadir optativa» con ese semestre ya elegido. */
+.materia.materia-add {
+  --c: #6b6b6b; --c-rgb: 107, 107, 107; --blur: none;
+  border-style: dashed; border-color: rgba(255,255,255,.18); border-top: 6px solid rgba(255,255,255,.14);
+  background: rgba(255,255,255,.03);
+}
+.materia-add .materia-cover.materia-add-ic { display: grid; place-items: center; background: none; color: rgba(255,255,255,.55); }
+.materia-add .materia-add-ic svg { width: 30%; height: 30%; min-width: 18px; min-height: 18px; }
+.materia-add .materia-pill { background: none; border-top: 1px dashed rgba(255,255,255,.14); box-shadow: none; }
+.materia-add .materia-pill strong { color: rgba(255,255,255,.85); text-shadow: none; }
+.materia-add .materia-pill small { color: var(--muted); }
+.materia.row.materia-add { border: 1px dashed rgba(255,255,255,.18); border-left: 6px solid rgba(255,255,255,.14); }
+.materia.row.materia-add .materia-pill { border-top: none; }
+.materia.row.materia-add .materia-pill::before { display: none; }
+.materia.row.materia-add .materia-add-ic svg { width: 22px; height: 22px; min-width: 0; min-height: 0; }

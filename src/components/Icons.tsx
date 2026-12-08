@@ -1,5 +1,10 @@
+// Íconos de trazo de 24×24 que toman el color del texto (currentColor). Son decorativos
+// (aria-hidden): el botón que solo lleva un ícono necesita su propio aria-label.
 type P = { filled?: boolean };
-const base = { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+const base = {
+  width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2,
+  strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true, focusable: false,
+};
 
 export const HomeIcon = ({ filled }: P) => (
   <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z" /></svg>
@@ -16,17 +21,11 @@ export const PlayIcon = () => (
 export const PauseIcon = () => (
   <svg {...base} fill="currentColor" stroke="none"><rect x="6" y="4" width="4" height="16" rx="1" /><rect x="14" y="4" width="4" height="16" rx="1" /></svg>
 );
-export const HeartIcon = ({ filled }: P) => (
-  <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z" /></svg>
-);
 export const PlusIcon = () => (
   <svg {...base}><path d="M12 5v14M5 12h14" /></svg>
 );
 export const CloseIcon = () => (
   <svg {...base}><path d="M6 6l12 12M18 6 6 18" /></svg>
-);
-export const CubeIcon = () => (
-  <svg {...base}><path d="M12 2 3 7v10l9 5 9-5V7z" /><path d="M3 7l9 5 9-5M12 12v10" /></svg>
 );
 export const UserIcon = () => (
   <svg {...base}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
@@ -49,20 +48,11 @@ export const ChevronIcon = () => (
 export const SortIcon = () => (
   <svg {...base}><path d="M7 4v16M3.5 7.5 7 4l3.5 3.5M17 20V4M13.5 16.5 17 20l3.5-3.5" /></svg>
 );
-export const GroupIcon = () => (
-  <svg {...base}><path d="M4 5h16M4 12h16M4 19h16" /></svg>
-);
-export const GridIcon = () => (
-  <svg {...base}><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>
-);
 export const CheckIcon = () => (
   <svg {...base}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
 );
 export const PencilIcon = () => (
   <svg {...base}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
-);
-export const ListIcon = () => (
-  <svg {...base}><rect x="3" y="4.5" width="5" height="5" rx="1" /><rect x="3" y="14.5" width="5" height="5" rx="1" /><path d="M11 7h10M11 17h10" /></svg>
 );
 export const SectionsIcon = () => (
   <svg {...base}><path d="M4 4h16M4 13h16" /><rect x="4" y="7" width="7" height="3" rx=".8" /><rect x="13" y="7" width="7" height="3" rx=".8" /><rect x="4" y="16" width="7" height="3" rx=".8" /><rect x="13" y="16" width="7" height="3" rx=".8" /></svg>

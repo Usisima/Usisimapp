@@ -6,6 +6,13 @@ import * as H from './core';
 // el arrastre vertical sigue desplazando la página), respira en reposo y de vez en cuando hace un
 // gesto, con fundido entre animaciones. Devuelve la función que lo desmonta.
 
+/** Por qué no se pudo mostrar el modelo: sin WebGL en el dispositivo o sin el pack de modelos
+ *  (red, archivo dañado). Solo el segundo tiene sentido reintentarlo. */
+export type ViewerFailure = 'webgl' | 'pack';
+export class ViewerError extends Error {
+  constructor(readonly kind: ViewerFailure, message: string) { super(message); this.name = 'ViewerError'; }
+}
+
 // Repertorio elegido: reposo, andar, emociones y conversación. Respiran en reposo (idle_breathe) y
 // cada 4–8 s hacen una al azar.
 const GESTURES = [
@@ -35,7 +42,6 @@ interface Anim { duration: number; name: string }
  *  rate: velocidad; off: desplazamiento del modelo en el suelo */
 interface Clip { A: Anim; t: number; loop: boolean; rev?: boolean; hold?: number; rate?: number; off?: THREE.Vector3 }
 
-
 // Un solo visor para toda la app: el renderizador (contexto WebGL y shaders compilados), la escena,
 // la cámara y los controles se crean una vez y el lienzo se mueve a la página que lo muestra.
 // Al cambiar de matemático solo se cambia el personaje.
@@ -44,17 +50,34 @@ interface Stage {
   scene: THREE.Scene;
   cam: THREE.PerspectiveCamera;
   oc: OrbitControls;
+  /** Android puede quitarle el contexto WebGL a la app (p. ej. tras mucho rato en segundo plano) */
+  lost: boolean;
 }
 let stage: Stage | null = null;
-let session = 0; // cada attach invalida al anterior
-let detachActive: (() => void) | null = null; // suelta el personaje de la página anterior
+let requests = 0; // cada petición de visor deja sin efecto a las que aún estaban cargando
+let active: (() => void) | null = null; // suelta el personaje que se está mostrando
 
 function getStage(): Stage {
+  // Contexto perdido y no recuperado: se descarta el visor entero y se crea otro
+  if (stage?.lost) {
+    stage.r.setAnimationLoop(null);
+    stage.oc.dispose();
+    stage.r.dispose();
+    stage.r.domElement.remove();
+    stage = null;
+  }
   if (stage) return stage;
-  const r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  let r: THREE.WebGLRenderer;
+  try {
+    r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  } catch (e) {
+    throw new ViewerError('webgl', `Sin WebGL: ${e instanceof Error ? e.message : e}`);
+  }
   r.setPixelRatio(Math.min(devicePixelRatio, 2));
   r.domElement.className = 'mate-canvas';
   r.domElement.style.touchAction = 'pan-y';
+  r.domElement.addEventListener('webglcontextlost', () => { if (stage?.r === r) stage.lost = true; });
+  r.domElement.addEventListener('webglcontextrestored', () => { if (stage?.r === r) stage.lost = false; });
 
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 2.3));
@@ -71,7 +94,7 @@ function getStage(): Stage {
   cam.zoom = 0.9; // el modelo se ve un 10 % más pequeño; su caja no cambia
   oc.update();
   oc.saveState(); // cada personaje nuevo empieza de frente (oc.reset)
-  return (stage = { r, scene, cam, oc });
+  return (stage = { r, scene, cam, oc, lost: false });
 }
 
 const idle = () => new Promise<void>((res) =>
@@ -99,13 +122,15 @@ export function warmViewer(sample: unknown) {
   return warming;
 }
 
-export async function createViewer(host: HTMLElement, state: unknown): Promise<() => void> {
-  const me = ++session;
+/** Monta el personaje en host. Con signal, si la página se va mientras carga no se llega a montar
+ *  nada. Falla con ViewerError si no hay WebGL o no se pudo cargar el pack. */
+export async function createViewer(host: HTMLElement, state: unknown, signal?: AbortSignal): Promise<() => void> {
+  const req = ++requests;
   await H.loadPack();
-  if (!H.pack) throw new Error('Sin pack de modelos');
-  if (me !== session) return () => {}; // otra página pidió el visor mientras cargaba
+  if (signal?.aborted || req !== requests) return () => {}; // la página se fue u otra pidió el visor mientras cargaba
+  if (!H.pack) throw new ViewerError('pack', 'Sin pack de modelos');
   const { r, scene, cam, oc } = getStage();
-  detachActive?.(); // por si la página anterior aún no se desmontó: nunca dos personajes a la vez
+  active?.(); // por si la página anterior aún no se desmontó: nunca dos personajes a la vez
   oc.reset();
   host.appendChild(r.domElement); // si estaba en otra página, se mueve
 
@@ -166,6 +191,11 @@ export async function createViewer(host: HTMLElement, state: unknown): Promise<(
   ro.observe(host);
   resize();
 
+  // Fuera de la vista (se bajó a leer la biografía) no se anima ni se dibuja: ahorra batería
+  let visible = true;
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+  io.observe(host);
+
   const tt = (c: Clip) => {
     const t = Math.max(0, c.loop ? c.t % c.A.duration : Math.min(c.t, c.A.duration));
     return c.rev ? c.A.duration - t : t;
@@ -187,8 +217,8 @@ export async function createViewer(host: HTMLElement, state: unknown): Promise<(
     // (con tiempos negativos las piezas salían disparadas al abrir)
     const dt = Math.min(Math.max(0, (now - last) / 1000), 0.1);
     last = now;
-    // Oculta, o su página saliendo con la transición: se queda el último cuadro
-    if (document.hidden || host.closest('.page-anim.leave')) return;
+    // Oculta, fuera de la vista o su página saliendo con la transición: se queda el último cuadro
+    if (!visible || document.hidden || host.closest('.page-anim.leave')) return;
     cur.t += dt * (cur.rate ?? 1);
     if (prev) prev.t += dt * (prev.rate ?? 1);
     if (fade < 1) fade = Math.min(1, fade + dt / FADE);
@@ -207,12 +237,14 @@ export async function createViewer(host: HTMLElement, state: unknown): Promise<(
     r.domElement.removeEventListener('pointerdown', onDown);
     r.domElement.removeEventListener('pointerup', onUp);
     ro.disconnect();
+    io.disconnect();
     scene.remove(model);
     H.disposeCharacter(model);
-    if (me !== session) return; // ya lo usa otra página
+    if (active !== detach) return; // el lienzo ya lo usa otra página
+    active = null;
     r.setAnimationLoop(null);
     if (r.domElement.parentNode === host) r.domElement.remove();
   };
-  detachActive = detach;
+  active = detach;
   return detach;
 }

@@ -31,6 +31,7 @@ function Calificacion({ id, a }: { id: string; a: AvanceMateria }) {
   const [nueva, setNueva] = useState<string | null>(null); // componente al que se le añade nota
   const [nNombre, setNNombre] = useState('');
   const [nNota, setNNota] = useState('');
+  const [notaMal, setNotaMal] = useState(false); // la nota escrita no va de 0 a 10
   const { comps, total, final, cubierto } = calcular(a);
   const edit = (f: (a: AvanceMateria) => Partial<AvanceMateria>) => editAvance(id, f);
 
@@ -38,10 +39,10 @@ function Calificacion({ id, a }: { id: string; a: AvanceMateria }) {
     edit((x) => ({ esquema: x.esquema.map((c) => (c.id === cid ? { ...c, ...p } : c)) }));
   const addNota = (compId: string) => {
     const nota = Number(nNota.replace(',', '.'));
-    if (!Number.isFinite(nota) || nota < 0 || nota > 10) return;
+    if (!nNota.trim() || !Number.isFinite(nota) || nota < 0 || nota > 10) { setNotaMal(true); return; }
     const n = a.califs.filter((k) => k.compId === compId).length + 1;
     edit((x) => ({ califs: [...x.califs, { id: uid(), compId, nombre: nNombre.trim() || `#${n}`, nota }] }));
-    setNNombre(''); setNNota(''); setNueva(null);
+    setNNombre(''); setNNota(''); setNueva(null); setNotaMal(false);
   };
 
   if (!a.esquema.length && !editando) {
@@ -108,12 +109,14 @@ function Calificacion({ id, a }: { id: string; a: AvanceMateria }) {
                   <form className="av-nota-form" onSubmit={(e) => { e.preventDefault(); addNota(c.id); }}>
                     <input placeholder="Nombre (opcional)" value={nNombre} onChange={(e) => setNNombre(e.target.value)} />
                     <input className="av-peso" type="number" inputMode="decimal" step="0.1" min={0} max={10} placeholder="0–10"
-                      value={nNota} onChange={(e) => setNNota(e.target.value)} autoFocus />
+                      value={nNota} onChange={(e) => { setNNota(e.target.value); setNotaMal(false); }} autoFocus
+                      aria-invalid={notaMal} aria-label="Nota" />
                     <button type="submit" className="av-btn solid sm">Guardar</button>
                   </form>
                 ) : (
-                  <button type="button" className="av-add-nota" onClick={() => { setNueva(c.id); setNNombre(''); setNNota(''); }}>+ Nota</button>
+                  <button type="button" className="av-add-nota" onClick={() => { setNueva(c.id); setNNombre(''); setNNota(''); setNotaMal(false); }}>+ Nota</button>
                 )}
+                {nueva === c.id && notaMal && <p className="av-warn">La nota va de 0 a 10.</p>}
               </div>
             </>
           )}
@@ -172,21 +175,29 @@ function Tareas({ id, a }: { id: string; a: AvanceMateria }) {
 }
 
 // ── Apuntes: fotos (reducidas) y PDF guardados en el teléfono ──
+// URL del archivo: undefined mientras se lee, null si ya no está en el teléfono (se borraron los datos)
 function useArchivo(ap: Apunte) {
-  const [url, setUrl] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null | undefined>(undefined);
   useEffect(() => {
     let u: string | null = null, dead = false;
-    leerArchivo(ap.id).then((b) => { if (b && !dead) { u = URL.createObjectURL(b); setUrl(u); } }).catch(() => {});
+    setUrl(undefined);
+    leerArchivo(ap.id).then((b) => {
+      if (dead) return;
+      if (b) { u = URL.createObjectURL(b); setUrl(u); } else setUrl(null);
+    }).catch(() => { if (!dead) setUrl(null); });
     return () => { dead = true; if (u) URL.revokeObjectURL(u); };
   }, [ap.id]);
   return url;
 }
 
-function Thumb({ ap, onOpen }: { ap: Apunte; onOpen: (ap: Apunte, url: string) => void }) {
+function Thumb({ ap, onOpen, onFalta }: { ap: Apunte; onOpen: (ap: Apunte, url: string) => void; onFalta: () => void }) {
   const url = useArchivo(ap);
+  const falta = url === null;
   return (
-    <button type="button" className={`av-ap ${ap.tipo}`} onClick={() => url && onOpen(ap, url)}>
-      {ap.tipo === 'img' && url ? <img src={url} alt="" decoding="async" /> : <span className="av-pdf">PDF</span>}
+    <button type="button" className={`av-ap ${ap.tipo}${falta ? ' falta' : ''}`}
+      onClick={() => { if (url) onOpen(ap, url); else if (falta && confirm('Este apunte ya no está en el teléfono. ¿Quitarlo de la lista?')) onFalta(); }}>
+      {ap.tipo === 'img' && url ? <img src={url} alt="" decoding="async" />
+        : <span className="av-pdf">{falta ? 'No está' : ap.tipo === 'pdf' ? 'PDF' : ''}</span>}
       <small>{ap.nombre}</small>
     </button>
   );
@@ -233,7 +244,7 @@ function Apuntes({ id, a }: { id: string; a: AvanceMateria }) {
           <span><PlusIcon /></span>
           <small>{subiendo ? 'Guardando…' : 'Foto o PDF'}</small>
         </button>
-        {a.apuntes.map((ap) => <Thumb key={ap.id} ap={ap} onOpen={(ap, url) => setVisto({ ap, url })} />)}
+        {a.apuntes.map((ap) => <Thumb key={ap.id} ap={ap} onOpen={(ap, url) => setVisto({ ap, url })} onFalta={() => removeApunte(id, ap.id)} />)}
       </div>
       <input ref={input} type="file" accept="image/*,application/pdf" multiple hidden onChange={(e) => subir(e.target.files)} />
       {error && <p className="av-warn">{error}</p>}

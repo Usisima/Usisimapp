@@ -12,11 +12,12 @@ const tabs: { id: Tab; label: string }[] = [
 
 export default function BottomNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
   return (
-    <nav className="bottom-nav">
+    <nav className="bottom-nav" aria-label="Secciones">
       {tabs.map(({ id, label }) => {
         const on = active === id;
         return (
-          <button key={id} className={on ? 'active' : ''} {...tapProps(() => onChange(id))}>
+          <button key={id} type="button" className={on ? 'active' : ''} aria-current={on ? 'page' : undefined}
+            {...tapProps(() => onChange(id))}>
             {id === 'home' && <HomeIcon filled={on} />}
             {id === 'search' && <SearchIcon />}
             {id === 'library' && <LibraryIcon filled={on} />}

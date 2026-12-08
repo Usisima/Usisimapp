@@ -1,5 +1,7 @@
+import { fallo, getJson, sinConexion, RedError } from './red';
+
 // Muro de letras: búsqueda de canciones (catálogo de iTunes), letra (lrclib) y color dominante
-// de la portada. Servicios sin clave y con CORS abierto. Todo se guarda en el teléfono (localStorage).
+// de la portada. Servicios sin clave. Todo se guarda en el teléfono (localStorage).
 
 export interface Song {
   id: string;
@@ -23,20 +25,61 @@ export interface SearchHit {
 
 export const MAX_LINES = 8;
 const KEY = 'usisima:canciones';
+export const FALLBACK_COLORS = ['#008fd1', '#549aab', '#8fc00c', '#cd6800'];
+
+// Una canción guardada leída del teléfono: se completan los campos que falten o vengan dañados
+// (versiones viejas, datos editados a mano) para que el muro nunca se rompa al dibujarla.
+// Solo se descartan las entradas que no son canciones (sin título ni artista).
+function sanear(x: unknown, i: number): Song | null {
+  if (!x || typeof x !== 'object') return null;
+  const s = x as Partial<Record<keyof Song, unknown>>;
+  const str = (v: unknown) => (typeof v === 'string' ? v : '');
+  const title = str(s.title).trim(), artist = str(s.artist).trim();
+  if (!title && !artist) return null;
+  return {
+    id: str(s.id) || `old${i}`,
+    title: title || 'Sin título',
+    artist,
+    album: str(s.album),
+    cover: str(s.cover),
+    color: /^#[0-9a-f]{6}$/i.test(str(s.color)) ? str(s.color) : FALLBACK_COLORS[i % FALLBACK_COLORS.length],
+    lines: Array.isArray(s.lines) ? s.lines.filter((l): l is string => typeof l === 'string') : [],
+    added: typeof s.added === 'number' ? s.added : 0,
+  };
+}
 
 export function loadSongs(): Song[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || '[]');
+    const raw: unknown = JSON.parse(localStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    return raw.map(sanear).filter((s): s is Song => {
+      if (!s) return false;
+      if (seen.has(s.id)) s.id = `${s.id}-${seen.size}`; // ids repetidos: React y el borrado los necesitan únicos
+      seen.add(s.id);
+      return true;
+    });
   } catch {
     return [];
   }
 }
 
-export function saveSongs(list: Song[]) {
-  localStorage.setItem(KEY, JSON.stringify(list));
+// Devuelve false si el teléfono no tiene espacio (la lista queda solo en memoria hasta cerrar la app)
+export function saveSongs(list: Song[]): boolean {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(list));
+    return true;
+  } catch (e) {
+    console.warn('No se pudieron guardar las letras:', e);
+    return false;
+  }
 }
 
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+// Misma canción aunque cambien mayúsculas o acentos (para avisar si ya está en el muro)
+const clave = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim();
+export const songKey = (s: { title: string; artist: string }) => `${clave(s.artist)}::${clave(s.title)}`;
 
 interface ITunesTrack {
   trackName: string;
@@ -46,10 +89,11 @@ interface ITunesTrack {
   artworkUrl100?: string;
 }
 
+// Lanza RedError ('offline' o 'servicio') si no se pudo buscar
 export async function searchSongs(q: string): Promise<SearchHit[]> {
-  const r = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=12&country=MX`);
-  if (!r.ok) throw new Error('búsqueda');
-  const j: { results?: ITunesTrack[] } = await r.json();
+  if (sinConexion()) throw new RedError('offline');
+  const j = await getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=12&country=MX`)
+    .catch(fallo) as { results?: ITunesTrack[] };
   // La versión original primero: instrumentales, karaoke y en vivo se mandan al final
   const penalty = (t: ITunesTrack) => {
     const all = `${t.trackName} ${t.collectionName}`;
@@ -59,6 +103,7 @@ export async function searchSongs(q: string): Promise<SearchHit[]> {
       + (/remix|sped up|slowed|\b8d\b|\bedit\b/i.test(t.trackName) ? 2 : 0);
   };
   return (j.results || [])
+    .filter((t) => t.trackName && t.artistName)
     .map((t, i) => [t, penalty(t), i] as const)
     .sort((x, y) => x[1] - y[1] || x[2] - y[2])
     .map(([t]) => ({
@@ -71,33 +116,43 @@ export async function searchSongs(q: string): Promise<SearchHit[]> {
     }));
 }
 
+// Letra en versos: sin marcas de tiempo, sin huecos repetidos ni al principio o al final
+// (un verso vacío separa estrofas). [] si no hay letra; RedError si no se pudo consultar.
 export async function fetchLyrics(s: SearchHit): Promise<string[]> {
-  const clean = (txt: string) => txt.split('\n').map((l) => l.replace(/^\[\d+:\d+(?:\.\d+)?\]\s*/, '').trim());
+  const clean = (txt: string) => {
+    const out: string[] = [];
+    for (const raw of txt.split('\n')) {
+      const l = raw.replace(/^\[\d+:\d+(?:\.\d+)?\]\s*/, '').trim();
+      if (l || (out.length && out[out.length - 1])) out.push(l);
+    }
+    while (out.length && !out[out.length - 1]) out.pop();
+    return out;
+  };
   const qs = (o: Record<string, string | number>) =>
     Object.entries(o).filter(([, v]) => v).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
   type Hit = { plainLyrics?: string; syncedLyrics?: string };
+  if (sinConexion()) throw new RedError('offline');
   try {
-    const r = await fetch(`https://lrclib.net/api/get?${qs({ artist_name: s.artist, track_name: s.title, album_name: s.album, duration: s.duration })}`);
-    if (r.ok) {
-      const j: Hit = await r.json();
-      if (j.plainLyrics || j.syncedLyrics) return clean(j.plainLyrics || j.syncedLyrics || '');
-    }
-  } catch { /* se prueba la búsqueda */ }
-  const r = await fetch(`https://lrclib.net/api/search?${qs({ track_name: s.title, artist_name: s.artist })}`);
-  if (!r.ok) return [];
-  const hit = ((await r.json()) as Hit[]).find((x) => x.plainLyrics || x.syncedLyrics);
+    const j = await getJson(`https://lrclib.net/api/get?${qs({ artist_name: s.artist, track_name: s.title, album_name: s.album, duration: s.duration })}`) as Hit;
+    if (j.plainLyrics || j.syncedLyrics) return clean(j.plainLyrics || j.syncedLyrics || '');
+  } catch { /* no la encontró exacta (404) o falló: se prueba la búsqueda */ }
+  const list = await getJson(`https://lrclib.net/api/search?${qs({ track_name: s.title, artist_name: s.artist })}`).catch(fallo);
+  const hit = (Array.isArray(list) ? list as Hit[] : []).find((x) => x.plainLyrics || x.syncedLyrics);
   return hit ? clean(hit.plainLyrics || hit.syncedLyrics || '') : [];
 }
 
 const toHex = (c: number[]) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-export const FALLBACK_COLORS = ['#008fd1', '#549aab', '#8fc00c', '#cd6800'];
 
-// Colores dominantes de la portada: se priorizan los vivos y se evitan casi negros y casi blancos
+// Colores dominantes de la portada: se priorizan los vivos y se evitan casi negros y casi blancos.
+// [] si la portada no carga (sin internet) o no deja leer sus píxeles.
 export function coverColors(url: string): Promise<string[]> {
   return new Promise((ok) => {
+    if (!url) { ok([]); return; }
     const img = new Image();
     img.crossOrigin = 'anonymous';
+    const t = setTimeout(() => ok([]), 8000);
     img.onload = () => {
+      clearTimeout(t);
       try {
         const c = document.createElement('canvas');
         c.width = c.height = 48;
@@ -125,13 +180,14 @@ export function coverColors(url: string): Promise<string[]> {
         ok([]);
       }
     };
-    img.onerror = () => ok([]);
+    img.onerror = () => { clearTimeout(t); ok([]); };
     img.src = url;
   });
 }
 
-// Color del texto que se lee bien sobre el color de la tarjeta
+// Color del texto que se lee bien sobre el color de la tarjeta (claro si el color no es válido)
 export function inkFor(hex: string) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return '#f5f5f5';
   const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 150 ? '#181818' : '#f5f5f5';
 }

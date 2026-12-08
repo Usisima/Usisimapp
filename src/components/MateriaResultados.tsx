@@ -1,19 +1,15 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import katex from 'katex';
-import 'katex/dist/katex.min.css';
 import { PencilIcon, PlusIcon, StarIcon } from './Icons';
 import { tapProps } from '../lib/tap';
+import { tex, useKatex } from '../lib/rich';
 import { isFavTema, toggleFavTema, useFavoritos } from '../data/favoritos';
 import { pushTemaReciente } from '../data/temasRecientes';
 import type { Materia } from '../data/plan';
 import { editAvance, uid, useAvance, TIPOS_RESULTADO, type Resultado, type TipoResultado } from '../data/avance';
 
 // Texto con LaTeX: $…$ en línea y $$…$$ aparte, con KaTeX (si no compila, se deja el texto)
-function tex(src: string, display: boolean) {
-  try { return katex.renderToString(src, { displayMode: display, throwOnError: true, strict: 'ignore', output: 'html' }); }
-  catch { return null; }
-}
 function TexText({ text, className }: { text: string; className?: string }) {
+  useKatex(); // se redibuja cuando llega KaTeX (se carga aparte)
   const parts = useMemo(() => text.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$)/g), [text]);
   return (
     <div className={className}>

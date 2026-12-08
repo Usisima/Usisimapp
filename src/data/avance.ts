@@ -25,17 +25,63 @@ export interface AvanceMateria {
 const VACIO: AvanceMateria = { vistos: [], tareas: [], esquema: [], califs: [], apuntes: [], resultados: [] };
 const store = createStore<{ m: Record<string, AvanceMateria> }>('usisima:avance', { m: {} });
 
-export const avanceDe = (id: string): AvanceMateria => ({ ...VACIO, ...store.get().m[id] });
-export const useAvance = (id: string) =>
-  useSyncExternalStore(store.subscribe, () => store.get().m[id] ?? VACIO);
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// ── Datos guardados viejos o dañados: se completan los campos que falten y se descartan solo las
+// entradas que no se pueden usar (sin texto, sin nota…). Nunca se borra nada al leer: lo limpio se
+// guarda hasta el próximo cambio de esa materia. ──
+type Crudo = Record<string, unknown>;
+const esObj = (x: unknown): x is Crudo => !!x && typeof x === 'object' && !Array.isArray(x);
+const lista = (x: unknown): Crudo[] => (Array.isArray(x) ? x.filter(esObj) : []);
+const txt = (x: unknown) => (typeof x === 'string' ? x : x == null ? '' : String(x));
+const num = (x: unknown) => { const n = typeof x === 'number' ? x : Number(x); return Number.isFinite(n) ? n : null; };
+const idDe = (x: Crudo) => (typeof x.id === 'string' && x.id ? x.id : uid());
+
+function normalizar(raw: unknown): AvanceMateria {
+  if (!esObj(raw)) return VACIO;
+  const esquema = lista(raw.esquema).map((c) => ({ id: idDe(c), nombre: txt(c.nombre), peso: Math.max(0, num(c.peso) ?? 0) }));
+  return {
+    vistos: Array.isArray(raw.vistos) ? [...new Set(raw.vistos.filter((x): x is string => typeof x === 'string'))] : [],
+    tareas: lista(raw.tareas).filter((t) => txt(t.texto).trim()).map((t) => ({
+      id: idDe(t), texto: txt(t.texto),
+      fecha: typeof t.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) ? t.fecha : undefined,
+      hecha: !!t.hecha,
+    })),
+    esquema,
+    califs: lista(raw.califs).flatMap((k) => {
+      const nota = num(k.nota);
+      return nota == null ? [] : [{ id: idDe(k), compId: txt(k.compId), nombre: txt(k.nombre), nota: Math.min(10, Math.max(0, nota)) }];
+    }),
+    apuntes: lista(raw.apuntes).filter((a) => typeof a.id === 'string' && a.id).map((a) => ({
+      id: a.id as string, nombre: txt(a.nombre) || 'Apunte', tipo: a.tipo === 'pdf' ? 'pdf' as const : 'img' as const,
+      fecha: num(a.fecha) ?? 0, size: num(a.size) ?? 0,
+    })),
+    resultados: lista(raw.resultados).map((r) => ({
+      id: idDe(r), titulo: txt(r.titulo), enunciado: txt(r.enunciado),
+      tipo: (TIPOS_RESULTADO as readonly unknown[]).includes(r.tipo) ? (r.tipo as TipoResultado) : 'Teorema',
+      ...(typeof r.demo === 'string' && r.demo ? { demo: r.demo } : {}),
+    })),
+  };
+}
+
+// Lo normalizado se recuerda por objeto guardado: misma referencia mientras no cambie (lo pide
+// useSyncExternalStore) y los ids que se hayan tenido que inventar no cambian entre lecturas
+const limpios = new WeakMap<object, AvanceMateria>();
+const todas = (): Record<string, unknown> => { const m: unknown = store.get().m; return esObj(m) ? m : {}; };
+export function avanceDe(id: string): AvanceMateria {
+  const raw = todas()[id];
+  if (!esObj(raw)) return VACIO;
+  let a = limpios.get(raw);
+  if (!a) limpios.set(raw, (a = normalizar(raw)));
+  return a;
+}
+export const useAvance = (id: string) => useSyncExternalStore(store.subscribe, () => avanceDe(id));
 
 /** Cambia el avance de una materia con una función sobre su estado actual. */
 export function editAvance(id: string, f: (a: AvanceMateria) => Partial<AvanceMateria>) {
   const a = avanceDe(id);
-  store.set({ m: { ...store.get().m, [id]: { ...a, ...f(a) } } });
+  store.set({ m: { ...todas(), [id]: { ...a, ...f(a) } } as Record<string, AvanceMateria> });
 }
-
-export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export function toggleVisto(id: string, temaId: string) {
   editAvance(id, (a) => ({ vistos: a.vistos.includes(temaId) ? a.vistos.filter((x) => x !== temaId) : [...a.vistos, temaId] }));

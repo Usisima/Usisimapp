@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { OBRA_LABEL, type Obra, type TipoObra } from '../data/mates';
 import { useBackHandler } from '../lib/back';
@@ -25,19 +25,21 @@ const SIZE: Record<TipoObra, [number, number, number, number]> = {
   conferencia: [30, 38, 116, 136],
 };
 
+/** Hash FNV-1a del título: el mismo libro sale siempre con el mismo color y tamaño */
 function hash(s: string) {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
 }
 
-/** Año corto para el lomo: el número y, si es antes de Cristo, «a.C.» debajo. */
+/** Año corto para el lomo: el número, «c.» encima si es aproximado y «a.C.» debajo si es antes de Cristo. */
 function shortYear(año: string) {
   const n = año.match(/\d+/)?.[0];
   if (!n) return null;
   return { n, bc: /a\. C\./.test(año), approx: /^c\./.test(año) };
 }
 
+/** Color y tamaño (px) del lomo según su tipo y su título */
 function looks(o: Obra) {
   const h = hash(o.titulo);
   const pal = PALETTE[o.tipo], [w0, w1, h0, h1] = SIZE[o.tipo];
@@ -62,18 +64,21 @@ function Spine({ o, onOpen }: { o: Obra; onOpen: () => void }) {
   );
 }
 
-// Portada abierta: la tapa con el título y, al lado, la página con la nota
+// Portada abierta: la tapa con el título y, debajo, la página con la nota (se desliza si es larga).
+// Se cierra con la ×, tocando fuera o con el botón atrás.
 function BookDetail({ o, onClose }: { o: Obra; onClose: () => void }) {
   useBackHandler(true, onClose);
+  const titleId = useId();
   const { color } = looks(o);
   const host = document.querySelector('.app') ?? document.body;
   return createPortal(
     <div className="book-modal" onClick={onClose}>
-      <div className={`book-open ${o.tipo}`} style={{ '--bc': color } as CSSProperties} onClick={(e) => e.stopPropagation()}>
-        <button className="icon-btn book-close" aria-label="Cerrar" onClick={onClose}><CloseIcon /></button>
+      <div className={`book-open ${o.tipo}`} style={{ '--bc': color } as CSSProperties} onClick={(e) => e.stopPropagation()}
+        role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <button type="button" className="icon-btn book-close" aria-label="Cerrar" onClick={onClose}><CloseIcon /></button>
         <div className="book-cover">
           <span className="cover-type">{OBRA_LABEL[o.tipo]}</span>
-          <b className="cover-title">{rich(o.titulo)}</b>
+          <b className="cover-title" id={titleId}>{rich(o.titulo)}</b>
           <span className="cover-rule" />
           <span className="cover-year">{o.año === '—' ? 'Sin fecha' : o.año}</span>
         </div>
@@ -84,6 +89,7 @@ function BookDetail({ o, onClose }: { o: Obra; onClose: () => void }) {
   );
 }
 
+/** Librero con las obras dadas (en su orden) y un sujetalibros al final. */
 export default function Bookshelf({ obras }: { obras: Obra[] }) {
   const [open, setOpen] = useState<Obra | null>(null);
   return (

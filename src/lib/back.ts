@@ -39,11 +39,11 @@ function runBack() {
 const native = Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('App');
 
 export function goBack() {
-  if (!runBack() && native) CapApp.minimizeApp();
+  if (!runBack() && native) CapApp.minimizeApp().catch(() => {});
 }
 
 if (native) {
-  CapApp.addListener('backButton', goBack);
+  CapApp.addListener('backButton', goBack).catch(() => {});
 } else {
   // Sin puente nativo (navegador, o «Usisima Dev», que abre la página del servidor del PC):
   // el gesto/botón atrás de Android navega el historial. Se deja siempre una entrada de reserva;
@@ -55,5 +55,9 @@ if (native) {
     if (runBack()) history.pushState(KEY, '');
     else history.back();
   });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') goBack(); });
+  // Escape (teclado de PC) hace lo mismo. En el APK no: Android ya convierte Escape en «atrás» y se
+  // haría dos veces. Si ya lo atendió otro elemento, o se mantiene pulsada, no se repite.
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.defaultPrevented && !e.repeat) goBack();
+  });
 }

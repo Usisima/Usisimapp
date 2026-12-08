@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { suggestMovies, useMovies, type MovieHit } from '../data/peliculas';
+import { sinConexion } from '../data/red';
+import { PosterImg } from './MoviePoster';
 
 // «Para ver después»: sugerencias según lo que has visto. «Otras» pide otra tanda solo de esta sección.
 // Las que ya tienes (en Vistas o Por ver) no salen; al guardar una, desaparece de la fila.
@@ -41,15 +43,20 @@ export default function MovieSuggestions({ onPick }: { onPick: (h: MovieHit) => 
       </div>
       <p className="muted mv-sug-sub">Según lo que has visto</p>
       {status === 'error' ? (
-        <p className="empty">No se pudieron cargar sugerencias. <button className="link" onClick={() => setRound((r) => r + 1)}>Reintentar</button></p>
+        <p className="empty">
+          {sinConexion() ? 'Sin conexión: las sugerencias necesitan internet.' : 'No se pudieron cargar sugerencias.'}{' '}
+          <button className="link" onClick={() => setRound((r) => r + 1)}>Reintentar</button>
+        </p>
       ) : status === 'loading' && !shown.length ? (
-        <div className="mv-row">{Array.from({ length: 4 }, (_, i) => <div key={i} className="mv-card"><span className="mv-poster mv-ghost" /></div>)}</div>
+        <div className="mv-row" aria-busy="true" aria-label="Cargando sugerencias">
+          {Array.from({ length: 4 }, (_, i) => <div key={i} className="mv-card"><span className="mv-poster mv-ghost" /><i className="mv-ghost-line mv-ghost" /></div>)}
+        </div>
       ) : shown.length ? (
         <div className={status === 'loading' ? 'mv-row dim' : 'mv-row'}>
           {shown.map((h) => (
             <div key={h.id} className="mv-card">
               <button className="mv-poster" type="button" onClick={() => onPick(h)} aria-label={h.title}>
-                {h.poster ? <img src={h.poster} alt="" loading="lazy" /> : <span>{h.title}</span>}
+                <PosterImg poster={h.poster} title={h.title} />
               </button>
               <b>{h.title}</b>
               <small>{h.year ?? ''}</small>
@@ -57,7 +64,7 @@ export default function MovieSuggestions({ onPick }: { onPick: (h: MovieHit) => 
           ))}
         </div>
       ) : (
-        <p className="empty">Sin sugerencias por ahora. Califica más películas.</p>
+        <p className="empty">Sin sugerencias por ahora. Califica más películas o toca «Otras».</p>
       )}
     </section>
   );

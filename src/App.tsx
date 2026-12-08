@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import Background from './components/Background';
 import BottomNav, { type Tab } from './components/BottomNav';
-import MiniPlayer, { type Now } from './components/MiniPlayer';
+import MiniPlayer, { loadNow, saveNow, type Now } from './components/MiniPlayer';
 import SideMenu from './components/SideMenu';
 import Home from './pages/Home';
 import Search, { clearSearch } from './pages/Search';
@@ -14,8 +14,8 @@ import MatePage from './pages/MatePage';
 import MateriaPage from './pages/MateriaPage';
 import PdfViewer from './pages/PdfViewer';
 import { setPdfOpener, type PdfFuente } from './lib/pdf';
-import { SEMESTRES, materiaById, pushMateriaReciente, type Materia } from './data/materias';
-import { MATES, mateById, type Mate } from './data/mates';
+import { SEMESTRES, pushMateriaReciente, type Materia } from './data/materias';
+import { MATES, type Mate } from './data/mates';
 import { type Item } from './data/mock';
 import { pushRecent, settingsStore, useSettings } from './data/profile';
 import { setBackFallback, useBackHandler } from './lib/back';
@@ -23,28 +23,14 @@ import { preloadMates, preloadMaterias } from './lib/preload';
 import { stopScroll } from './lib/tap';
 
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
+// Pantallas que conservan la búsqueda: un resultado abierto desde Buscar y lo que se abre desde él
+const KEEP_SEARCH: Tab[] = ['search', 'mate', 'materia', 'pdf'];
 
 // fwd: la nueva entra por la derecha y la anterior sale por la izquierda; back: al revés
 // up: abierta desde el reproductor, sube desde abajo; down: al regresar de ella, baja
-// El reproductor recuerda lo último que abriste (matemático o materia) entre sesiones; si nunca
-// abriste nada, no se muestra
-const NOW_KEY = 'usisima:reproductor';
-function loadNow(): Now | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(NOW_KEY) ?? 'null') as { kind: string; id: string } | null;
-    const mate = v?.kind === 'mate' ? mateById(v.id) : undefined;
-    if (mate) return { kind: 'mate', mate };
-    const materia = v?.kind === 'materia' ? materiaById(v.id) : undefined;
-    if (materia) return { kind: 'materia', materia };
-  } catch { /* dato viejo o dañado: sin reproductor */ }
-  return null;
-}
-function saveNow(n: Now) {
-  if (n.kind === 'mate') localStorage.setItem(NOW_KEY, JSON.stringify({ kind: 'mate', id: n.mate.id }));
-  else if (n.kind === 'materia') localStorage.setItem(NOW_KEY, JSON.stringify({ kind: 'materia', id: n.materia.id }));
-}
-
+// static: sin animación (desactivada en Ajustes o por el sistema)
 type Dir = 'fwd' | 'back' | 'up' | 'down' | 'static';
+const still = () => !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
 // mate: el matemático de la página que sale, cuando se pasa de uno a otro por sus relaciones
 interface Leaving { tab: Tab; dir: Dir; style: CSSProperties; mate?: Mate }
 // Ancho de la página que sale, medido en el contenedor (no en la capa, que en vertical se ensancha).
@@ -75,7 +61,7 @@ export default function App() {
   const pageRef = useRef<HTMLDivElement>(null);
   const tabRef = useRef(tab);
   tabRef.current = tab;
-  const history = useRef<Tab[]>([]); // pantallas anteriores, para «atrás»
+  const backStack = useRef<Tab[]>([]); // pantallas anteriores, para «atrás» (no es el history del navegador)
   const scrollMem = useRef<Partial<Record<Tab, number>>>({}); // scroll de cada pantalla al salir
   const nextScroll = useRef(0);
   const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
@@ -84,24 +70,23 @@ export default function App() {
   const desdePdf = useRef(false); // se regresa del visor de PDF: la materia vuelve a su bibliografía
   const changeTab = (next: Tab, record = true, back = false, menu = false, up = false) => {
     const cur = tabRef.current;
-    if (next !== cur) desdePdf.current = back && cur === 'pdf';
     if (next === cur) return;
+    desdePdf.current = back && cur === 'pdf';
     // La búsqueda se conserva al abrir un resultado y volver; al irse a otra pantalla, se borra
-    if (next !== 'search' && next !== 'mate' && next !== 'materia' && next !== 'pdf') clearSearch();
+    if (!KEEP_SEARCH.includes(next)) clearSearch();
     // Un campo enfocado (p. ej. la búsqueda de materias) se suelta al cambiar: el teclado se cierra ya,
     // no cuando termina de salir la página
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     // Historial como pila: volver a una pantalla que ya está en él lo recorta hasta ahí
     // (Inicio → Buscar → Biblioteca → Inicio deja el historial vacío: «atrás» en Inicio sale).
     if (record) {
-      const i = history.current.indexOf(next);
-      history.current = i >= 0 ? history.current.slice(0, i) : [...history.current, cur].slice(-10);
+      const i = backStack.current.indexOf(next);
+      backStack.current = i >= 0 ? backStack.current.slice(0, i) : [...backStack.current, cur].slice(-10);
     }
     if (record && !BAR.includes(next)) origin.current.set(next, BAR.includes(cur) ? cur : origin.current.get(cur) ?? 'home');
     // La dirección sigue al usuario: abrir una página (también desde el menú lateral) entra por la
     // derecha; regresar, por la izquierda; entre pestañas de la barra, hacia donde está la pestaña.
-    const still = !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const d: Dir = still ? 'static'
+    const d: Dir = still() ? 'static'
       : up ? 'up'
       : back && cur === upTab.current ? 'down'
       : menu ? 'fwd'
@@ -133,7 +118,7 @@ export default function App() {
   };
 
   // La nueva página empieza arriba, o donde se dejó si se regresa (después de sacar la anterior del flujo)
-  useLayoutEffect(() => { contentRef.current?.scrollTo({ top: nextScroll.current }); }, [tab, mate]);
+  useLayoutEffect(() => { contentRef.current?.scrollTo({ top: nextScroll.current }); }, [tab, mate, materia]);
 
   useEffect(() => {
     if (!hold) return;
@@ -141,18 +126,20 @@ export default function App() {
     return () => cancelAnimationFrame(raf);
   }, [hold, tab]);
 
-  // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
   // Portadas de tus materias (ya) y de optativas, fotos de los matemáticos y visor 3D, en segundo plano
   useEffect(() => { preloadMaterias(); preloadMates(); }, []);
 
+  // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
   useEffect(() => setBackFallback(() => {
-    const prev = history.current.pop() ?? (tabRef.current !== 'home' ? 'home' : undefined);
+    const prev = backStack.current.pop() ?? (tabRef.current !== 'home' ? 'home' : undefined);
     if (!prev) return false;
     changeTab(prev, false, true);
     return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }));
 
+  // De un matemático a otro (relaciones): scroll en que se dejó cada uno, para volver ahí
+  const trailScroll = useRef<number[]>([]);
   const openMate = (m: Mate, up = false) => { setMateTrail([]); trailScroll.current = []; setMate(m); setNow({ kind: 'mate', mate: m }); changeTab('mate', true, false, false, up); };
   // temaId: abrir la materia directamente en un tema de su temario (desde «temas recientes» o favoritos)
   const [temaId, setTemaId] = useState<string | undefined>();
@@ -165,16 +152,14 @@ export default function App() {
     if (n.kind === 'mate' && !(tab === 'mate' && mate.id === n.mate.id)) openMate(n.mate, true);
     else if (n.kind === 'materia' && !(tab === 'materia' && materia.id === n.materia.id)) openMateria(n.materia, true);
     else return;
-    if (tab === n.kind) { nextScroll.current = 0; contentRef.current?.scrollTo({ top: 0 }); } // misma página con otro contenido: arriba
+    if (tab === n.kind) nextScroll.current = 0; // misma página con otro contenido: arriba (al cambiar mate o materia)
   };
   // De un matemático a otro (relaciones) con el mismo deslizamiento que entre páginas: la del
   // anterior sale hacia la izquierda y entra la del nuevo; al regresar, al revés y donde se dejó.
-  const trailScroll = useRef<number[]>([]);
   const slideMate = (m: Mate, back: boolean, scroll = 0) => {
     const el = pageRef.current, box = contentRef.current;
     stopScroll(box);
-    const still = !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const d: Dir = still ? 'static' : back ? 'back' : 'fwd';
+    const d: Dir = still() ? 'static' : back ? 'back' : 'fwd';
     nextScroll.current = scroll;
     setLeaving(d !== 'static' && el && box
       ? { tab: 'mate', dir: d, mate, style: { position: 'absolute', top: el.offsetTop - box.scrollTop + scroll, ...sides(box) } }

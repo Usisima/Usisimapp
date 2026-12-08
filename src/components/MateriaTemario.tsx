@@ -43,11 +43,21 @@ export default function MateriaTemario({ m, t, temaId }: { m: Materia; t: Temari
     return () => { cancelAnimationFrame(raf); clearTimeout(off); };
   }, [temaId, t]);
 
-  if (t === undefined) return <p className="empty">Cargando temario…</p>;
+  if (t === undefined) {
+    return (
+      <div className="tm-temario" aria-busy="true" aria-label="Cargando temario">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="tm-skel" />)}
+      </div>
+    );
+  }
   if (!t) return <p className="empty mp-none">Aún no tenemos el temario oficial de esta materia.</p>;
 
   const total = t.u.reduce((s, u) => s + u.s.length, 0);
-  const leidos = vistos.filter((v) => { const [u, i] = v.split('.'); return t.u.some((x) => x.n === u && Number(i) <= x.s.length); }).length;
+  // Solo cuentan los subtemas que existen en este temario (lo guardado puede venir de uno anterior)
+  const leidos = vistos.filter((v) => {
+    const [u, i] = v.split('.'), k = Number(i);
+    return Number.isInteger(k) && k >= 1 && t.u.some((x) => x.n === u && k <= x.s.length);
+  }).length;
 
   const toggleUnidad = (n: string) => {
     const abrir = !open.has(n);

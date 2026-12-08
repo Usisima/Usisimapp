@@ -5,6 +5,14 @@ export const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu,
   .replace(/[\^_]\{([^}]*)\}/g, '$1') // x^{2} → x2
   .replace(/[^a-z0-9ñ]+/g, ' ').trim();
 
+// Lo buscado se compara contra cientos de nombres seguidos: se pasa por fold una sola vez (y sus
+// palabras sin «de», «la»…), no una vez por nombre
+let lastQ: string | null = null, lastFold = '', lastTerms: string[] = [];
+function query(q: string) {
+  if (q !== lastQ) { lastQ = q; lastFold = fold(q); lastTerms = terms(lastFold); }
+  return { q: lastFold, qs: lastTerms };
+}
+
 const STOP = new Set(['de', 'del', 'la', 'las', 'el', 'los', 'y', 'e', 'a', 'en', 'un', 'una', 'al', 'o']);
 
 /** Distancia de edición con trasposición (Damerau, alineación óptima): «gaus» → «gauss» = 1, «eluer» → «euler» = 1. */
@@ -48,15 +56,23 @@ export const prepare = (s: string): Prepared => {
   return { text, words: text.split(' ').filter(Boolean) };
 };
 
+/** Las palabras buscadas sin «de», «la»…; si solo había de esas, se quedan todas. */
+function terms(q: string): string[] {
+  const all = q.split(' ').filter(Boolean);
+  const qs = all.filter((t) => !STOP.has(t));
+  return qs.length ? qs : all;
+}
+
 /** Puntuación de lo buscado contra un nombre preparado: menor es mejor; Infinity si no coincide.
- *  Cada palabra buscada (sin «de», «la»…) tiene que encajar con alguna palabra del nombre. */
-export function score(query: string, p: Prepared): number {
-  const q = fold(query);
+ *  Tal cual al principio = 0, al principio de una palabra = 0.1, en medio = 0.25; si no, cada
+ *  palabra buscada (sin «de», «la»…) tiene que encajar con alguna palabra del nombre (desde 0.5;
+ *  con errores de escritura, 1.5 o más). */
+export function score(text: string, p: Prepared): number {
+  const { q, qs } = query(text);
   if (!q) return 0;
   if (p.text.startsWith(q)) return 0;
+  if (p.text.includes(` ${q}`)) return 0.1;
   if (p.text.includes(q)) return 0.25;
-  let qs = q.split(' ').filter((t) => !STOP.has(t));
-  if (!qs.length) qs = q.split(' ');
   let total = 0;
   for (const t of qs) {
     let best = Infinity;
@@ -65,4 +81,12 @@ export function score(query: string, p: Prepared): number {
     total += best;
   }
   return 0.5 + total;
+}
+
+/** Si cada palabra buscada (sin «de», «la»…) aparece tal cual en un texto ya pasado por fold, sin
+ *  perdonar errores: para textos largos (enunciados, áreas), donde lo difuso encontraría siempre
+ *  alguna palabra parecida. */
+export function containsAll(text: string, folded: string): boolean {
+  const { q, qs } = query(text);
+  return !!q && qs.every((t) => folded.includes(t));
 }

@@ -1,10 +1,12 @@
 import { MATES, mateImg } from '../data/mates';
 import { BLOQUES, materiaImg, misMaterias, subscribeMaterias } from '../data/materias';
+import { loadKatex } from './rich';
 
 // Precarga en segundo plano, tras arrancar, para que nada aparezca con retraso:
 // 1) las fotos de los matemáticos (≈730 KB), descargadas y decodificadas, así las pills del muro y
 //    las caras de las relaciones salen al instante;
-// 2) el visor 3D: el código de three.js, el pack de modelos, las animaciones y el contexto WebGL.
+// 2) KaTeX, para las pizarras de los teoremas (su código no va en el arranque);
+// 3) el visor 3D: el código de three.js, el pack de modelos, las animaciones y el contexto WebGL.
 
 const keep: HTMLImageElement[] = []; // referencias vivas: el navegador conserva las imágenes decodificadas
 
@@ -25,6 +27,8 @@ export function preloadMates() {
       keep.push(img);
     }
   }, 1000);
+
+  setTimeout(() => whenIdle(() => { loadKatex(); }, 2000), 600);
 
   // El visor después: leer el pack (6 MB) ocupa el hilo principal un momento, mejor cuando la
   // interfaz ya está quieta

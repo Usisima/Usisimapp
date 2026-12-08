@@ -9,8 +9,12 @@ export const validPack = (p) => !!(p && p.format === 2 && p.sexes && p.models);
 
 export let pack = null;
 let loading = null;
+// Si falla la descarga (sin red, 404) se olvida la promesa: la próxima llamada lo vuelve a intentar
 export function loadPack() {
-  loading ??= fetch(PACK_URL).then((r) => r.json()).then((p) => (pack = validPack(p) ? p : null)).catch(() => { loading = null; return null; });
+  loading ??= fetch(PACK_URL)
+    .then((r) => { if (!r.ok) throw new Error(`pack.json: HTTP ${r.status}`); return r.json(); })
+    .then((p) => (pack = validPack(p) ? p : null))
+    .catch((e) => { console.warn("Pack de modelos:", e); loading = null; return null; });
   return loading;
 }
 

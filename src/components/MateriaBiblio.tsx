@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Temario } from '../data/temarioCarga';
 import { fuenteDrive, libro, type Libro } from '../data/libros';
 import { openPdf, type PdfFuente } from '../lib/pdf';
@@ -16,6 +16,7 @@ function Card({ it, pdf, onInfo }: { it: Item; pdf: PdfFuente | null; onInfo: ()
   // Mantener presionado medio segundo abre la ficha (y el click de después se ignora)
   const press = useRef<{ t: number; x: number; y: number; largo: boolean } | null>(null);
   const soltar = () => { if (press.current) clearTimeout(press.current.t); };
+  useEffect(() => soltar, []);
   return (
     // Con PDF: tocar lo abre; sin PDF (o manteniendo presionado): la ficha del libro
     <button type="button" className="bk-card"
@@ -42,7 +43,15 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
   const { vinculados } = useVinculados();
   const [abierto, setAbierto] = useState<Item | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  if (t === undefined) return <p className="empty">Cargando…</p>;
+  // Mientras carga el temario: estante en gris con el tamaño de las portadas
+  if (t === undefined) {
+    return (
+      <div className="mb-biblio" aria-busy="true" aria-label="Cargando bibliografía">
+        <h3 className="mp-h3 bk-skel-h">&nbsp;</h3>
+        <div className="bk-grid">{Array.from({ length: 6 }, (_, i) => <span key={i} className="bk-skel" />)}</div>
+      </div>
+    );
+  }
   if (!t?.b?.length && !t?.c?.length) return <p className="empty mp-none">Aún no tenemos la bibliografía de esta materia.</p>;
   const basica: Item[] = (t.b ?? []).map((x) => ({ b: libro(x.r), caps: x.c }));
   const compl: Item[] = (t.c ?? []).map((r) => ({ b: libro(r) }));
@@ -65,7 +74,7 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
           {grid(compl)}
         </section>
       )}
-      <p className="bk-hint">Toca un libro para ver su ficha y vincular su PDF; los que ya tienen PDF se abren al tocarlos (mantenlos presionados para ver su ficha).</p>
+      <p className="bk-hint">Los libros con la marca PDF se abren al tocarlos; mantenlos presionados para ver su ficha. Toca los demás para ver su ficha y vincular tu PDF.</p>
       {abierto && (
         <BookSheet b={abierto.b} caps={abierto.caps} pdf={fuente(abierto.b.id, vinculados)}
           propio={vinculados.includes(abierto.b.id)} onClose={() => setAbierto(null)}

@@ -1,6 +1,8 @@
 // Portadas de disco (public/discos/d0…d131.webp, armadas con scripts/componer-discos.py) y su color dominante,
 // calculado igual que en src/lib/customCover.ts (histograma de matiz sobre la foto a 20×20).
 export const DISC_COUNT = 132;
+/** ¿Es el número de un disco que existe? (para limpiar portadas guardadas) */
+export const isDisc = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 0 && (n as number) < DISC_COUNT;
 export const discImg = (i: number) => `${import.meta.env.BASE_URL}discos/d${i}.webp`;
 /** La foto del disco muy desenfocada y diminuta (fondo de la píldora de la materia). d0 no tiene. */
 export const discBlur = (i: number) => (i ? `${import.meta.env.BASE_URL}discos/blur/d${i}.webp` : null);

@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
 import { photoFromFile, profileStore, settingsStore, useProfile, useSettings } from '../data/profile';
 import { loadSongs, saveSongs } from '../data/songs';
+import { moviesStore, useMovies } from '../data/peliculas';
 import { BackIcon, CameraIcon } from '../components/Icons';
 import { goBack } from '../lib/back';
 
+// Interruptor de un ajuste: se toca toda la fila
 function Toggle({ label, desc, on, onChange }: { label: string; desc: string; on: boolean; onChange: (v: boolean) => void }) {
   return (
     <button className="set-row" role="switch" aria-checked={on} onClick={() => onChange(!on)}>
@@ -46,16 +48,39 @@ function ProfileEditor() {
       </div>
       <form className="set-row" onSubmit={(e) => { e.preventDefault(); saveName(); (document.activeElement as HTMLElement)?.blur(); }}>
         <span><strong>Nombre</strong><small>Se ve en tu perfil y en Inicio</small></span>
-        <input className="set-pf-name" value={draft} maxLength={30} onChange={(e) => setDraft(e.target.value)} onBlur={saveName} />
+        <input className="set-pf-name" value={draft} maxLength={30} enterKeyHint="done" autoComplete="nickname"
+          aria-label="Nombre" onChange={(e) => setDraft(e.target.value)} onBlur={saveName} />
       </form>
     </div>
   );
 }
 
+// Fila de «Datos» que borra algo: pide confirmar en la misma fila antes de hacerlo
+function BorrarRow({ label, count, uno, varios, onBorrar }: {
+  label: string; count: number; uno: string; varios: string; onBorrar: () => void;
+}) {
+  const [asking, setAsking] = useState(false);
+  const cosas = count === 1 ? `1 ${uno}` : `${count} ${varios}`;
+  if (asking && count) return (
+    <div className="set-row">
+      <span><strong>¿Borrar {cosas}?</strong><small>No se puede deshacer</small></span>
+      <span className="set-btns">
+        <button className="chip" onClick={() => setAsking(false)}>Cancelar</button>
+        <button className="chip danger" onClick={() => { onBorrar(); setAsking(false); }}>Borrar</button>
+      </span>
+    </div>
+  );
+  return (
+    <button className="set-row" disabled={!count} onClick={() => setAsking(true)}>
+      <span><strong>{label}</strong><small>{count ? `${cosas} en este teléfono` : `No hay ${varios} guardadas`}</small></span>
+    </button>
+  );
+}
+
 export default function Settings() {
   const { animatedBg, tabAnim } = useSettings();
-  const [asking, setAsking] = useState(false);
-  const [count, setCount] = useState(() => loadSongs().length);
+  const [songCount, setSongCount] = useState(() => loadSongs().length);
+  const movieCount = useMovies().length;
 
   return (
     <div className="page settings">
@@ -77,19 +102,10 @@ export default function Settings() {
 
       <h2>Datos</h2>
       <div className="set-group glass">
-        {asking ? (
-          <div className="set-row">
-            <span><strong>¿Borrar {count} letras?</strong><small>No se puede deshacer</small></span>
-            <span className="set-btns">
-              <button className="chip" onClick={() => setAsking(false)}>Cancelar</button>
-              <button className="chip danger" onClick={() => { saveSongs([]); setCount(0); setAsking(false); }}>Borrar</button>
-            </span>
-          </div>
-        ) : (
-          <button className="set-row" disabled={!count} onClick={() => setAsking(true)}>
-            <span><strong>Borrar todas las letras</strong><small>{count ? `${count} guardadas en este teléfono` : 'No hay letras guardadas'}</small></span>
-          </button>
-        )}
+        <BorrarRow label="Borrar todas las letras" count={songCount} uno="letra" varios="letras"
+          onBorrar={() => { saveSongs([]); setSongCount(0); }} />
+        <BorrarRow label="Borrar todas las películas" count={movieCount} uno="película" varios="películas"
+          onBorrar={() => moviesStore.set({ list: [] })} />
       </div>
     </div>
   );

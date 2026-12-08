@@ -34,17 +34,19 @@ export default function SideMenu({ onNavigate }: { onNavigate: (t: Tab) => void 
   });
 
   return (
-    <div ref={rootRef} className={open ? 'side-menu open' : 'side-menu'} aria-hidden={!open}>
+    // Cerrado queda inerte: sus botones no reciben foco ni los lee el lector de pantalla
+    <div ref={rootRef} className={open ? 'side-menu open' : 'side-menu'} aria-hidden={!open} inert={!open}>
       <div ref={scrimRef} className="sm-scrim" onClick={closeMenu} />
-      <aside ref={panelRef} className="sm-panel glass">
-        <div className="sm-profile" onClick={() => go('profile')}>
-          <Avatar size={52} onClick={() => go('profile')} />
+      <aside ref={panelRef} className="sm-panel glass" aria-label="Menú">
+        {/* Un solo botón para foto y nombre (antes la foto era otro botón dentro y navegaba dos veces) */}
+        <button type="button" className="sm-profile" onClick={() => go('profile')}>
+          <Avatar size={52} onClick={null} />
           <span><strong>{name}</strong><small>Ver perfil</small></span>
-        </div>
+        </button>
         <nav className="sm-items">
-          <button onClick={() => go('profile')}><UserIcon /> Ver perfil</button>
-          <button onClick={() => go('lyrics')}><NoteIcon /> Tus letras</button>
-          <button onClick={() => go('settings')}><GearIcon /> Configuración</button>
+          <button type="button" onClick={() => go('profile')}><UserIcon /> Ver perfil</button>
+          <button type="button" onClick={() => go('lyrics')}><NoteIcon /> Tus letras</button>
+          <button type="button" onClick={() => go('settings')}><GearIcon /> Configuración</button>
         </nav>
       </aside>
     </div>

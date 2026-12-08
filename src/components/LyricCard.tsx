@@ -1,6 +1,7 @@
-import type { CSSProperties, Ref } from 'react';
+import { useState, type CSSProperties, type Ref } from 'react';
 import { inkFor } from '../data/songs';
 
+// Lo que dibuja la tarjeta: una canción guardada o la vista previa de AddSongSheet (aún sin id)
 export interface CardData {
   id?: string;
   title: string;
@@ -20,6 +21,7 @@ export default function LyricCard({ song, className = '', onClick, cardRef, styl
   cardRef?: Ref<HTMLElement>;
   style?: CSSProperties;
 }) {
+  const [sinPortada, setSinPortada] = useState(false); // la portada no cargó (sin internet o enlace caído)
   const vars = {
     '--bg': song.color,
     '--ink': inkFor(song.color),
@@ -35,7 +37,9 @@ export default function LyricCard({ song, className = '', onClick, cardRef, styl
     >
       <div className="lc-body">
         <header>
-          <img src={song.cover} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" />
+          {song.cover && !sinPortada
+            ? <img src={song.cover} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" onError={() => setSinPortada(true)} />
+            : <i className="lc-nocover" />}
           <span><b>{song.title}</b><small>{song.artist}</small></span>
         </header>
         <p>{song.lines.map((l, i) => <span key={i}>{l}<br /></span>)}</p>

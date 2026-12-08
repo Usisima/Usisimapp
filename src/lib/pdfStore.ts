@@ -1,18 +1,19 @@
 import { useSyncExternalStore } from 'react';
 
-// PDF de libros vinculados desde el teléfono y portadas (primera página) en IndexedDB.
-// La lista de libros con PDF propio va en localStorage para pintar las portadas sin esperar a la base.
+// PDF de libros vinculados desde el teléfono, PDF descargados de Drive y portadas (primera página)
+// en IndexedDB. La lista de libros con PDF propio va en localStorage para pintar las portadas sin
+// esperar a la base.
 
 const DB = 'usisima-libros';
 type Store = 'pdf' | 'portada';
 let dbP: Promise<IDBDatabase> | null = null;
 function db() {
-  return (dbP ??= new Promise((ok, fail) => {
+  return (dbP ??= new Promise<IDBDatabase>((ok, fail) => {
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => { r.result.createObjectStore('pdf'); r.result.createObjectStore('portada'); };
     r.onsuccess = () => ok(r.result);
     r.onerror = () => fail(r.error);
-  }));
+  }).catch((e: unknown) => { dbP = null; throw e; })); // si falla al abrir, se reintenta la próxima vez
 }
 function tx<T>(os: Store, mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>) {
   return db().then((d) => new Promise<T>((ok, fail) => {
@@ -24,27 +25,40 @@ function tx<T>(os: Store, mode: IDBTransactionMode, f: (s: IDBObjectStore) => ID
 
 export const leerPdf = (id: string) => tx<Blob | undefined>('pdf', 'readonly', (s) => s.get(id));
 export const leerPortada = (id: string) => tx<Blob | undefined>('portada', 'readonly', (s) => s.get(id));
-// PDF descargados de Drive: misma base, con prefijo para no chocar con los vinculados
-export const leerDescargado = (driveId: string) => tx<Blob | undefined>('pdf', 'readonly', (s) => s.get(`drive:${driveId}`));
-export const guardarDescargado = (driveId: string, b: Blob) => tx('pdf', 'readwrite', (s) => s.put(b, `drive:${driveId}`));
 export const guardarPortada = (id: string, b: Blob) => tx('portada', 'readwrite', (s) => s.put(b, id)).then(() => emit());
+
+// ── PDF descargados de Drive: misma base, con prefijo para no chocar con los vinculados ──
+const claveDrive = (driveId: string) => `drive:${driveId}`;
+export const leerDescargado = (driveId: string) => tx<Blob | undefined>('pdf', 'readonly', (s) => s.get(claveDrive(driveId)));
+export const guardarDescargado = (driveId: string, b: Blob) =>
+  tx('pdf', 'readwrite', (s) => s.put(b, claveDrive(driveId))).then(() => emit());
+export const borrarDescargado = (driveId: string) =>
+  tx('pdf', 'readwrite', (s) => s.delete(claveDrive(driveId))).then(() => emit());
+/** Bytes del PDF de Drive guardado en el teléfono (0 si no está). */
+export const pesoDescargado = (driveId: string) => leerDescargado(driveId).then((b) => b?.size ?? 0, () => 0);
 
 // ── Libros con PDF propio ──
 const KEY = 'usisima:libros-pdf';
-let vinculados: string[] = (() => { try { return JSON.parse(localStorage.getItem(KEY) ?? '[]') as string[]; } catch { return []; } })();
-let version = 0; // sube también cuando cambia una portada, para que se vuelva a leer
+function leerLista(): string[] {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; // datos viejos o dañados
+  } catch { return []; }
+}
+let vinculados = leerLista();
+let version = 0; // sube también cuando cambia una portada o una descarga, para que se vuelva a leer
 const subs = new Set<() => void>();
 function emit() { version++; subs.forEach((f) => f()); }
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
 let snap = { vinculados, version };
 const getSnap = () => (snap.vinculados === vinculados && snap.version === version ? snap : (snap = { vinculados, version }));
 
-/** Libros con PDF vinculado (y un contador que cambia con cada portada nueva). */
+/** Libros con PDF vinculado (y un contador que cambia con cada portada o descarga nueva). */
 export const useVinculados = () => useSyncExternalStore(subscribe, getSnap);
 
 function setVinculados(v: string[]) {
   vinculados = v;
-  localStorage.setItem(KEY, JSON.stringify(v));
+  try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* sin espacio: queda en memoria */ }
   emit();
 }
 

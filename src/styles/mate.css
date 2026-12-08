@@ -1,18 +1,51 @@
 /* Página biográfica de los matemáticos. Dueño: agente pagina-mate */
 
 /* ---------- Página biográfica ---------- */
-.mate-stage { position: relative; height: min(52vh, 420px); margin: 0 -16px 8px; }
-/* Resplandor de su color detrás del modelo, en capa propia para poder animarlo */
+/* --head-room: cuánto sube el lienzo por detrás de la barra de arriba (el visor lo lee para la cámara) */
+.mate-stage { --head-room: 120px; position: relative; height: min(52vh, 420px); margin: 0 -16px 8px; }
+/* Resplandor de su color detrás del modelo, en capa propia: late mientras carga */
 .mate-stage::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background: radial-gradient(ellipse 60% 55% at 50% 58%, color-mix(in srgb, var(--c) 60%, #fff 15%) 0%, transparent 72%);
 }
+.mate-stage.loading::before { animation: stage-pulse 1.4s ease-in-out infinite alternate; }
+@keyframes stage-pulse { from { opacity: .45; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+/* Sin modelo el resplandor queda tenue detrás de su portada */
+.mate-stage.error::before { opacity: .55; }
 
-.mate-stage { --head-room: 120px; }
-/* Más alto que su caja, hacia arriba: lo que se salga al animarse pasa por detrás de la barra de arriba */
+/* Capa del lienzo (la llena el visor). El lienzo es más alto que su caja, hacia arriba: lo que se
+   salga al animarse pasa por detrás de la barra de arriba */
+.mate-gl { position: absolute; inset: 0; }
 .mate-canvas { position: absolute; left: 0; width: 100%; top: calc(-1 * var(--head-room)); height: calc(100% + var(--head-room)); }
 .mate-stage .mate-canvas { opacity: 0; transition: opacity .4s ease; }
 .mate-stage.ready .mate-canvas { opacity: 1; }
+
+/* Cargando: tres puntos que solo aparecen si tarda (una carga rápida no parpadea) */
+.stage-load {
+  position: absolute; left: 50%; top: 58%; display: flex; gap: 7px; transform: translate(-50%, -50%);
+  pointer-events: none; opacity: 0; animation: stage-show .3s ease .35s forwards;
+}
+.stage-load i { width: 8px; height: 8px; border-radius: 50%; background: var(--ca); animation: stage-dot 1s ease-in-out infinite; }
+.stage-load i:nth-child(2) { animation-delay: .15s; }
+.stage-load i:nth-child(3) { animation-delay: .3s; }
+@keyframes stage-show { to { opacity: 1; } }
+@keyframes stage-dot { 0%, 100% { opacity: .3; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-6px); } }
+
+/* Sin modelo (sin WebGL o sin el pack): su portada, el aviso y, si sirve, «Reintentar» */
+.stage-fail {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 0 24px 34px; text-align: center; animation: panel-in .3s ease;
+}
+.stage-sq { --d: 132px; flex: none; }
+.stage-fail p { font-size: 13.5px; line-height: 1.4; color: rgba(255, 255, 255, .72); }
+.stage-fail button {
+  padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  color: #000; background: var(--ca); transition: transform .15s;
+}
+.stage-fail button:active { transform: scale(.95); }
+@media (prefers-reduced-motion: reduce) {
+  .mate-stage.loading::before, .stage-load i { animation: none; }
+}
 /* Color propio de cada matemático: --c es el de su ropa; --ca, una versión clara para acentos */
 .mate-page { --ca: color-mix(in srgb, var(--c) 45%, #fff); }
 
@@ -24,7 +57,7 @@
     rgba(255, 255, 255, .06);
   border: 1px solid rgba(255, 255, 255, .12);
   box-shadow: 0 10px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
-  backdrop-filter: var(--blur);
+  backdrop-filter: var(--glass-blur);
 }
 .mate-name { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
 .mate-tagline { margin-top: 8px; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, .78); font-style: italic; }
@@ -35,25 +68,35 @@
 }
 .mate-facts dt { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--ca); }
 .mate-facts dd { font-size: 13px; font-weight: 600; margin-top: 2px; line-height: 1.3; }
+/* Edad al morir, bajo las fechas */
+.mate-facts dd small { display: block; margin-top: 1px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
 .mate-areas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .mate-areas span {
   font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
   background: color-mix(in srgb, var(--c) 35%, rgba(255, 255, 255, .06)); color: rgba(255, 255, 255, .9);
 }
 
-/* Pestañas: se quedan pegadas arriba mientras se recorre el contenido */
+/* Pestañas (cuatro, compactas): se quedan pegadas arriba mientras se recorre el contenido. Sin banda
+   negra de borde duro: fondo oscuro translúcido y desenfocado que se desvanece arriba (en reposo) y
+   abajo, así se funde con el fondo de la página. Las reutiliza la página de materia (.mp-tabs). */
 .mate-tabs {
-  position: sticky; top: calc(-1 * var(--safe-top) - 12px); z-index: 4;
-  display: flex; gap: 4px; margin: 18px -16px 0; padding: calc(var(--safe-top) + 10px) 16px 10px;
-  background: linear-gradient(#000 78%, rgba(0, 0, 0, 0));
+  position: sticky; top: calc(-1 * var(--safe-top) - 12px); z-index: 4; isolation: isolate;
+  display: flex; gap: 3px; margin: 18px -16px 0; padding: calc(var(--safe-top) + 10px) 16px 10px;
+}
+.mate-tabs::before {
+  content: ''; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
+  background: rgba(0, 0, 0, .84); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--safe-top) + 12px), #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(transparent, #000 calc(var(--safe-top) + 12px), #000 calc(100% - 30px), transparent);
 }
 .mate-tabs button {
-  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 9px 6px; border-radius: 999px; font-size: 14px; font-weight: 700; text-align: center;
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 9px 2px; border-radius: 999px; font-size: 13px; font-weight: 700; text-align: center;
   color: rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
-  transition: background .2s, color .2s;
+  transition: background .2s, color .2s, transform .15s;
 }
-.mate-tabs button small { font-size: 11px; font-weight: 700; opacity: .7; }
+.mate-tabs button:active { transform: scale(.96); }
+.mate-tabs button small { font-size: 10.5px; font-weight: 700; opacity: .7; }
 .mate-tabs button.on { color: #000; background: var(--ca); border-color: transparent; }
 .mate-panel { animation: panel-in .25s ease; }
 
@@ -189,15 +232,18 @@
 }
 .shelf-hint { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
 
-/* Libro abierto: la tapa con marco dorado y la página de papel */
+/* Libro abierto: la tapa con marco dorado y la página de papel. Respeta las áreas seguras y, si la
+   nota es larga, la página se desliza dentro del libro */
 .book-modal {
-  position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px;
-  background: rgba(0, 0, 0, .7); backdrop-filter: blur(6px);
+  position: absolute; inset: 0; z-index: 50; display: grid; place-items: center;
+  padding: calc(var(--safe-top) + 24px) 24px calc(var(--safe-bottom) + 24px);
+  background: rgba(0, 0, 0, .7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   animation: bm-fade .2s ease;
 }
 @keyframes bm-fade { from { opacity: 0; } }
 .book-open {
-  position: relative; width: min(100%, 340px); border-radius: 6px 14px 14px 6px; overflow: hidden;
+  position: relative; width: min(100%, 340px); max-height: 100%; display: flex; flex-direction: column;
+  border-radius: 6px 14px 14px 6px; overflow: hidden;
   box-shadow: 0 30px 60px rgba(0, 0, 0, .7);
   animation: bm-pull .35s cubic-bezier(.2, .9, .3, 1.2);
 }
@@ -206,7 +252,7 @@
 .book-cover {
   --ink: #f1dfae;
   position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
-  padding: 44px 28px 34px; min-height: 260px; justify-content: center;
+  flex: none; padding: 44px 28px 34px; min-height: 260px; justify-content: center;
   background:
     linear-gradient(90deg, rgba(0, 0, 0, .5) 0, rgba(255, 255, 255, .08) 5%, transparent 10%),
     radial-gradient(120% 80% at 30% 20%, rgba(255, 255, 255, .14), transparent 60%),
@@ -224,6 +270,7 @@
 .cover-rule { width: 46px; height: 2px; background: currentColor; opacity: .6; }
 .cover-year { font-family: Georgia, serif; font-size: 15px; font-style: italic; opacity: .9; }
 .book-page {
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 18px 22px 22px; color: #2b241a;
   background: linear-gradient(#f5ecd8, #ece0c4);
   box-shadow: inset 0 8px 12px -8px rgba(0, 0, 0, .4);
@@ -243,18 +290,13 @@
   border-bottom: 1px solid rgba(255, 255, 255, .07);
 }
 .rel-row:last-child { border-bottom: 0; }
-.rel-row.link { transition: transform .15s; }
+.rel-row.link { transition: transform .15s; color: inherit; font-weight: inherit; } /* sin el verde de los enlaces de texto (.link) */
 .rel-row.link:active { transform: scale(.98); }
 .rel-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; padding-top: 1px; }
 .rel-text b { font-size: 15px; font-weight: 700; line-height: 1.25; }
 .rel-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .rel-nota { font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .65); }
 .chev { align-self: center; font-size: 22px; color: rgba(255, 255, 255, .35); padding-left: 2px; }
-
-/* Cuatro pestañas: más compactas */
-.mate-tabs { gap: 3px; }
-.mate-tabs button { padding: 9px 2px; font-size: 13px; gap: 4px; min-width: 0; }
-.mate-tabs button small { font-size: 10.5px; }
 
 /* Teoremas: ficha con número, pizarra para la fórmula y «por qué importa» */
 .thm-list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
@@ -292,13 +334,20 @@
 .thm-board.tex { color: #f2f5ee; text-shadow: 0 0 1px rgba(255, 255, 255, .5), 0 0 6px rgba(255, 255, 255, .12); }
 .thm-board.tex .katex-display { margin: 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
 .thm-board.tex .katex-display::-webkit-scrollbar { display: none; }
-.thm-board.tex .katex { font-size: calc(1.12em * var(--fit, 1)); } /* --fit: encogida para caber */
+/* --fit: encogida para caber (TheoremCard); sin cursiva ni espaciado propios y en una sola línea */
+.thm-board.tex .katex { font-size: calc(1.12em * var(--fit, 1)); font-style: normal; letter-spacing: 0; white-space: nowrap; }
 .thm-text { margin-top: 12px; font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, .88); }
 .thm-why {
   margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5;
   color: rgba(255, 255, 255, .72); background: rgba(0, 0, 0, .25); border-left: 3px solid var(--ca);
 }
 .thm-why b { display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ca); margin-bottom: 3px; }
+/* Fuente: enlace discreto al pie, con área de toque cómoda */
+.thm-src {
+  display: inline-flex; align-items: center; min-height: 32px; margin: 6px 0 -6px; padding: 0 2px;
+  font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none;
+}
+.thm-src:active { color: var(--ca); }
 /* Favoritos: estrella en la página del matemático, en sus teoremas y en su pill del muro */
 .mate-fav { margin-left: auto; color: #fff; }
 .mate-fav.on { color: color-mix(in srgb, var(--c) 45%, #fff); }
@@ -307,21 +356,9 @@
 .fav-star { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -8px 0 auto; color: rgba(255, 255, 255, .55); }
 .fav-star svg { width: 21px; height: 21px; }
 .fav-star.on { color: var(--ca, #fff); }
-/* Pizarra: KaTeX con sus propias fuentes, en tiza; fórmulas en línea dentro de los textos */
-.thm-board.tex .katex { font-style: normal; letter-spacing: 0; white-space: nowrap; } /* x^{2} en los textos no separa las líneas */
 /* Relaciones: la portada circular de Inicio en pequeño (la cabeza sale del círculo) */
 .rel-sq { --d: 46px; flex: none; display: block; margin-top: calc(var(--d) * -.343); pointer-events: none; }
 .rel-sq .mate-sq-cover::before { box-shadow: 0 2px 6px #0006, inset 0 0 0 1px rgba(255, 255, 255, .22); }
 .rel-row:has(.rel-sq) { padding-top: 16px; }
-.rel-row.link { color: inherit; font-weight: inherit; } /* sin el verde de los enlaces de texto (.link) */
 /* «Conectado con»: la misma portada, más grande; sin margen negativo (la fila desliza y recortaría la cabeza) */
 .face-chip .rel-sq { --d: 64px; margin-top: 0; }
-/* Pestañas pegadas: sin banda negra de borde duro; fondo oscuro translúcido y desenfocado que se
-   desvanece arriba (en reposo) y abajo, así se funde con el fondo de la página */
-.mate-tabs { background: none; isolation: isolate; }
-.mate-tabs::before {
-  content: ''; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
-  background: rgba(0, 0, 0, .84); backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
-  -webkit-mask-image: linear-gradient(transparent, #000 calc(var(--safe-top) + 12px), #000 calc(100% - 30px), transparent);
-  mask-image: linear-gradient(transparent, #000 calc(var(--safe-top) + 12px), #000 calc(100% - 30px), transparent);
-}

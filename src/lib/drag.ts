@@ -34,7 +34,7 @@ export function useDrag(ref: RefObject<HTMLElement | null>, opts: DragOptions) {
         if (Math.hypot(dx, dy) < 8) return;
         if (Math.abs(along) < Math.abs(across) * 1.2) { state = 'idle'; return; }
         state = 'drag';
-        el.setPointerCapture(id);
+        try { el.setPointerCapture(id); } catch { /* el dedo ya se levantó: se sigue sin captura */ }
       }
       d = along;
       const dt = e.timeStamp - lastT;

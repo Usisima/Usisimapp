@@ -13,8 +13,10 @@ export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
   const [songs, setSongs] = useState<Song[]>(loadSongs);
   const [adding, setAdding] = useState(false);
   const [detail, setDetail] = useState<{ song: Song; el: HTMLElement } | null>(null);
+  const [sinEspacio, setSinEspacio] = useState(false);
 
-  const update = (list: Song[]) => { saveSongs(list); setSongs(list); };
+  // Si el teléfono no tiene espacio, la lista sigue en pantalla pero se avisa que no quedó guardada
+  const update = (list: Song[]) => { setSinEspacio(!saveSongs(list)); setSongs(list); };
   const open = (song: Song, el: HTMLElement) => {
     if (detail) return;
     setDetail({ song, el });
@@ -28,6 +30,8 @@ export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
         <h1 className="page-title">Letras</h1>
         <button className="icon-btn" aria-label="Añadir canción" onClick={() => setAdding(true)}><PlusIcon /></button>
       </header>
+
+      {sinEspacio && <p className="lyr-warn" role="alert">No hay espacio en el teléfono: el último cambio no se guardó y se perderá al cerrar la app.</p>}
 
       {songs.length ? <Masonry songs={songs} onCard={open} /> : (
         <div className="songs-empty">

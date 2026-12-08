@@ -17,6 +17,7 @@ export interface Mate {
   color: string;
   /** Su portada de disco desenfocada (public/discos/blur), fondo de su pill. */
   blur: string | null;
+  /** Estado del modelo 3D (sexo, piezas y colores) tal como lo entiende src/lib/hearthling/core. */
   state: unknown;
   /** Maestros, alumnos, rivales... Con id enlaza a otro matemático de la lista; si no, va el nombre. */
   relaciones: Relacion[];
@@ -28,7 +29,8 @@ export interface Mate {
   edad?: number;
 }
 
-/** formula: texto Unicode (x^{2}, a_{n}); latex: la misma en LaTeX, para la pizarra (KaTeX). */
+/** formula: texto Unicode (x^{2}, a_{n}); latex: la misma en LaTeX, para la pizarra (KaTeX);
+ *  fuente: dirección de la página de donde sale (se enlaza al pie de su ficha). */
 export interface Teorema { nombre: string; año?: string; enunciado: string; formula?: string; latex?: string; importancia?: string; fuente?: string }
 
 export type TipoObra = 'libro' | 'articulo' | 'manuscrito' | 'carta' | 'conferencia';
@@ -53,7 +55,8 @@ export const TIPO_GRUPO: Record<TipoRelacion, string> = {
 
 // Orden alfabético (sin distinguir mayúsculas, acentos ni signos: «al-Juarismi» va con la A).
 // A cada uno le toca un disco por posición a lo largo de los discos ordenados por color (sin la caja
-// vacía, los grises ni los apagados: hay 89 vivos para 83 matemáticos): su pill lleva esa portada desenfocada y el muro recorre el arcoíris seguido.
+// vacía, los grises ni los apagados: hay 89 vivos para 83 matemáticos): su pill lleva esa portada
+// desenfocada y el muro recorre el arcoíris seguido.
 function hslHex(h: number, s: number, l: number) {
   const k = (n: number) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
   const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
@@ -100,11 +103,3 @@ export function mateEdad(m: Mate): string {
 
 export const mateImg = (m: Mate) => `${import.meta.env.BASE_URL}mates/${m.id}.webp`;
 
-const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
-/** Filtra por nombre, nombre completo, áreas o lugares (sin importar acentos). */
-export function searchMates(q: string) {
-  const t = norm(q.trim());
-  if (!t) return MATES;
-  return MATES.filter((m) => norm(`${m.name} ${m.full} ${m.area} ${m.lugar}`).includes(t));
-}

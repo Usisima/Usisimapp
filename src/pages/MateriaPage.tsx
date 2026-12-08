@@ -11,8 +11,11 @@ import { isFavMateria, toggleFavMateria, useFavoritos } from '../data/favoritos'
 import { useTemario } from '../data/temarioCarga';
 import { avanceDe, useAvance } from '../data/avance';
 
+// «#rrggbb» o «#rgb» → «r, g, b» (para rgba(var(--c-rgb), α)); otro formato: gris neutro
 const rgb = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16);
+  const h = /^#[0-9a-f]{3}$/i.test(hex) ? hex.replace(/[0-9a-f]/gi, (x) => x + x) : hex;
+  if (!/^#[0-9a-f]{6}$/i.test(h)) return '85, 85, 102';
+  const n = parseInt(h.slice(1), 16);
   return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
 };
 

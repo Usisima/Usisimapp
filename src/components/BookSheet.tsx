@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import BookCover from './BookCover';
 import { useBackHandler } from '../lib/back';
 import { openPdf, portadaPdf, type PdfFuente } from '../lib/pdf';
-import { desvincularPdf, vincularPdf } from '../lib/pdfStore';
+import { borrarDescargado, desvincularPdf, pesoDescargado, useVinculados, vincularPdf } from '../lib/pdfStore';
 import type { Libro } from '../data/libros';
 
+const mb = (n: number) => `${(n / 1048576).toFixed(n >= 10 * 1048576 ? 0 : 1)} MB`;
+
 // Ficha de un libro de la bibliografía: portada grande, datos, temas que cubre y su PDF
-// (leerlo, vincular uno del teléfono o quitarlo)
+// (leerlo, vincular uno del teléfono o quitarlo; el de Drive dice si ya está guardado y se puede borrar)
 // color: el de la materia (la hoja se abre fuera de su página y no lo hereda)
 export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
   b: Libro; caps?: string[]; pdf: PdfFuente | null; propio: boolean; color: string; onClose: () => void;
@@ -16,6 +18,15 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
+  const drive = pdf && 'drive' in pdf ? pdf.drive : null;
+  const { version } = useVinculados(); // sube al guardar o borrar una descarga
+  const [peso, setPeso] = useState(0); // del PDF de Drive guardado en el teléfono
+  useEffect(() => {
+    if (!drive) return;
+    let dead = false;
+    pesoDescargado(drive).then((n) => { if (!dead) setPeso(n); });
+    return () => { dead = true; };
+  }, [drive, version]);
   useEffect(() => { const raf = requestAnimationFrame(() => setShown(true)); return () => cancelAnimationFrame(raf); }, []);
   const close = () => { setShown(false); setTimeout(onClose, 280); };
   useBackHandler(true, close);
@@ -30,6 +41,13 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
     } catch {
       setError('No se pudo guardar el PDF (¿falta espacio?).');
     } finally { setBusy(false); }
+  };
+
+  // Quitar el PDF propio o la descarga de Drive (con confirmación); si falla, se avisa
+  const quitar = async (pregunta: string, f: () => Promise<unknown>) => {
+    if (!confirm(pregunta)) return;
+    setBusy(true); setError('');
+    try { await f(); } catch { setError('No se pudo borrar. Inténtalo de nuevo.'); } finally { setBusy(false); }
   };
 
   const leer = () => { if (pdf) { onClose(); openPdf(pdf); } };
@@ -55,12 +73,22 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
             </button>
           )}
           {propio && (
-            <button type="button" className="ss-btn" disabled={busy} onClick={() => { if (confirm('¿Quitar el PDF de este libro del teléfono?')) desvincularPdf(b.id); }}>
+            <button type="button" className="ss-btn" disabled={busy} onClick={() => quitar('¿Quitar el PDF de este libro del teléfono?', () => desvincularPdf(b.id))}>
               Quitar PDF
             </button>
           )}
         </div>
         {!pdf && <p className="bk-hint">Elige el PDF de este libro desde tu teléfono: se guarda una copia en la app para leerlo sin conexión.</p>}
+        {drive && (
+          <div className={`bk-saved${peso ? ' on' : ''}`}>
+            <span>{peso ? `Guardado en el teléfono · ${mb(peso)}. Se lee sin conexión.` : 'Se descarga de Google Drive la primera vez que lo abras; después se lee sin conexión.'}</span>
+            {peso > 0 && (
+              <button type="button" disabled={busy} onClick={() => quitar('¿Borrar la descarga de este libro? Podrás volver a descargarlo.', () => borrarDescargado(drive))}>
+                Borrar
+              </button>
+            )}
+          </div>
+        )}
         {error && <p className="av-warn">{error}</p>}
         <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { vincular(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
