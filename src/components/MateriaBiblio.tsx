@@ -41,6 +41,7 @@ function Card({ it, pdf, onInfo }: { it: Item; pdf: PdfFuente | null; onInfo: ()
 export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) {
   const { vinculados } = useVinculados();
   const [abierto, setAbierto] = useState<Item | null>(null);
+  const root = useRef<HTMLDivElement>(null);
   if (t === undefined) return <p className="empty">Cargando…</p>;
   if (!t?.b?.length && !t?.c?.length) return <p className="empty mp-none">Aún no tenemos la bibliografía de esta materia.</p>;
   const basica: Item[] = (t.b ?? []).map((x) => ({ b: libro(x.r), caps: x.c }));
@@ -51,7 +52,7 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
     </div>
   );
   return (
-    <div className="mb-biblio">
+    <div className="mb-biblio" ref={root}>
       {basica.length > 0 && (
         <section>
           <h3 className="mp-h3">Básica <small>{basica.length}</small></h3>
@@ -67,7 +68,8 @@ export default function MateriaBiblio({ t }: { t: Temario | null | undefined }) 
       <p className="bk-hint">Toca un libro para ver su ficha y vincular su PDF; los que ya tienen PDF se abren al tocarlos (mantenlos presionados para ver su ficha).</p>
       {abierto && (
         <BookSheet b={abierto.b} caps={abierto.caps} pdf={fuente(abierto.b.id, vinculados)}
-          propio={vinculados.includes(abierto.b.id)} onClose={() => setAbierto(null)} />
+          propio={vinculados.includes(abierto.b.id)} onClose={() => setAbierto(null)}
+          color={root.current ? getComputedStyle(root.current).getPropertyValue('--c') : ''} />
       )}
     </div>
   );

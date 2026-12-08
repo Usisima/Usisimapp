@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import BookCover from './BookCover';
 import { useBackHandler } from '../lib/back';
@@ -8,8 +8,9 @@ import type { Libro } from '../data/libros';
 
 // Ficha de un libro de la bibliografía: portada grande, datos, temas que cubre y su PDF
 // (leerlo, vincular uno del teléfono o quitarlo)
-export default function BookSheet({ b, caps, pdf, propio, onClose }: {
-  b: Libro; caps?: string[]; pdf: PdfFuente | null; propio: boolean; onClose: () => void;
+// color: el de la materia (la hoja se abre fuera de su página y no lo hereda)
+export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
+  b: Libro; caps?: string[]; pdf: PdfFuente | null; propio: boolean; color: string; onClose: () => void;
 }) {
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +35,7 @@ export default function BookSheet({ b, caps, pdf, propio, onClose }: {
   const leer = () => { if (pdf) { onClose(); openPdf(pdf); } };
 
   return createPortal(
-    <div className={`bk-sheet-wrap${shown ? ' in' : ''}`} onClick={close}>
+    <div className={`bk-sheet-wrap${shown ? ' in' : ''}`} style={{ '--c': color || undefined } as CSSProperties} onClick={close}>
       <div className="bk-sheet" role="dialog" aria-label={b.titulo} onClick={(e) => e.stopPropagation()}>
         <span className="bk-grab" aria-hidden />
         <div className="bk-sheet-top">

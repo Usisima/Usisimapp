@@ -1805,3 +1805,5 @@ h2.pf-name { margin: 8px 0 0; }
 .pdfv-page canvas { display: block; width: 100%; height: 100%; }
 .pdfv-msg { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--muted); font-size: 14px; }
 .av-visor .pdfv-scroll { background: #0d0d0d; }
+/* La sombra del menú lateral escondido asoma por el borde izquierdo y se nota sobre las páginas blancas */
+.app:has(.pdfv) .side-menu:not(.open) .sm-panel { box-shadow: none; }
