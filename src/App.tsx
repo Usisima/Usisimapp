@@ -81,8 +81,10 @@ export default function App() {
   const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
 
   const upTab = useRef<Tab | null>(null); // la página que se abrió desde el reproductor (al regresar, baja)
+  const desdePdf = useRef(false); // se regresa del visor de PDF: la materia vuelve a su bibliografía
   const changeTab = (next: Tab, record = true, back = false, menu = false, up = false) => {
     const cur = tabRef.current;
+    if (next !== cur) desdePdf.current = back && cur === 'pdf';
     if (next === cur) return;
     // La búsqueda se conserva al abrir un resultado y volver; al irse a otra pantalla, se borra
     if (next !== 'search' && next !== 'mate' && next !== 'materia' && next !== 'pdf') clearSearch();
@@ -210,7 +212,7 @@ export default function App() {
       case 'peliculas': return <Peliculas />;
       case 'settings': return <Settings />;
       case 'mate': return <MatePage mate={leavingMate ?? mate} onOpenMate={openRelated} />;
-      case 'materia': return <MateriaPage materia={materia} temaId={temaId} />;
+      case 'materia': return <MateriaPage materia={materia} temaId={temaId} desdePdf={desdePdf.current} />;
       case 'pdf': return <PdfViewer fuente={pdf} active={!leave} />;
     }
   };

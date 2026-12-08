@@ -17,21 +17,20 @@ const rgb = (hex: string) => {
 };
 
 type Tab = 'temario' | 'biblio' | 'avance' | 'resultados';
-// Última pestaña vista de cada materia en esta sesión: al volver del visor de PDF (u otra página)
-// la materia se abre donde la dejaste
-const ultima = new Map<string, Tab>();
 
 // Página de una materia: su disco, nombre, créditos y clave; debajo, pestañas con el temario
 // oficial, la bibliografía, el avance del estudiante y su teoremario.
 // temaId: tema del temario en el que se abre (si viene de «temas recientes» o favoritos)
-export default function MateriaPage({ materia: m, temaId }: { materia: Materia; temaId?: string }) {
+// desdePdf: se regresa del visor de PDF (abierto desde la bibliografía): vuelve a Bibliografía
+export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia: Materia; temaId?: string; desdePdf?: boolean }) {
   const { covers, custom } = useMaterias(); // si le cambias la portada, se actualiza aquí también
   const c = materiaColor(m, covers, custom);
   const blur = materiaBlur(m, covers, custom);
   const fav = isFavMateria(m.id, useFavoritos());
   const t = useTemario(m.id);
   const a = useAvance(m.id);
-  const [tab, setTab] = useState<Tab>(() => (temaId ? 'temario' : ultima.get(m.id) ?? 'temario'));
+  const [tab, setTab] = useState<Tab>(desdePdf ? 'biblio' : 'temario');
+  const visto = useRef(desdePdf ? `${m.id}|${temaId}` : ''); // al volver del PDF no se reinicia
   const [foco, setFoco] = useState(temaId); // tema pedido; se olvida al cambiar de pestaña
   const tabsMark = useRef<HTMLDivElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
@@ -40,8 +39,10 @@ export default function MateriaPage({ materia: m, temaId }: { materia: Materia; 
   // Otra materia (o el mismo tema pedido de nuevo): el id de un resultado propio abre Resultados;
   // cualquier otro (unidad o subtema) abre el temario
   useEffect(() => {
+    if (visto.current === `${m.id}|${temaId}`) return;
+    visto.current = `${m.id}|${temaId}`;
     const res = !!temaId && avanceDe(m.id).resultados.some((r) => r.id === temaId);
-    setTab(res ? 'resultados' : temaId ? 'temario' : ultima.get(m.id) ?? 'temario');
+    setTab(res ? 'resultados' : 'temario');
     setFoco(temaId);
   }, [m.id, temaId]);
 
@@ -67,7 +68,6 @@ export default function MateriaPage({ materia: m, temaId }: { materia: Materia; 
   // Con las pestañas ya pegadas arriba, la nueva empieza desde su inicio
   const go = (k: Tab) => {
     setTab(k);
-    ultima.set(m.id, k);
     setFoco(undefined);
     const r = falta();
     if (!r) return;

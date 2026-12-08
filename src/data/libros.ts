@@ -31,11 +31,22 @@ export function apellidos(autor: string) {
   return a.length > 2 ? `${a[0]} et al.` : a.join(' y ');
 }
 
-// PDF incluidos en la app, en public/libros/ (id del libro → archivo). Vacío por ahora: los PDF
-// pesan mucho para el APK; mientras, cada quien vincula los suyos desde el teléfono.
-export const LIBROS_INCLUIDOS: Record<string, string> = {};
+// PDF en Google Drive (carpeta pública de NotePlayer, Desktop/Libros): id del libro → id del archivo.
+// El visor lo descarga la primera vez y lo guarda en el teléfono; la portada es la miniatura de Drive.
+export const LIBROS_DRIVE: Record<string, string> = {
+  'cardenas:algebra-superior': '1nhluQ-eRdAy3wDSh43n9Qby0nfWPNfXL',
+  'nachbin:algebra-elemental': '1Rbt8G73oo5H_LMenq-AuEf9STzwtAO-F',
+  'arizmendi:calculo': '1fhM5GJ_-cA7uf3ucJmwpiIcqYF3t1hbU',
+  'courant:introduccion-al-calculo-y-al-analisis': '1r0HAQMHOapDulDUWtrKCise-5756Jrm5',
+  'courant:introduccion-al-calculo-y-al-analisis-matematico-vol-2': '1sgv7EZp_RUztG9nLzQnLWqB2ud5PBcbB',
+  'lang:calculo-i': '1hR0ft4ElXoNrmsRoAMO3QQT2v-YGUw3M',
+  'spivak:calculo-infinitesimal': '1KGZWC40X271iPZ7C2zTYYVUsYvQ8BbdZ',
+  'thomas:calculo-con-geometria-analitica': '1mE9tPskvy15XYgiXkAV9X7qZ9kWECEIo',
+  'bracho:geometria-analitica': '1uLN4JZXe5SIXXAlqMdfJE0_edsu0EgEw',
+  'efimov:geometria-superior': '11aWgUB2-QI8qk75TnzD5FH6z0hyCEwfC',
+  'ramirezgalarza:geometria-analitica-una-introduccion-a-la-geometria': '1C8YVz91ANIBDMiAyM_6se3dZaMwU9Vef',
+};
 
-export function fuenteIncluida(id: string): PdfFuente | null {
-  const f = LIBROS_INCLUIDOS[id];
-  return f ? { url: `${import.meta.env.BASE_URL}libros/${f}` } : null;
-}
+export const fuenteDrive = (id: string): PdfFuente | null => (LIBROS_DRIVE[id] ? { drive: LIBROS_DRIVE[id] } : null);
+export const miniaturaDrive = (driveId: string) => `https://drive.google.com/thumbnail?id=${driveId}&sz=w600`;
+export const verEnDrive = (driveId: string) => `https://drive.google.com/file/d/${driveId}/view`;

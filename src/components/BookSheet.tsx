@@ -49,9 +49,9 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
         {caps && caps.length > 0 && <div className="mb-caps">{caps.map((c) => <i key={c}>{c}</i>)}</div>}
         <div className="bk-sheet-acts">
           {pdf && <button type="button" className="ss-btn ss-primary" onClick={leer}>Leer</button>}
-          {!pdf && (
-            <button type="button" className="ss-btn ss-primary" disabled={busy} onClick={() => input.current?.click()}>
-              {busy ? 'Guardando…' : 'Vincular PDF'}
+          {!propio && (
+            <button type="button" className={`ss-btn${pdf ? '' : ' ss-primary'}`} disabled={busy} onClick={() => input.current?.click()}>
+              {busy ? 'Guardando…' : pdf ? 'Usar mi PDF' : 'Vincular PDF'}
             </button>
           )}
           {propio && (

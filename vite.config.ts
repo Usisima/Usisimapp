@@ -8,5 +8,15 @@ export default defineConfig({
     host: true,
     port: 5173,
     strictPort: true,
+    // Solo en desarrollo: Drive no manda cabeceras CORS, así el navegador puede bajar los PDF de la
+    // bibliografía (en el APK se bajan por HTTP nativo)
+    proxy: {
+      '/gdrive': {
+        target: 'https://drive.usercontent.google.com',
+        changeOrigin: true,
+        followRedirects: true,
+        rewrite: (p) => p.replace(/^\/gdrive/, ''),
+      },
+    },
   },
 });

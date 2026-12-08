@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { abrirPdf, fuenteKey, type PdfFuente } from '../lib/pdf';
+import { verEnDrive } from '../data/libros';
 
 // Píxeles máximos por página dibujada: con zoom alto se baja la resolución antes que la memoria
 const MAX_PX = 6e6;
@@ -15,6 +16,8 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const colRef = useRef<HTMLDivElement>(null);
   const [estado, setEstado] = useState<string | null>('Cargando…');
+  const [avance, setAvance] = useState<number | null | undefined>(undefined); // descarga de Drive
+  const [fallo, setFallo] = useState(false);
   const key = fuenteKey(fuente);
 
   useEffect(() => {
@@ -24,7 +27,7 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
     const holders: HTMLDivElement[] = [];
     const hojas = new Map<number, Hoja>();
     const cerca = new Set<number>();
-    setEstado('Cargando…');
+    setEstado('Cargando…'); setAvance(undefined); setFallo(false);
     col.replaceChildren();
     col.style.width = '';
 
@@ -82,7 +85,15 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
       pump();
     };
 
-    abrirPdf(fuente).then(async (d) => {
+    let ultimo = 0;
+    const progreso = (p: number | null) => {
+      if (dead) return;
+      const ahora = performance.now();
+      if (p != null && ahora - ultimo < 120) return; // sin re-render por cada trozo
+      ultimo = ahora;
+      setEstado('Descargando…'); setAvance(p);
+    };
+    abrirPdf(fuente, progreso).then(async (d) => {
       if (dead) { d.loadingTask.destroy(); return; }
       doc = d;
       const v = (await d.getPage(1)).getViewport({ scale: 1 });
@@ -97,7 +108,7 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
         frag.appendChild(el);
       }
       col.appendChild(frag);
-      setEstado(null);
+      setEstado(null); setAvance(undefined);
       io = new IntersectionObserver((es) => {
         for (const e of es) {
           const n = Number((e.target as HTMLElement).dataset.n);
@@ -108,7 +119,10 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
       }, { root: box, rootMargin: '120% 0px' });
       holders.forEach((el) => io!.observe(el));
     }).catch((e: unknown) => {
-      if (!dead) setEstado(e instanceof Error && /teléfono/.test(e.message) ? e.message : 'No se pudo abrir este PDF.');
+      if (dead) return;
+      setAvance(undefined); setFallo(true);
+      setEstado(e instanceof Error && /teléfono/.test(e.message) ? e.message
+        : 'drive' in fuente ? 'No se pudo cargar el PDF. Intenta abrirlo en Drive.' : 'No se pudo abrir este PDF.');
     });
 
     // ── Zoom: la columna se ensancha y la página bajo los dedos se queda donde estaba ──
@@ -194,7 +208,18 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
   return (
     <div ref={scrollRef} className="pdfv-scroll">
       <div ref={colRef} className="pdfv-col" />
-      {estado && <p className="pdfv-msg">{estado}</p>}
+      {estado && (
+        <div className="pdfv-msg">
+          <p>{estado}</p>
+          {avance !== undefined && (
+            <span className={`pdfv-bar${avance == null ? ' indet' : ''}`}><i style={{ width: `${(avance ?? 0) * 100}%` }} /></span>
+          )}
+          {avance != null && <small>{Math.round(avance * 100)} %</small>}
+          {fallo && 'drive' in fuente && (
+            <a className="ss-btn" href={verEnDrive(fuente.drive)} target="_blank" rel="noopener noreferrer">Abrir en Drive</a>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1457,17 +1457,7 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 .tm-next { margin-top: 8px; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, .75); background: rgba(255, 255, 255, .04); }
 .tm-next b { display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ca); margin-bottom: 3px; }
 
-/* Bibliografía: cada libro con un lomo del color de la materia */
-.mb-biblio ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.mb-book { display: flex; gap: 12px; padding: 12px 14px 12px 12px; border-radius: 16px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08); }
-.mb-spine {
-  flex: none; width: 8px; border-radius: 3px;
-  background: linear-gradient(90deg, rgba(0, 0, 0, .35), transparent 40%, rgba(255, 255, 255, .15) 60%, rgba(0, 0, 0, .3)), var(--c);
-}
-.mb-text { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.mb-text b { font-family: var(--font-serif, Georgia, serif); font-size: 15.5px; line-height: 1.3; }
-.mb-text > span:not(.mb-caps) { font-size: 13px; color: rgba(255, 255, 255, .78); }
-.mb-text small { font-size: 12px; color: var(--muted); }
+/* Bibliografía: temas que cubre cada libro (en su ficha) */
 .mb-caps { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .mb-caps i { font-style: normal; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: rgba(var(--c-rgb), .2); color: rgba(255, 255, 255, .85); }
 
@@ -1760,9 +1750,9 @@ h2.pf-name { margin: 8px 0 0; }
 .bk-cover.big { width: 112px; flex: none; }
 .bk-cover.big .bk-title { font-size: 12px; }
 /* Con PDF: la primera página encima (NotePlayer), con su marca */
-.bk-cover.pdf { background: #f3f1ea; }
-.bk-cover > img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #fff; }
-.bk-cover.pdf::before { background: linear-gradient(90deg, rgba(0,0,0,.22) 0, rgba(0,0,0,.22) 2px, transparent 6px), linear-gradient(180deg, transparent 70%, rgba(0,0,0,.18) 100%); }
+.bk-cover > img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; background: #fff; opacity: 0; transition: opacity .25s; }
+.bk-cover > img.ok { opacity: 1; }
+.bk-cover.pdf:has(img.ok)::before { background: linear-gradient(90deg, rgba(0,0,0,.22) 0, rgba(0,0,0,.22) 2px, transparent 6px), linear-gradient(180deg, transparent 70%, rgba(0,0,0,.18) 100%); }
 .bk-tag {
   position: absolute; top: 5px; right: 5px; z-index: 3; font-style: normal; font-size: 8.5px; font-weight: 800; letter-spacing: .06em;
   padding: 2px 5px; border-radius: 5px; background: rgba(0,0,0,.72); color: #fff; backdrop-filter: blur(4px);
@@ -1803,7 +1793,13 @@ h2.pf-name { margin: 8px 0 0; }
 .pdfv-page { width: 100%; margin-bottom: 1.2%; background: #fff; overflow: hidden; }
 .pdfv-page:last-child { margin-bottom: 0; }
 .pdfv-page canvas { display: block; width: 100%; height: 100%; }
-.pdfv-msg { position: absolute; inset: 40% 24px auto; text-align: center; color: var(--muted); font-size: 14px; }
+.pdfv-msg { position: absolute; inset: 38% 24px auto; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; color: var(--muted); font-size: 14px; }
+.pdfv-msg small { font-size: 12px; font-variant-numeric: tabular-nums; margin-top: -4px; }
+.pdfv-msg a { display: inline-flex; align-items: center; color: var(--text); text-decoration: none; }
+.pdfv-bar { position: relative; width: min(220px, 70%); height: 3px; border-radius: 2px; background: rgba(255,255,255,.14); overflow: hidden; }
+.pdfv-bar i { position: absolute; inset: 0 auto 0 0; background: #fff; border-radius: 2px; transition: width .15s; }
+.pdfv-bar.indet i { width: 35% !important; animation: pdfv-indet 1.1s ease-in-out infinite; }
+@keyframes pdfv-indet { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 .av-visor .pdfv-scroll { background: #0d0d0d; }
 /* La sombra del menú lateral escondido asoma por el borde izquierdo y se nota sobre las páginas blancas */
 .app:has(.pdfv) .side-menu:not(.open) .sm-panel { box-shadow: none; }

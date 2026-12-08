@@ -24,6 +24,9 @@ function tx<T>(os: Store, mode: IDBTransactionMode, f: (s: IDBObjectStore) => ID
 
 export const leerPdf = (id: string) => tx<Blob | undefined>('pdf', 'readonly', (s) => s.get(id));
 export const leerPortada = (id: string) => tx<Blob | undefined>('portada', 'readonly', (s) => s.get(id));
+// PDF descargados de Drive: misma base, con prefijo para no chocar con los vinculados
+export const leerDescargado = (driveId: string) => tx<Blob | undefined>('pdf', 'readonly', (s) => s.get(`drive:${driveId}`));
+export const guardarDescargado = (driveId: string, b: Blob) => tx('pdf', 'readwrite', (s) => s.put(b, `drive:${driveId}`));
 export const guardarPortada = (id: string, b: Blob) => tx('portada', 'readwrite', (s) => s.put(b, id)).then(() => emit());
 
 // ── Libros con PDF propio ──

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Temario } from '../data/temarioCarga';
-import { fuenteIncluida, libro, type Libro } from '../data/libros';
+import { fuenteDrive, libro, type Libro } from '../data/libros';
 import { openPdf, type PdfFuente } from '../lib/pdf';
 import { useVinculados } from '../lib/pdfStore';
 import BookCover from './BookCover';
@@ -8,9 +8,9 @@ import BookSheet from './BookSheet';
 
 interface Item { b: Libro; caps?: string[] }
 
-// PDF del libro: el vinculado desde el teléfono tiene prioridad sobre el incluido en la app
+// PDF del libro: el vinculado desde el teléfono tiene prioridad sobre el de Drive
 const fuente = (id: string, propios: string[]): PdfFuente | null =>
-  propios.includes(id) ? { libro: id } : fuenteIncluida(id);
+  propios.includes(id) ? { libro: id } : fuenteDrive(id);
 
 function Card({ it, pdf, onInfo }: { it: Item; pdf: PdfFuente | null; onInfo: () => void }) {
   // Mantener presionado medio segundo abre la ficha (y el click de después se ignora)
