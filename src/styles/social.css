@@ -56,6 +56,7 @@
 .sc-q-codigo { font-family: 'DM Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
 .sc-q-codigo::placeholder { font-family: inherit; letter-spacing: normal; text-transform: none; }
 .sc-buscar .ss-btn { min-height: 46px; }
+.sc-pegar { flex: none; }
 .sc-encontrado { margin-top: 10px; padding: 10px; border-radius: var(--radius-card); box-shadow: none; }
 
 /* ---------- 2. Filas y listas ---------- */
@@ -145,7 +146,7 @@ button.sc-fila:active, .sc-fila-main:active { background: var(--glass); }
 }
 .sc-dia::first-letter { text-transform: uppercase; }
 .sc-burbuja {
-  align-self: flex-start; max-width: 82%; margin-top: 8px; padding: 7px 11px 5px;
+  align-self: flex-start; max-width: 82%; margin-top: 8px; padding: 7px 11px;
   border-radius: 18px 18px 18px 6px; background: var(--glass-strong); border: 1px solid var(--glass-border);
   display: flex; flex-direction: column; gap: 4px;
 }
@@ -158,8 +159,8 @@ button.sc-fila:active, .sc-fila-main:active { background: var(--glass); }
 .sc-burbuja.seguida.mia { border-top-right-radius: 6px; }
 .sc-burbuja.pendiente { opacity: .75; }
 .sc-burbuja p { margin: 0; font-size: 15px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; }
-.sc-hora { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); }
-.sc-hora svg { width: 11px; height: 11px; }
+.sc-pendiente { align-self: flex-end; display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; color: var(--muted); }
+.sc-pendiente svg { width: 11px; height: 11px; }
 .sc-chat-error { margin: 0; padding: 6px 14px; }
 /* La caja de texto: abajo, sobre la barra de gestos; con el teclado abierto, Chat.tsx le pone el
    alto del teclado como relleno inferior (el teclado se dibuja encima: adjustNothing) */
@@ -274,3 +275,26 @@ button.sc-tarjeta:active { transform: scale(.98); }
 }
 .sc-chat-menu button { padding: 12px; border-radius: var(--radius-field); text-align: left; font-size: 15px; }
 .sc-chat-menu button:active { background: var(--glass); }
+
+/* ---------- 10. Entrar con Google y alta del perfil ---------- */
+.sc-o { display: flex; align-items: center; gap: 10px; margin: 2px 0; color: var(--muted); font-size: 13px; }
+.sc-o::before, .sc-o::after { content: ''; flex: 1; height: 1px; background: var(--glass-border); }
+.sc-google {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 46px; font-size: 15px; font-weight: 600;
+  background: var(--glass-strong); border: 1px solid var(--glass-border); color: var(--text);
+}
+.sc-google svg { flex: none; }
+.sc-google:disabled { opacity: .6; }
+.sc-google-nota { margin: 0; font-size: 12.5px; text-align: center; line-height: 1.4; }
+.sc-alta { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 12px; }
+.sc-alta-foto { display: flex; align-items: center; gap: 14px; }
+.sc-alta-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sc-alta-nombre { display: flex; flex-direction: column; gap: 6px; }
+.sc-alta-nombre span { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+/* ---------- 11. Configuración que falta y enlaces ---------- */
+.sc-faltan { font-size: 13px; overflow-wrap: anywhere; }
+.sc-faltan code {
+  font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; padding: 1px 5px;
+  border-radius: 6px; background: var(--glass-strong); color: var(--text);
+}

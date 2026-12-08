@@ -28,6 +28,8 @@ export interface EstadoSocial {
   error: string | null;
   uid: string | null;
   correo: string | null;
+  /** Cómo entró: con correo y contraseña o con Google (para confirmar al borrar la cuenta). */
+  metodo: 'correo' | 'google' | null;
   yo: Usuario | null;
   amigos: Amigo[]; // por nombre
   perfiles: Record<string, PerfilPublico>; // de tus amigos, por uid
@@ -40,7 +42,7 @@ export interface EstadoSocial {
 }
 
 const VACIO: Omit<EstadoSocial, 'fase' | 'sinRed'> = {
-  error: null, uid: null, correo: null, yo: null, amigos: [], perfiles: {}, recibidas: [], enviadas: [], bloqueados: [], chats: [], cargado: false,
+  error: null, uid: null, correo: null, metodo: null, yo: null, amigos: [], perfiles: {}, recibidas: [], enviadas: [], bloqueados: [], chats: [], cargado: false,
 };
 const sinInternet = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 export const socialStore = createStore<EstadoSocial>(null, { ...VACIO, fase: 'apagado', sinRed: sinInternet() });
@@ -62,9 +64,25 @@ function marcarCache(cache: boolean) {
   // Al arrancar, el primer resultado siempre viene de la caché: solo se avisa si sigue así
   timerCache = setTimeout(() => { desdeCache = true; actualizarRed(); }, 3000);
 }
+// Al volver la red o la app a primer plano (Android corta las conexiones en segundo plano): si lo
+// social se quedó en error, se reintenta solo. Las escuchas abiertas se reconectan por su cuenta.
+let ultimoAuto = 0;
+function reintentoAutomatico() {
+  if (sinInternet() || Date.now() - ultimoAuto < 4000) return;
+  const { fase, error } = get();
+  if (fase === 'error' || (error && (fase === 'dentro' || fase === 'cargando'))) {
+    ultimoAuto = Date.now();
+    reintentarSocial();
+  }
+}
 if (typeof window !== 'undefined') {
-  addEventListener('online', actualizarRed);
+  addEventListener('online', () => { actualizarRed(); reintentoAutomatico(); });
   addEventListener('offline', actualizarRed);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    actualizarRed();
+    reintentoAutomatico();
+  });
 }
 
 // ---------- Arranque ----------
@@ -82,7 +100,9 @@ export function arrancarSocial() {
     fb.A.onAuthStateChanged(fb.auth, (u) => {
       pararEscuchas();
       if (!u) { set({ ...VACIO, fase: 'fuera' }); return; }
-      set({ ...VACIO, uid: u.uid, correo: u.email, fase: 'cargando' });
+      const proveedores = u.providerData.map((p) => p.providerId);
+      const metodo = proveedores.includes('password') || !proveedores.includes('google.com') ? 'correo' : 'google';
+      set({ ...VACIO, uid: u.uid, correo: u.email, metodo, fase: 'cargando' });
       escuchar(fb, u.uid);
     });
   }).catch((e) => {
@@ -244,6 +264,11 @@ export function aceptarTerminos(edad: Edad) {
     .catch((e) => { console.warn('Social: aceptación', e); set({ error: mensajeDeError(e) }); });
 }
 
+/** Descarta una aceptación anotada que no llegó a usarse (p. ej. al cambiar a entrar con Google). */
+export function olvidarAceptacion() {
+  if (get().fase !== 'aceptar') aceptacion = null;
+}
+
 export const nombreLocal = () => profileStore.get().name.trim().slice(0, LIM.nombre) || 'Usuario';
 
 function nuevoCodigo() {
@@ -296,7 +321,7 @@ export function reintentarSocial() {
   if (uid && fbActual) {
     // Con sesión: se vuelven a abrir las escuchas (si tu usuario aún no existe, se crea)
     pararEscuchas();
-    set({ ...VACIO, uid, correo: get().correo, fase: 'cargando' });
+    set({ ...VACIO, uid, correo: get().correo, metodo: get().metodo, fase: 'cargando' });
     escuchar(fbActual, uid);
     return;
   }

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import BookCover from './BookCover';
 import { useBackHandler } from '../lib/back';
-import { openPdf, portadaPdf, type PdfFuente } from '../lib/pdf';
+import { portadaPdf, type PdfFuente } from '../lib/pdf';
+import { leerLibro } from '../lib/librosRecientes';
 import { borrarDescargado, desvincularPdf, pesoDescargado, useVinculados, vincularPdf } from '../lib/pdfStore';
 import { verEnDrive, type Libro } from '../data/libros';
 import { useLibrosDrive } from '../data/librosDrive';
@@ -12,8 +13,9 @@ const mb = (n: number) => `${(n / 1048576).toFixed(n >= 10 * 1048576 ? 0 : 1)} M
 // Ficha de un libro de la bibliografía: portada grande, datos, temas que cubre y su PDF
 // (leerlo, vincular uno del teléfono o quitarlo; el de Drive dice si ya está guardado y se puede borrar)
 // color: el de la materia (la hoja se abre fuera de su página y no lo hereda)
-export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
-  b: Libro; caps?: string[]; pdf: PdfFuente | null; propio: boolean; color: string; onClose: () => void;
+// materiaId: para apuntar el libro en los recientes al leerlo («Seguir leyendo» de Inicio)
+export default function BookSheet({ b, caps, pdf, propio, color, materiaId, onClose }: {
+  b: Libro; caps?: string[]; pdf: PdfFuente | null; propio: boolean; color: string; materiaId?: string; onClose: () => void;
 }) {
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -53,7 +55,7 @@ export default function BookSheet({ b, caps, pdf, propio, color, onClose }: {
     try { await f(); } catch { setError('No se pudo borrar. Inténtalo de nuevo.'); } finally { setBusy(false); }
   };
 
-  const leer = () => { if (pdf) { onClose(); openPdf(pdf); } };
+  const leer = () => { if (pdf) { onClose(); leerLibro(pdf, b, materiaId); } };
 
   return createPortal(
     <div className={`bk-sheet-wrap${shown ? ' in' : ''}`} style={{ '--c': color || undefined } as CSSProperties} onClick={close}>

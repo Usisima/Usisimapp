@@ -6,6 +6,7 @@ import { isFavMate, isFavMateria, toggleFavMate, toggleFavMateria, useFavoritos 
 import { useBackHandler } from '../lib/back';
 import { tapProps } from '../lib/tap';
 import { PauseIcon, PlayIcon, StarIcon } from './Icons';
+import { blurVar } from './mateTinte';
 
 // Lo último que abriste: un matemático (con su portada circular, como en Inicio), una materia
 // (con su disco) o un elemento suelto (una canción de las letras). Tocar portada o nombre lleva a
@@ -48,7 +49,7 @@ function describe(now: Now, { covers, custom }: Covers): { cover: ReactNode; tit
     const m = now.mate;
     return {
       cover: (
-        <span className="mate-sq mini-mate" style={{ '--c': m.color, '--blur': m.blur ? `url("${m.blur}")` : 'none' } as CSSProperties}>
+        <span className="mate-sq mini-mate" style={{ '--c': m.color, '--blur': blurVar(m.blur) } as CSSProperties}>
           <span className="mate-sq-cover"><span className="mate-sq-fig"><img src={mateImg(m)} alt="" decoding="async" /></span></span>
         </span>
       ),

@@ -77,6 +77,19 @@ export function avanceDe(id: string): AvanceMateria {
 }
 export const useAvance = (id: string) => useSyncExternalStore(store.subscribe, () => avanceDe(id));
 
+/** Nombre actual de un resultado guardado, por su id (las referencias guardan el id: si se renombra,
+ *  se muestra el nombre nuevo). Sin nombre: su tipo («Teorema»). null si ya no existe. */
+export function nombreResultado(materiaId: string, id: string): string | null {
+  const r = avanceDe(materiaId).resultados.find((x) => x.id === id);
+  return r ? r.titulo.trim() || r.tipo : null;
+}
+/** nombreResultado para listas (p. ej. «Seguir leyendo»): el componente se vuelve a dibujar cuando
+ *  cambia cualquier avance, así un resultado renombrado o borrado se actualiza solo. */
+export function useNombreResultado(): typeof nombreResultado {
+  useSyncExternalStore(store.subscribe, store.get);
+  return nombreResultado;
+}
+
 /** Cambia el avance de una materia con una función sobre su estado actual. */
 export function editAvance(id: string, f: (a: AvanceMateria) => Partial<AvanceMateria>) {
   const a = avanceDe(id);

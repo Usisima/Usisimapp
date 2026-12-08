@@ -70,3 +70,30 @@ export const ViewIcon = ({ lista }: { lista: boolean }) => (
 export const StarIcon = ({ filled }: P) => (
   <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z" /></svg>
 );
+// Calendario: hoja con las dos anillas arriba y unos días marcados
+export const CalendarIcon = () => (
+  <svg {...base}><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" /></svg>
+);
+// Campus: marcador de mapa (se puede usar como MapPinIcon)
+export const CampusIcon = () => (
+  <svg {...base}><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
+);
+export const MapPinIcon = CampusIcon;
+// Me gusta (letras y música)
+export const HeartIcon = ({ filled }: P) => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 20.5s-7.5-4.6-9.2-9.4C1.6 7.6 3.9 4 7.4 4c2 0 3.6 1.1 4.6 2.7C13 5.1 14.6 4 16.6 4c3.5 0 5.8 3.6 4.6 7.1-1.7 4.8-9.2 9.4-9.2 9.4z" /></svg>
+);
+// Fijar arriba (chincheta); la aguja no se rellena
+export const PinIcon = ({ filled }: P) => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M9 3h6l-1 6 4 3v2H6v-2l4-3-1-6z" /><path d="M12 14v7" fill="none" /></svg>
+);
+// Asa para arrastrar y reordenar: 2 columnas de 3 puntos
+export const GripIcon = () => (
+  <svg {...base} fill="currentColor" stroke="none">
+    {[6, 12, 18].map((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
+  </svg>
+);
+// Artista: busto (como UserIcon, con relleno opcional de la cabeza)
+export const ArtistIcon = ({ filled }: P) => (
+  <svg {...base} fill={filled ? 'currentColor' : 'none'}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" /></svg>
+);

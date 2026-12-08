@@ -4,8 +4,10 @@ import LyricCard from './LyricCard';
 import type { Song } from '../data/songs';
 import { useBackHandler } from '../lib/back';
 import { useDrag } from '../lib/drag';
-import { artistaId, cancionId, toggleFavArtista, toggleFavCancion, useFavoritos } from '../data/favoritos';
-import { CloseIcon, StarIcon } from './Icons';
+import { artistaId, cancionId } from '../data/favoritos';
+import { BotonesArtista, BotonesCancion } from './MusicaGustos';
+import { PinIcon } from './iconosMusica';
+import { CloseIcon } from './Icons';
 import CompartirBoton from './social/CompartirBoton';
 
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
@@ -17,11 +19,14 @@ const DUR = 420;
 // - El fondo desenfocado tiene el radio fijo; solo se anima su opacidad, al mismo ritmo que la
 //   tarjeta, así al volver termina a la vez y no da tirones.
 // Se cierra con «atrás», con la ✕, tocando fuera o arrastrando la tarjeta hacia arriba o abajo.
-export default function SongDetail({ song, src, onClose, onDelete }: {
+// Abajo: la canción (♥ me gusta, ★ favorita), su artista (seguir, ★ favorito), fijar arriba del muro
+// (solo si se pasa `onPin`), enviar y borrar.
+export default function SongDetail({ song, src, onClose, onDelete, onPin }: {
   song: Song;
   src: HTMLElement;
   onClose: () => void;
   onDelete: (id: string) => void;
+  onPin?: (id: string) => void;
 }) {
   const lbRef = useRef<HTMLDivElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
@@ -31,10 +36,9 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
   const closing = useRef(false);
   const [shown, setShown] = useState(false);
   const [asking, setAsking] = useState(false);
-  const fav = useFavoritos();
   // Se guardan como entradas sueltas (como las de la búsqueda); el artista toma la portada como imagen
-  const cid = cancionId(song.title, song.artist), aid = artistaId(song.artist);
-  const favSong = fav.canciones.some((x) => x.id === cid), favArt = fav.artistas.some((x) => x.id === aid);
+  const cancion = { id: cancionId(song.title, song.artist), title: song.title, artist: song.artist, cover: song.cover };
+  const artista = { id: artistaId(song.artist), name: song.artist, image: song.cover };
 
   // Rectángulo de la tarjeta del muro sin el encogido de :active (se mide el layout, no el transform)
   const srcRect = () => {
@@ -56,11 +60,11 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
     const lb = lbRef.current!, card = cardRef.current!;
     const box = lb.getBoundingClientRect();
     const from = srcRect();
-    const K = Math.min((box.width - 40) / from.w, (box.height * 0.68) / from.h, 2.6);
+    const K = Math.min((box.width - 40) / from.w, (box.height * 0.6) / from.h, 2.6);
     const W = from.w * K, H = from.h * K;
     geo.current = {
       w: from.w, h: from.h, K,
-      L: (box.width - W) / 2, T: Math.max(70, (box.height - H) / 2 - 30),
+      L: (box.width - W) / 2, T: Math.max(70, (box.height - H) / 2 - 60), // más arriba: debajo van tres filas de botones
       ox: box.left, oy: box.top,
     };
     // La copia es la MISMA tarjeta del muro (mismo ancho, mismo acomodo de líneas) y solo se
@@ -168,13 +172,16 @@ export default function SongDetail({ song, src, onClose, onDelete }: {
           </>
         ) : (
           <>
-            {/* Favoritos: la canción y su artista (salen en Inicio) */}
-            <button className={favSong ? 'ss-btn lb-fav on' : 'ss-btn lb-fav'} type="button" aria-pressed={favSong}
-              onClick={() => toggleFavCancion({ id: cid, title: song.title, artist: song.artist, cover: song.cover })}><StarIcon filled={favSong} />Canción</button>
-            <button className={favArt ? 'ss-btn lb-fav on' : 'ss-btn lb-fav'} type="button" aria-pressed={favArt}
-              onClick={() => toggleFavArtista({ id: aid, name: song.artist, image: song.cover })}><StarIcon filled={favArt} />Artista</button>
-            <CompartirBoton item={{ tipo: 'letra', cancion: song }} className="ss-btn lb-fav sc-share" etiqueta="Enviar" />
-            <button className="ss-btn lb-del" type="button" onClick={() => setAsking(true)}>Borrar</button>
+            <span className="lb-grp" role="group" aria-label="Canción"><BotonesCancion c={cancion} etiquetas className="ss-btn lb-fav" /></span>
+            {song.artist && <span className="lb-grp" role="group" aria-label={`Artista: ${song.artist}`}><BotonesArtista a={artista} etiquetas className="ss-btn lb-fav" /></span>}
+            <span className="lb-grp">
+              {onPin && (
+                <button className={song.pinned ? 'ss-btn lb-fav lb-pin on' : 'ss-btn lb-fav lb-pin'} type="button" aria-pressed={!!song.pinned}
+                  onClick={() => onPin(song.id)}><PinIcon filled={song.pinned} />{song.pinned ? 'Fijada' : 'Fijar'}</button>
+              )}
+              <CompartirBoton item={{ tipo: 'letra', cancion: song }} className="ss-btn lb-fav sc-share" etiqueta="Enviar" />
+              <button className="ss-btn lb-del" type="button" onClick={() => setAsking(true)}>Borrar</button>
+            </span>
           </>
         )}
       </div>

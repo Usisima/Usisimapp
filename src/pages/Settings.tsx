@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { photoFromFile, profileStore, settingsStore, useProfile, useSettings } from '../data/profile';
 import { loadSongs, saveSongs } from '../data/songs';
 import { moviesStore, useMovies } from '../data/peliculas';
+import { borrarHistorialMusica, useHistorialMusica } from '../data/gustosMusica';
 import { BackIcon, CameraIcon } from '../components/Icons';
 import { goBack } from '../lib/back';
 import { LibrosDriveRow } from '../components/LibrosDriveSheet';
@@ -57,8 +58,10 @@ function ProfileEditor() {
 }
 
 // Fila de «Datos» que borra algo: pide confirmar en la misma fila antes de hacerlo
-function BorrarRow({ label, count, uno, varios, onBorrar }: {
+function BorrarRow({ label, count, uno, varios, onBorrar, vacio, detalle }: {
   label: string; count: number; uno: string; varios: string; onBorrar: () => void;
+  vacio?: string;   // texto sin nada que borrar (por defecto «No hay … guardadas»)
+  detalle?: string; // texto con algo que borrar (por defecto «… en este teléfono»)
 }) {
   const [asking, setAsking] = useState(false);
   const cosas = count === 1 ? `1 ${uno}` : `${count} ${varios}`;
@@ -73,7 +76,7 @@ function BorrarRow({ label, count, uno, varios, onBorrar }: {
   );
   return (
     <button className="set-row" disabled={!count} onClick={() => setAsking(true)}>
-      <span><strong>{label}</strong><small>{count ? `${cosas} en este teléfono` : `No hay ${varios} guardadas`}</small></span>
+      <span><strong>{label}</strong><small>{count ? detalle ?? `${cosas} en este teléfono` : vacio ?? `No hay ${varios} guardadas`}</small></span>
     </button>
   );
 }
@@ -82,6 +85,7 @@ export default function Settings({ onOpenLegal }: { onOpenLegal?: () => void }) 
   const { animatedBg, tabAnim } = useSettings();
   const [songCount, setSongCount] = useState(() => loadSongs().length);
   const movieCount = useMovies().length;
+  const histCount = Object.keys(useHistorialMusica().artistas).length;
 
   return (
     <div className="page settings">
@@ -112,6 +116,9 @@ export default function Settings({ onOpenLegal }: { onOpenLegal?: () => void }) 
           onBorrar={() => { saveSongs([]); setSongCount(0); }} />
         <BorrarRow label="Borrar todas las películas" count={movieCount} uno="película" varios="películas"
           onBorrar={() => moviesStore.set({ list: [] })} />
+        <BorrarRow label="Borrar historial de música" count={histCount} uno="artista" varios="artistas"
+          detalle={`${histCount === 1 ? '1 artista' : `${histCount} artistas`} con los que la app ordena búsquedas y sugerencias`}
+          vacio="Aún no hay historial de artistas" onBorrar={borrarHistorialMusica} />
       </div>
 
       <h2>Legal</h2>

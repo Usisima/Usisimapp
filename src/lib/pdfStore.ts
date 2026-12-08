@@ -55,6 +55,8 @@ const getSnap = () => (snap.vinculados === vinculados && snap.version === versio
 
 /** Libros con PDF vinculado (y un contador que cambia con cada portada o descarga nueva). */
 export const useVinculados = () => useSyncExternalStore(subscribe, getSnap);
+/** Libros con PDF vinculado, sin suscribirse (para leerlo fuera de React). */
+export const vinculadosAhora = () => vinculados;
 
 function setVinculados(v: string[]) {
   vinculados = v;

@@ -338,6 +338,21 @@ export function buildBoneGeometries(s) {
 
 export const voxelMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
 
+// Luces del visor y de las fotos (extras/fotos), las mismas en los dos para que se vean igual.
+// Con Lambert cada luz aporta intensidad/π: así la cara de frente queda cerca de su color tal cual
+// algo por encima (≈ 1,25) y los lados y la parte de abajo más oscuros para que se lea el volumen.
+// Antes el frente se quedaba en ≈ 0,6 y los modelos se veían apagados.
+export function addLights(scene) {
+  scene.add(new THREE.AmbientLight(0xffffff, 1.35));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x808080, 1.8));
+  const key = new THREE.DirectionalLight(0xffffff, 1.75); // desde la cámara, algo arriba
+  key.position.set(-24, 40, -84);
+  scene.add(key);
+  const back = new THREE.DirectionalLight(0xffffff, 0.5); // contraluz: la espalda al girarlo
+  back.position.set(30, 30, 60);
+  scene.add(back);
+}
+
 // Personaje completo: UNA sola malla con esqueleto (SkinnedMesh). Cada vóxel pertenece a un hueso
 // (skinIndex) y la GPU lo mueve con la matriz de ese hueso → 1 llamada de dibujo por personaje
 // en vez de una por hueso. Los huesos guardan directamente la matriz calculada por boneMatrix().

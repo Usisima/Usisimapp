@@ -13,9 +13,6 @@ export function horaCorta(ms: number) {
   return new Date(ms).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' });
 }
 
-/** Hora de una burbuja. */
-export const hora = (ms: number) => new Date(ms).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
-
 /** Separador de día en el chat: «Hoy», «Ayer» o «lunes 3 de marzo». */
 export function diaLargo(ms: number) {
   const hoy = dia(Date.now()), d = dia(ms);

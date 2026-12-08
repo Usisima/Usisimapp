@@ -6,7 +6,7 @@
 >
 > - Casi todo lo que haces en Usisima (tus materias, avance, calificaciones, apuntes, libros, letras, películas y favoritos) se guarda **solo en tu teléfono**. Nadie más lo ve y no se manda a ningún servidor nuestro.
 > - Para buscar canciones, letras y películas, y para descargar libros de una carpeta de Google Drive que alguien te comparta, la app consulta servicios públicos de terceros (Apple iTunes, LRCLIB, Deezer, IMDb, Wikipedia, Wikidata y Google Drive). Ellos reciben lo que buscas y la dirección IP de tu teléfono, pero no tu nombre ni tu cuenta.
-> - Solo si **creas una cuenta** para las funciones sociales (amigos y chats) se guardan en los servidores de Google Firebase tu correo, tu nombre, tu foto, tus amigos, tus mensajes y las partes de tu perfil que decidas compartir. Por defecto no compartes nada más que tu nombre y tu foto.
+> - Solo si **creas una cuenta** para las funciones sociales (amigos y chats) se guardan en los servidores de Google Firebase tu correo, tu nombre, tu foto, tus amigos, tus mensajes y las partes de tu perfil que decidas compartir. Por defecto no compartes nada más que tu nombre y tu foto. Puedes entrar con correo y contraseña o con Google; de Google solo se toman tu correo y tu foto (que puedes cambiar o quitar), no tu nombre.
 > - No hay anuncios, no vendemos tus datos y no usamos herramientas de analítica ni de rastreo.
 > - Puedes ver, corregir y borrar tus datos, y pedir que eliminemos tu cuenta escribiendo a gmz_crz@outlook.com.
 
@@ -36,10 +36,11 @@ Estos datos los escribes o eliges tú y se guardan en el almacenamiento interno 
 | Enlace de la carpeta de Google Drive que pegas, la lista de sus PDF y qué archivo corresponde a cada libro de la bibliografía | Emparejar los libros de esa carpeta con tu bibliografía |
 | Letras: canción, artista, álbum, portada y hasta 8 versos que eliges | Tu muro de letras |
 | Música favorita, películas (vistas, por ver y tus estrellas) y favoritos (matemáticos, temas, materias) | Tus listas y las sugerencias de películas |
+| Historial de música: los artistas que te gustan, con puntos según tus letras, «me gusta», favoritos, artistas que sigues y lo que buscas, y los géneros que más escuchas | Sugerirte música parecida. Se borra en Configuración → Datos → «Borrar historial de música» |
 | Recientes y lo último que abriste; ajustes de apariencia | Que la app recuerde dónde ibas y cómo la prefieres |
 | Copias temporales de búsquedas (por ejemplo, sugerencias de películas durante 6 horas) | Ahorrar datos y que la app vaya más rápido |
 
-**Cuánto tiempo:** mientras no los borres. **Cómo se borran:** desde la app (por ejemplo, en Configuración → Datos puedes borrar todas tus letras o películas, y cada apunte, libro o elemento se puede quitar en su sección), o de una vez borrando los datos de la app en los ajustes de Android o desinstalándola.
+**Cuánto tiempo:** mientras no los borres. **Cómo se borran:** desde la app (por ejemplo, en Configuración → Datos puedes borrar todas tus letras, tus películas o tu historial de música, y cada apunte, libro o elemento se puede quitar en su sección), o de una vez borrando los datos de la app en los ajustes de Android o desinstalándola.
 
 **Copia de seguridad de Android:** si tienes activada la copia de seguridad de Google en tu teléfono, Android puede incluir estos datos en la copia de tu cuenta de Google, según la configuración de tu dispositivo. Esa copia la administra Google conforme a sus propias condiciones, no el responsable.
 
@@ -49,14 +50,15 @@ Algunas funciones necesitan internet. Cuando las usas, tu teléfono se conecta *
 
 | Servicio | Cuándo se usa | Qué recibe |
 |---|---|---|
-| Apple iTunes Search (Apple) | Buscar canciones para el muro de letras y la música favorita; portadas | Lo que escribes en la búsqueda; las portadas se descargan de servidores de Apple |
+| Apple iTunes Search (Apple) | Buscar canciones para el muro de letras y la música favorita; portadas; sugerencias de música | Lo que escribes en la búsqueda y, para sugerencias, nombres de artistas de tu historial (sin ningún dato tuyo); las portadas se descargan de servidores de Apple |
 | LRCLIB (lrclib.net) | Traer la letra de la canción que eliges | Título, artista, álbum y duración de esa canción |
-| Deezer | Foto de los artistas que buscas | El nombre del artista que buscas |
+| Deezer | Foto de los artistas que buscas; sugerencias de música (artistas parecidos) | El nombre del artista que buscas y, para sugerencias, nombres e identificadores de Deezer de artistas de tu historial (sin ningún dato tuyo) |
 | IMDb (Amazon) | Buscar películas, sus datos y pósters | Lo que escribes; el identificador de las películas sugeridas |
 | Wikipedia (Fundación Wikimedia) | Respaldo de la búsqueda de películas y sugerencias | Lo que escribes; para sugerencias, hasta 3 títulos de tus películas |
 | Wikidata (Fundación Wikimedia) | Sugerencias de películas parecidas | Los identificadores de IMDb de hasta 12 de tus películas mejor calificadas |
-| Google Drive (Google) | Solo si pegas el enlace de una carpeta pública de Drive: leer la lista de sus archivos (con la vista pública de carpetas de Drive), ver la portada de cada libro y descargar el PDF cuando lo abres | El identificador de la carpeta y de los archivos que pides. La app no inicia sesión en Google ni usa tu cuenta de Google |
+| Google Drive (Google) | Solo si pegas el enlace de una carpeta pública de Drive: leer la lista de sus archivos (con la vista pública de carpetas de Drive), ver la portada de cada libro y descargar el PDF cuando lo abres | El identificador de la carpeta y de los archivos que pides. Para Drive, la app no inicia sesión en Google ni usa tu cuenta de Google, aunque hayas entrado a la parte social con Google |
 | Google Firebase (Google) | Solo si usas las funciones sociales (sección 5) | Lo descrito en la sección 5 |
+| Inicio de sesión con Google (Google) | Solo si eliges «Entrar con Google» para la parte social | Google sabe que entraste a Usisima con tu cuenta de Google (sección 5) |
 
 Estos servicios pueden estar fuera de México (principalmente en Estados Unidos). Las imágenes que muestra la app (portadas, pósters, fotos) se cargan desde los servidores de esos mismos servicios.
 
@@ -68,7 +70,7 @@ Si creas una cuenta, usamos **Firebase**, un servicio de Google LLC (Authenticat
 
 | Dato | Para qué | Quién lo ve |
 |---|---|---|
-| Correo electrónico y contraseña | Crear tu cuenta e iniciar sesión | La contraseña la guarda Firebase cifrada: nadie, ni el responsable, puede leerla. El correo no se muestra a otros usuarios |
+| Correo electrónico y contraseña, o tu cuenta de Google | Crear tu cuenta e iniciar sesión. Puedes entrar con correo y contraseña o con Google; si entras con Google no hay contraseña de Usisima | La contraseña la guarda Firebase cifrada: nadie, ni el responsable, puede leerla. El correo no se muestra a otros usuarios |
 | Identificador interno de tu cuenta | Relacionar tus datos | Nadie lo ve en la app. Si alguien te denuncia, su correo de denuncia incluye tu identificador y el del chat (ver las [Normas de la comunidad](comunidad.md)) |
 | Aceptación de los Términos, este Aviso y las Normas: versión aceptada, fecha y la edad que declaras (18 o más, o menor de 18 con permiso) | Dejar constancia de tu aceptación y de la edad declarada | Solo tú y, de forma técnica, el responsable |
 | Nombre (hasta 40 caracteres) y foto de perfil reducida | Que tus amigos te reconozcan | Tus amigos, quien te mande o reciba una solicitud de amistad y quien conozca tu código |
@@ -78,6 +80,8 @@ Si creas una cuenta, usamos **Firebase**, un servicio de Google LLC (Authenticat
 | Mensajes de chat (texto de hasta 2,000 caracteres, no se pueden editar) y tarjetas que compartes (una letra, canción, película, materia o matemático) | Conversar con tus amigos | Las dos personas del chat, mientras sean amigas |
 | Fechas (alta de la cuenta, de cada mensaje, de cada solicitud) y contador de mensajes sin leer | Ordenar y avisar de lo nuevo | Tú y, en los chats, la otra persona |
 | Datos técnicos que registra Firebase (dirección IP, tipo de dispositivo, fechas de inicio de sesión) | Seguridad y prevención de abusos | Google y, de forma técnica, el responsable |
+
+**Si entras con Google:** en el teléfono Android se usa el administrador de credenciales del sistema (Credential Manager) y en la versión web una ventana de Google; tú eliges la cuenta y Google confirma tu identidad a Firebase. De tu cuenta de Google **solo se toman el correo**, para identificar tu cuenta, **y la foto de perfil**, que se baja una vez, se reduce y se guarda en Firestore como tu foto de Usisima; puedes cambiarla o quitarla cuando quieras. **Tu nombre no se toma de Google**: lo eliges tú al crear la cuenta. No pedimos acceso a tus contactos, tu Drive, tu Gmail ni ningún otro servicio de Google. Google trata ese inicio de sesión conforme a su propia política de privacidad, y puedes quitar el acceso de Usisima desde la configuración de tu cuenta de Google (Seguridad → Apps y servicios de terceros); eso no borra tu cuenta de Usisima (para eso, ver [Cómo eliminar tu cuenta y tus datos](eliminar-cuenta.md)).
 
 Tu teléfono también guarda una copia local de estos datos (tu sesión y una caché de lo último cargado) para que la app funcione sin conexión. Esa caché se vacía al cerrar sesión o al borrar la cuenta.
 
@@ -115,6 +119,7 @@ Las funciones que solo guardan datos en el teléfono se pueden usar a cualquier 
 
 - **Con tus amigos**, lo que tú decides mostrar (sección 5).
 - **Con Google (Firebase)**, como encargado que guarda los datos de la cuenta por cuenta del responsable.
+- **Con Google, como proveedor de identidad**, si eliges entrar con Google: Google confirma quién eres y, por su parte, sabe que usas Usisima.
 - **Con los servicios de la sección 4**, solo lo necesario para la búsqueda o descarga que pides.
 - **Con autoridades**, cuando una ley o una orden de autoridad competente lo exija.
 
@@ -144,6 +149,6 @@ Las conexiones de la app con los servicios externos usan HTTPS. Los datos de la 
 
 ## 12. Cambios a este aviso
 
-Si cambia lo que la app hace con tus datos, actualizaremos este aviso y su fecha. Si el cambio es importante (por ejemplo, una nueva finalidad o un nuevo tipo de dato), te avisaremos dentro de la app antes de que entre en vigor. Si en el futuro se agregan el inicio de sesión con Google o las notificaciones, este aviso se actualizará antes de activarlos.
+Si cambia lo que la app hace con tus datos, actualizaremos este aviso y su fecha. Si el cambio es importante (por ejemplo, una nueva finalidad o un nuevo tipo de dato), te avisaremos dentro de la app antes de que entre en vigor. El inicio de sesión con Google ya está disponible y se describe en la sección 5. Si en el futuro se agregan las notificaciones, este aviso se actualizará antes de activarlas.
 
 La versión vigente siempre está dentro de la app (Configuración → Legal) y en [URL PÚBLICA DE LOS TEXTOS LEGALES]/privacidad.html.

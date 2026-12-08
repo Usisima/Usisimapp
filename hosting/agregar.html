@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>Agrégame en Usisima</title>
+  <meta property="og:title" content="Agrégame en Usisima">
+  <meta property="og:description" content="Toca para abrir Usisima y agregarme como amigo.">
+  <style>
+    /* Página de invitación (Firebase Hosting). Si el teléfono tiene Usisima y el enlace está
+       verificado (assetlinks.json), Android abre la app directo y esta página ni se ve. Si no,
+       ofrece abrirla con el botón o copiar el código para escribirlo en Amigos → Agregar. */
+    :root { color-scheme: dark; --bg: #000; --text: #f2f2f2; --muted: #9a9a9a; --accent: #8ab4ff; --glass: rgba(255,255,255,.07); --borde: rgba(255,255,255,.12); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    main { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: 18px; max-width: 420px; margin: 0 auto; padding: 32px 16px calc(32px + env(safe-area-inset-bottom)); }
+    h1 { margin: 0; font-size: 26px; line-height: 1.2; }
+    p { margin: 0; color: var(--muted); }
+    .codigo { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-radius: 18px; background: var(--glass); border: 1px solid var(--borde); }
+    .codigo b { font: 700 28px/1 ui-monospace, 'DM Mono', monospace; letter-spacing: .18em; }
+    button, a.btn { appearance: none; border: 1px solid var(--borde); background: var(--glass); color: var(--text); font: inherit; font-weight: 600; padding: 12px 16px; border-radius: 999px; cursor: pointer; text-decoration: none; text-align: center; }
+    a.btn.primario { background: var(--text); color: #000; border-color: transparent; }
+    .pasos { padding-left: 20px; margin: 0; color: var(--muted); }
+    .pasos li + li { margin-top: 4px; }
+    .ok { color: var(--accent); min-height: 1.5em; }
+    .error { color: #ff8a80; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Te invitaron a Usisima</h1>
+    <div id="con-codigo" hidden>
+      <p style="margin-bottom:12px">Agrega a tu amigo con este código:</p>
+      <div class="codigo"><b id="codigo"></b><button type="button" id="copiar">Copiar</button></div>
+      <p class="ok" id="aviso" role="status"></p>
+    </div>
+    <p id="sin-codigo" class="error" hidden>Este enlace no trae un código válido. Pídele a tu amigo que te lo comparta otra vez.</p>
+    <a class="btn primario" id="abrir" href="#" hidden>Abrir en Usisima</a>
+    <ol class="pasos">
+      <li>Si ya tienes Usisima, toca «Abrir en Usisima».</li>
+      <li>Si no se abre, entra en Usisima → Amigos → Agregar y escribe (o pega) el código.</li>
+    </ol>
+  </main>
+  <script>
+    // El código va en la ruta (/agregar/ABC2345) o en ?c=. Mismo alfabeto que la app (sin 0, 1, I, L, O).
+    (function () {
+      var ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+      var m = location.pathname.match(/agregar\/([A-Za-z0-9]{7})/) || location.search.match(/[?&]c=([A-Za-z0-9]{7})/);
+      var c = m ? m[1].toUpperCase() : '';
+      var valido = c.length === 7 && c.split('').every(function (x) { return ABC.indexOf(x) >= 0; });
+      if (!valido) { document.getElementById('sin-codigo').hidden = false; return; }
+      document.getElementById('con-codigo').hidden = false;
+      document.getElementById('codigo').textContent = c;
+      document.title = 'Agrégame en Usisima · ' + c;
+
+      // Android: intent:// abre la app por su esquema usisima:// (aunque el enlace https no esté
+      // verificado). Si no está instalada, Chrome se queda en esta página (browser_fallback_url).
+      var abrir = document.getElementById('abrir');
+      var android = /Android/i.test(navigator.userAgent);
+      abrir.href = android
+        ? 'intent://agregar/' + c + '#Intent;scheme=usisima;package=com.usisima.app;S.browser_fallback_url=' + encodeURIComponent(location.origin + '/agregar/' + c + '?sinapp=1') + ';end'
+        : 'usisima://agregar/' + c;
+      abrir.hidden = false;
+      if (/sinapp=1/.test(location.search)) {
+        document.getElementById('aviso').textContent = 'No encontramos Usisima en este teléfono. Instálala y escribe el código en Amigos.';
+      }
+
+      document.getElementById('copiar').addEventListener('click', function () {
+        var aviso = document.getElementById('aviso');
+        var hecho = function () { aviso.textContent = 'Código copiado.'; };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(c).then(hecho, function () { aviso.textContent = 'Mantén presionado el código para copiarlo.'; });
+        } else {
+          aviso.textContent = 'Mantén presionado el código para copiarlo.';
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

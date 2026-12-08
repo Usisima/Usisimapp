@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Background from './components/Background';
 import BottomNav, { type Tab } from './components/BottomNav';
 import MiniPlayer, { loadNow, saveNow, type Now } from './components/MiniPlayer';
@@ -15,18 +15,22 @@ import MateriaPage from './pages/MateriaPage';
 import PdfViewer from './pages/PdfViewer';
 import Social from './pages/social/Social';
 import Legal from './pages/legal/Legal';
+import Calendario from './pages/Calendario';
 import { setPdfOpener, type PdfFuente } from './lib/pdf';
 import { SEMESTRES, pushMateriaReciente, type Materia } from './data/materias';
 import { MATES, type Mate } from './data/mates';
 import { type Item } from './data/mock';
 import { pushRecent, settingsStore, useSettings } from './data/profile';
 import { setBackFallback, useBackHandler } from './lib/back';
+import { escucharEnlaces } from './data/social/enlaces';
 import { preloadMates, preloadMaterias } from './lib/preload';
 import { stopScroll } from './lib/tap';
 
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
 // Pantallas que conservan la búsqueda: un resultado abierto desde Buscar y lo que se abre desde él
 const KEEP_SEARCH: Tab[] = ['search', 'mate', 'materia', 'pdf'];
+// Pantallas cuyo «atrás» lleva siempre a Inicio (se abren desde Inicio o desde el menú lateral)
+const BACK_HOME: Tab[] = ['calendario', 'campus'];
 
 // fwd: la nueva entra por la derecha y la anterior sale por la izquierda; back: al revés
 // up: abierta desde el reproductor, sube desde abajo; down: al regresar de ella, baja
@@ -42,11 +46,57 @@ function sides(box: HTMLElement, full = false): CSSProperties {
   return full ? { left: 0, width: box.clientWidth, paddingLeft: l, paddingRight: r } : { left: l, width: box.clientWidth - l - r };
 }
 
+// Campus trae su visor 3D (three.js y trabajadores): va en su propio trozo, fuera del arranque. Se
+// descarga en segundo plano unos segundos después de abrir la app; ya cargado se usa directo, sin
+// Suspense, así al abrirlo no hay ni un fotograma vacío. Si se abre antes, Suspense sin relleno.
+type CampusTipo = typeof import('./pages/campus/Campus').default;
+let CampusListo: CampusTipo | null = null;
+const cargarCampus = () => import('./pages/campus/Campus').then((m) => { CampusListo = m.default; return m; });
+const CampusLazy = lazy(cargarCampus);
+
+// Antes de soltar el deslizamiento: las imágenes que se ven de la página que entra, ya decodificadas.
+// Sin esto la página se pinta un fotograma sin ellas (decoding="async", loading="lazy" o los fondos
+// --blur en CSS) y aparecen de golpe a media animación. Como mucho `max` ms: una imagen de la red que
+// tarda no detiene la transición (sigue cargando y aparece cuando llegue, como antes).
+const enEspera: HTMLImageElement[] = [];
+function imagenesListas(root: HTMLElement | null, max: number): Promise<unknown> {
+  if (!root) return Promise.resolve();
+  const vh = window.innerHeight, tareas: Promise<unknown>[] = [], vistas = new Set<string>();
+  // Solo lo que queda a la vista en vertical (en horizontal la página aún está fuera, deslizada)
+  const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < vh && r.height > 0; };
+  const calentar = (src: string) => {
+    if (!src || vistas.has(src) || tareas.length >= 24) return;
+    vistas.add(src);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    enEspera.push(img); // referencia viva mientras decodifica
+    tareas.push(img.decode().catch(() => {}).finally(() => { const i = enEspera.indexOf(img); if (i >= 0) enEspera.splice(i, 1); }));
+  };
+  for (const img of root.querySelectorAll('img')) {
+    if (tareas.length >= 24) break;
+    if (!img.getAttribute('src') || !visible(img)) continue;
+    // Las perezosas aún no piden su archivo: se calienta la caché con una copia
+    if (img.loading === 'lazy' && !img.complete) calentar(img.currentSrc || img.src);
+    else tareas.push(img.decode().catch(() => {}));
+  }
+  // Fondos en CSS que llegan por estilo en línea (--blur, --cover, --bg-img…)
+  for (const el of root.querySelectorAll<HTMLElement>('[style*="url("]')) {
+    if (tareas.length >= 24) break;
+    if (!visible(el)) continue;
+    for (const m of (el.getAttribute('style') ?? '').matchAll(/url\(["']?([^"')]+)["']?\)/g)) calentar(m[1]);
+  }
+  if (!tareas.length) return Promise.resolve();
+  return Promise.race([Promise.all(tareas), new Promise((r) => setTimeout(r, max))]);
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   // La dirección se decide al navegar (no con el ajuste), así cambiarlo no reinicia la página actual
   const [dir, setDir] = useState<Dir>('static');
   const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
   // Pausa de dos cuadros al cambiar: la página nueva se monta y se dibuja antes de que arranque
   // el deslizamiento, así el primer cuadro (el más caro) no se come el inicio de la animación.
   const [hold, setHold] = useState(false);
@@ -108,7 +158,7 @@ export default function App() {
     // En vertical (up/down) la que sale se recorta a lo que se ve en pantalla: si es larga, al subir
     // una pantalla su parte de abajo seguiría tapando a la nueva
     const vertical = d === 'up' || d === 'down';
-    setLeaving(d !== 'static' && el && box && next !== leaving?.tab
+    setLeaving(d !== 'static' && el && box && next !== leavingRef.current?.tab
       ? { tab: cur, dir: d, style: vertical
         ? { position: 'absolute', top: nextScroll.current, ...sides(box, true), height: box.clientHeight, overflow: 'hidden', '--shift': `${el.offsetTop - box.scrollTop}px` } as CSSProperties
         : { position: 'absolute', top: el.offsetTop - box.scrollTop + nextScroll.current, ...sides(box) } }
@@ -124,15 +174,31 @@ export default function App() {
 
   useEffect(() => {
     if (!hold) return;
-    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => setHold(false)); });
-    return () => cancelAnimationFrame(raf);
-  }, [hold, tab]);
+    let vivo = true;
+    const listas = imagenesListas(pageRef.current, 160);
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => { listas.then(() => { if (vivo) setHold(false); }); }); });
+    return () => { vivo = false; cancelAnimationFrame(raf); };
+  }, [hold, tab, mate]);
 
   // Portadas de tus materias (ya) y de optativas, fotos de los matemáticos y visor 3D, en segundo plano
-  useEffect(() => { preloadMaterias(); preloadMates(); }, []);
+  useEffect(() => {
+    preloadMaterias(); preloadMates();
+    const t = setTimeout(() => {
+      const ir = () => { cargarCampus().catch(() => {}); };
+      if ('requestIdleCallback' in window) requestIdleCallback(ir, { timeout: 4000 }); else ir();
+    }, 5000);
+    return () => clearTimeout(t);
+  }, []);
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
   useEffect(() => setBackFallback(() => {
+    if (BACK_HOME.includes(tabRef.current)) {
+      // Siempre a Inicio; el historial se recorta hasta él (o se vacía si no estaba)
+      const i = backStack.current.indexOf('home');
+      backStack.current = i >= 0 ? backStack.current.slice(0, i) : [];
+      changeTab('home', false, true);
+      return true;
+    }
     const prev = backStack.current.pop() ?? (tabRef.current !== 'home' ? 'home' : undefined);
     if (!prev) return false;
     changeTab(prev, false, true);
@@ -189,27 +255,77 @@ export default function App() {
   useEffect(() => { if (tab === 'mate' && !switching) pushRecent(mate.id); }, [tab, mate, switching]);
   useEffect(() => { if (tab === 'materia' && !switching) pushMateriaReciente(materia.id); }, [tab, materia, switching]);
 
+  // Las páginas reciben funciones estables que llaman a la versión más reciente de cada acción: así
+  // su elemento puede guardarse (abajo) sin quedarse con un cierre viejo.
+  const acciones = useRef({ changeTab, openMate, openMateria, openRelated, setCurrent });
+  acciones.current = { changeTab, openMate, openMateria, openRelated, setCurrent };
+  const cb = useMemo(() => {
+    const a = acciones;
+    return {
+      select: (item: Item) => a.current.setCurrent(item),
+      navigate: (n: Tab) => a.current.changeTab(n),
+      openMate: (m: Mate) => a.current.openMate(m),
+      openMateria: (m: Materia) => a.current.openMateria(m),
+      openMateriaTema: (m: Materia, tema?: string) => a.current.openMateria(m, false, tema),
+      openRelated: (m: Mate) => a.current.openRelated(m),
+      openLegal: () => a.current.changeTab('legal'),
+    };
+  }, []);
+
+  // Enlaces para agregar amigos (https://usisima-99092.web.app/agregar… o usisima://agregar…): abren
+  // la parte social, que toma el código pendiente (enlaces.ts no carga Firebase)
+  useEffect(() => escucharEnlaces(() => acciones.current.changeTab('social')), []);
+
   const page = (t: Tab, leave = false, leavingMate?: Mate) => {
     switch (t) {
-      case 'home': return <Home onSelect={setCurrent} onNavigate={(n) => changeTab(n)} onOpenMate={(m) => openMate(m)} onOpenMateria={(m, tema) => openMateria(m, false, tema)} />;
-      case 'search': return <Search active={!leave} onOpenMate={(m) => openMate(m)} onOpenMateria={(m) => openMateria(m)} />;
-      case 'library': return <Library active={!leave} onOpenMateria={(m) => openMateria(m)} />;
-      case 'lyrics': return <Lyrics onSelect={setCurrent} />;
-      case 'profile': return <Profile onNavigate={(n) => changeTab(n)} />;
+      case 'home': return <Home onSelect={cb.select} onNavigate={cb.navigate} onOpenMate={cb.openMate} onOpenMateria={cb.openMateriaTema} />;
+      case 'search': return <Search active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} />;
+      case 'library': return <Library active={!leave} onOpenMateria={cb.openMateria} />;
+      case 'lyrics': return <Lyrics onSelect={cb.select} />;
+      case 'profile': return <Profile onNavigate={cb.navigate} />;
       case 'peliculas': return <Peliculas />;
-      case 'settings': return <Settings onOpenLegal={() => changeTab('legal')} />;
-      case 'mate': return <MatePage mate={leavingMate ?? mate} onOpenMate={openRelated} />;
+      case 'settings': return <Settings onOpenLegal={cb.openLegal} />;
+      case 'mate': return <MatePage mate={leavingMate ?? mate} onOpenMate={cb.openRelated} />;
       case 'materia': return <MateriaPage materia={materia} temaId={temaId} desdePdf={desdePdf.current} />;
       case 'pdf': return <PdfViewer fuente={pdf} active={!leave} />;
-      case 'social': return <Social active={!leave} onOpenMate={(m) => openMate(m)} onOpenMateria={(m) => openMateria(m)} onNavigate={(n) => changeTab(n)} />;
+      case 'social': return <Social active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} onNavigate={cb.navigate} />;
       case 'legal': return <Legal />;
+      case 'calendario': return <Calendario active={!leave} onOpenMateria={cb.openMateria} />;
+      case 'campus': {
+        // La forma se decide al entrar y se mantiene mientras siga montada (cambiarla la remontaría)
+        campusModo.current ??= CampusListo ? 'directo' : 'lazy';
+        return campusModo.current === 'directo' && CampusListo ? <CampusListo active={!leave} />
+          : <Suspense fallback={null}><CampusLazy active={!leave} /></Suspense>;
+      }
     }
+  };
+  // Elemento de cada página guardado mientras no cambien sus props: React reconoce el mismo objeto y no
+  // vuelve a renderizar la página. Al cambiar de pantalla App se renderiza tres veces seguidas (sale
+  // la anterior, se suelta la pausa, termina); la del medio cae justo en el primer fotograma del
+  // deslizamiento y rehacer ahí Inicio o Biblioteca enteras se comía ese fotograma. Las páginas
+  // siguen actualizándose solas con sus almacenes (useSyncExternalStore / estado propio).
+  const cache = useRef(new Map<string, { deps: unknown[]; el: ReactNode }>());
+  const campusModo = useRef<'directo' | 'lazy' | null>(null);
+  const cached = (k: string, t: Tab, leave: boolean, leavingMate?: Mate) => {
+    const deps: unknown[] = t === 'mate' ? [leave, leavingMate ?? mate]
+      : t === 'materia' ? [leave, materia, temaId, desdePdf.current]
+      : t === 'pdf' ? [leave, pdf]
+      : [leave];
+    const prev = cache.current.get(k);
+    if (prev && prev.deps.length === deps.length && prev.deps.every((d, i) => Object.is(d, deps[i]))) return prev.el;
+    const el = page(t, leave, leavingMate);
+    cache.current.set(k, { deps, el });
+    return el;
   };
 
   // Mismas claves (la pestaña) para la que entra y la que sale: React conserva la instancia.
   // La del matemático lleva además su id: de uno a otro son dos páginas que se deslizan a la vez.
   const keyOf = (t: Tab, m: Mate = mate) => (t === 'mate' ? `mate:${m.id}` : t);
   const shown: { t: Tab; leave: boolean }[] = leaving ? [{ t: leaving.tab, leave: true }, { t: tab, leave: false }] : [{ t: tab, leave: false }];
+  // Lo guardado de las páginas que ya no están se suelta
+  const vivas = new Set(shown.map(({ t, leave }) => keyOf(t, leave ? leaving!.mate : mate)));
+  for (const k of cache.current.keys()) if (!vivas.has(k)) cache.current.delete(k);
+  if (!vivas.has('campus')) campusModo.current = null;
 
   return (
     <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}`}>
@@ -218,10 +334,10 @@ export default function App() {
         {shown.map(({ t, leave }) => leave ? (
           <div key={keyOf(t, leaving!.mate)} className={`page-anim leave ${leaving!.dir}${hold ? ' hold' : ''}`} style={leaving!.style} aria-hidden
             onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLeaving(null); }}>
-            {page(t, true, leaving!.mate)}
+            {cached(keyOf(t, leaving!.mate), t, true, leaving!.mate)}
           </div>
         ) : (
-          <div key={keyOf(t)} ref={pageRef} className={`page-anim enter ${dir}${hold ? ' hold' : ''}`}>{page(t)}</div>
+          <div key={keyOf(t)} ref={pageRef} className={`page-anim enter ${dir}${hold ? ' hold' : ''}`}>{cached(keyOf(t), t, false)}</div>
         ))}
       </main>
       {now && tab !== 'pdf' && <MiniPlayer now={now} onOpen={openNow} />}

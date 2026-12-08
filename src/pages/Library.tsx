@@ -112,6 +112,12 @@ function useBarraBusqueda(chipsRef: RefObject<HTMLDivElement | null>) {
     else slideBelow(-(chips.getBoundingClientRect().top - before), 0);
     bar.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.97)' }, { opacity: 1, transform: 'none' }], EASE);
     input.focus({ preventScroll: true });
+    // Respaldo: si algo le quitó el foco en este mismo toque (el mousedown de compatibilidad que el
+    // navegador manda tras el pointerup), se vuelve a enfocar en el siguiente cuadro, aún dentro de la
+    // activación del gesto, para que el teclado de Android se abra.
+    requestAnimationFrame(() => {
+      if (inputRef.current && document.activeElement !== inputRef.current) inputRef.current.focus({ preventScroll: true });
+    });
   };
   const close = () => {
     const bar = barRef.current, chips = chipsRef.current;
@@ -144,7 +150,7 @@ interface CardProps {
   item: Item; lista: boolean; editing: boolean; fav: boolean; lazy: boolean;
   covers: Record<string, number>; custom: Record<string, CustomCover>; onTap: () => void;
 }
-// Tarjeta de materia: portada de disco y píldora con nombre, créditos y clave (en la lista, en fila)
+// Tarjeta de materia: portada de disco y píldora con el nombre (en la lista, en fila y con créditos y clave)
 function MateriaCard({ item: { m, tag }, lista, editing, fav, lazy, covers, custom, onTap }: CardProps) {
   const c = materiaColor(m, covers, custom);
   const blur = materiaBlur(m, covers, custom);
@@ -158,9 +164,10 @@ function MateriaCard({ item: { m, tag }, lista, editing, fav, lazy, covers, cust
       {/* Siempre en el DOM y solo se muestra con .editing: activar la edición no
           inserta 255 elementos ni repinta las tarjetas (eso hacía parpadear la pestaña) */}
       <i className="materia-edit" aria-hidden><PencilIcon /></i>
+      {/* En portadas solo el nombre; créditos y clave quedan en la vista lista */}
       <span className="materia-pill">
         <strong>{m.name}</strong>
-        <small>{sub(m)}</small>
+        {lista && <small>{sub(m)}</small>}
       </span>
     </button>
   );
@@ -221,7 +228,10 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
         <Avatar />
         <h1 className="page-title">Tus materias</h1>
         <button className={searching ? 'icon-btn on' : 'icon-btn'} aria-label={searching ? 'Cerrar búsqueda' : 'Buscar materias'}
-          aria-pressed={searching} {...tapProps(() => (searching ? search.close() : search.open()))}><SearchIcon /></button>
+          aria-pressed={searching} {...tapProps(() => (searching ? search.close() : search.open()))}
+          // tapProps abre la barra en el pointerup y enfoca el campo; el mousedown de compatibilidad que
+          // Android manda después le daba el foco a este botón y cerraba el teclado recién abierto
+          onMouseDown={(e) => e.preventDefault()}><SearchIcon /></button>
         <button className="icon-btn" aria-label="Añadir optativa" {...tapProps(() => setAdding({}))}><PlusIcon /></button>
       </header>
 

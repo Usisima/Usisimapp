@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.usisima.app",
+      "sha256_cert_fingerprints": [
+        "6A:36:38:22:E5:F2:3C:C1:2B:80:60:A6:43:FE:E7:EC:F3:23:53:E0:1E:A4:94:7E:B7:50:FD:02:64:02:73:E1"
+      ]
+    }
+  }
+]

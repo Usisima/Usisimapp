@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon } from '../../components/Icons';
-import { aceptarTerminos, salir, type Edad } from '../../data/social';
+import FotoPersona from '../../components/social/FotoPersona';
+import { photoFromFile, profileStore } from '../../data/profile';
+import { LIM, aceptarTerminos, completarAlta, fotoDeGoogle, salir, type Edad } from '../../data/social';
 import { useSheet } from '../../lib/sheet';
+import { abrirGaleria } from './galeria';
 import { DocumentoLegal, type DocLegal } from '../legal/Legal';
 
 // Aceptación al crear la cuenta: edad declarada y casilla de Términos, Aviso de privacidad y Normas
@@ -75,7 +78,14 @@ export function HojaLegal({ id, onClose }: { id: DocLegal; onClose: () => void }
   );
 }
 
-/** Pantalla para una cuenta que entra por primera vez sin haber aceptado en este teléfono. */
+const SIN_NOMBRE = 'Usuario'; // el nombre que trae el perfil mientras no se pone uno
+
+/**
+ * Pantalla para una cuenta que entra por primera vez sin haber aceptado en este teléfono (la de
+ * Google recién creada, o la de correo abierta en otro teléfono) o cuando cambian los textos. Si aún
+ * no tiene perfil, aquí también se eligen el nombre y la foto: la de Google viene puesta (si la
+ * hay) y se puede cambiar o quitar.
+ */
 export function AceptarTerminos({ edadInicial, renovar = false, onCuenta }: {
   /** Edad que declaró la vez anterior (la casilla, en cambio, empieza sin marcar). */
   edadInicial?: Edad;
@@ -87,16 +97,59 @@ export function AceptarTerminos({ edadInicial, renovar = false, onCuenta }: {
   const [edad, setEdad] = useState<EdadElegida>(edadInicial ?? null);
   const [acepto, setAcepto] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const alta = !renovar;
+  const local = profileStore.get();
+  const [nombre, setNombre] = useState(local.name === SIN_NOMBRE ? '' : local.name);
+  const [foto, setFoto] = useState<string | null>(local.photo);
+  const [buscandoFoto, setBuscandoFoto] = useState(alta);
+  const tocada = useRef(false); // ya la cambió o la quitó: la de Google no la pisa
+  const archivo = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!alta) return;
+    let vivo = true;
+    fotoDeGoogle().then((f) => {
+      if (!vivo) return;
+      if (f && !tocada.current) setFoto(f);
+      setBuscandoFoto(false);
+    });
+    return () => { vivo = false; };
+  }, [alta]);
+
+  const elegirFoto = async (f: File | undefined) => {
+    if (!f) return;
+    try { tocada.current = true; setFoto(await photoFromFile(f)); } catch { setError('No se pudo abrir esa imagen.'); }
+  };
   const seguir = () => {
+    if (alta && !nombre.trim()) { setError('Escribe tu nombre: así te verán tus amigos.'); return; }
     const e = errorAceptacion(edad, acepto);
     if (e) { setError(e); return; }
-    aceptarTerminos(edad as Edad);
+    if (alta) completarAlta(edad as Edad, nombre, foto);
+    else aceptarTerminos(edad as Edad);
   };
   return (
     <div className="sc-entrar">
       <p className="muted sc-intro">{renovar
         ? 'Actualizamos los Términos, el Aviso de privacidad o las Normas de la comunidad. Léelos y acéptalos para seguir usando Amigos y los chats.'
-        : 'Antes de terminar de crear tu perfil en Amigos, confirma tu edad y acepta las condiciones.'}</p>
+        : 'Para terminar de crear tu perfil en Amigos, elige cómo te verán, confirma tu edad y acepta las condiciones.'}</p>
+      {alta && (
+        <div className="sc-alta">
+          <div className="sc-alta-foto">
+            <FotoPersona nombre={nombre || '?'} foto={foto} size={72} />
+            <span className="sc-alta-btns">
+              <button type="button" className="chip" onClick={async () => { if (!(await abrirGaleria(archivo.current))) setError('Toca otra vez «Poner foto» para abrir tu galería.'); }}>{foto ? 'Cambiar foto' : 'Poner foto'}</button>
+              {foto && <button type="button" className="chip" onClick={() => { tocada.current = true; setFoto(null); }}>Quitar</button>}
+              {buscandoFoto && !foto && <small className="muted">Buscando tu foto…</small>}
+            </span>
+            <input ref={archivo} type="file" accept="image/*" hidden onChange={(e) => { elegirFoto(e.target.files?.[0]); e.target.value = ''; }} />
+          </div>
+          <label className="sc-alta-nombre">
+            <span>Tu nombre</span>
+            <input className="ss-q" value={nombre} maxLength={LIM.nombre} autoComplete="name" autoCapitalize="words" placeholder="¿Cómo te llamas?"
+              onChange={(e) => { setNombre(e.target.value); setError(null); }} />
+          </label>
+        </div>
+      )}
       <CamposAceptacion edad={edad} setEdad={(v) => { setEdad(v); setError(null); }} acepto={acepto} setAcepto={(v) => { setAcepto(v); setError(null); }} />
       {error && edad !== 'menor-13' && <p className="sc-error" role="alert">{error}</p>}
       <button type="button" className="ss-btn ss-primary sc-submit sc-ancho" disabled={edad === 'menor-13'} onClick={seguir}>Continuar</button>

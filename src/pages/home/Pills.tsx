@@ -1,0 +1,48 @@
+import { useState, type CSSProperties } from 'react';
+import { CalendarIcon, ChevronIcon } from '../../components/Icons';
+import { avanceSemestre, fechaLarga, hoyIso, ordenarPendientes, useCalendario } from '../../data/calendario';
+import { cuando } from '../calendario/piezas';
+
+// Pills de Inicio que llevan a otras páginas: el calendario (avance del semestre, hoy y lo próximo
+// que vence) y el campus (foto de portada a lo ancho).
+
+export function CalendarioPill({ onOpen }: { onOpen: () => void }) {
+  const { semestre, pendientes } = useCalendario();
+  const hoy = hoyIso();
+  const a = avanceSemestre(semestre, hoy);
+  const prox = ordenarPendientes(pendientes.filter((p) => !p.hecha && p.fecha && p.fecha >= hoy))[0];
+  const estado = a.antes ? `Empieza ${a.falta === 1 ? 'mañana' : `en ${a.falta} días`}`
+    : a.termino ? 'Semestre terminado'
+    : a.restantes === 0 ? 'Último día' : `Faltan ${a.restantes} día${a.restantes === 1 ? '' : 's'}`;
+  return (
+    <button type="button" className="home-cal glass" onClick={onOpen} style={{ '--pct': `${a.pct}%` } as CSSProperties}
+      aria-label={`Calendario. Hoy ${fechaLarga(hoy, true)}. ${a.pct} % del semestre. ${estado}`}>
+      <span className="home-cal-ico"><CalendarIcon /></span>
+      <span className="home-cal-text">
+        <span className="home-cal-top">
+          <b>{fechaLarga(hoy, true).replace(/^./, (c) => c.toUpperCase())}</b>
+          <small>{a.pct} %</small>
+        </span>
+        <span className="home-cal-bar"><i /></span>
+        <small className="home-cal-sub">
+          {estado}
+          {prox && prox.fecha && <> · {prox.tipo === 'examen' ? 'Examen' : 'Tarea'} {cuando(prox.fecha, hoy)}</>}
+        </small>
+      </span>
+      <ChevronIcon />
+    </button>
+  );
+}
+
+// Foto del campus en public/campus/portada.webp; si aún no está (o no carga), un degradado
+const PORTADA = `${import.meta.env.BASE_URL}campus/portada.webp`;
+
+export function CampusPill({ onOpen }: { onOpen: () => void }) {
+  const [sinFoto, setSinFoto] = useState(false);
+  return (
+    <button type="button" className={sinFoto ? 'home-campus sin-foto' : 'home-campus'} onClick={onOpen} aria-label="Campus">
+      {!sinFoto && <img src={PORTADA} alt="" loading="lazy" decoding="async" onError={() => setSinFoto(true)} />}
+      <span className="home-campus-label">Campus <span aria-hidden>→</span></span>
+    </button>
+  );
+}

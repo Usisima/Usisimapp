@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { BackIcon, StarIcon } from '../components/Icons';
 import MateriaTemario from '../components/MateriaTemario';
 import MateriaBiblio from '../components/MateriaBiblio';
@@ -10,6 +10,7 @@ import { materiaBlur, materiaColor, materiaImg, ubicacion, useMaterias, type Mat
 import { isFavMateria, toggleFavMateria, useFavoritos } from '../data/favoritos';
 import { useTemario } from '../data/temarioCarga';
 import { avanceDe, useAvance } from '../data/avance';
+import { settingsStore } from '../data/profile';
 
 // «#rrggbb» o «#rgb» → «r, g, b» (para rgba(var(--c-rgb), α)); otro formato: gris neutro
 const rgb = (hex: string) => {
@@ -20,6 +21,8 @@ const rgb = (hex: string) => {
 };
 
 type Tab = 'temario' | 'biblio' | 'avance' | 'resultados';
+const ORDEN: Tab[] = ['temario', 'biblio', 'avance', 'resultados'];
+const quieto = () => !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Página de una materia: su disco, nombre, créditos y clave; debajo, pestañas con el temario
 // oficial, la bibliografía, el avance del estudiante y su teoremario.
@@ -38,6 +41,13 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const tabsMark = useRef<HTMLDivElement>(null);
   const stickRef = useRef<HTMLDivElement>(null);
   const [stuck, setStuck] = useState(false);
+  // Pestañas ya abiertas de esta materia: se quedan montadas (ocultas) para que al volver no se
+  // recarguen portadas ni KaTeX ni parpadee nada; solo se anima la entrada de la nueva
+  const [vistas, setVistas] = useState(() => ({ id: m.id, tabs: new Set<Tab>([desdePdf ? 'biblio' : 'temario']) }));
+  const tabsVistas = vistas.id === m.id ? vistas.tabs : new Set<Tab>([tab]);
+  if (vistas.id !== m.id || !vistas.tabs.has(tab)) setVistas({ id: m.id, tabs: new Set(tabsVistas).add(tab) });
+  const paneles = useRef(new Map<Tab, HTMLDivElement>());
+  const prevTab = useRef({ tab, id: m.id });
 
   // Otra materia (o el mismo tema pedido de nuevo): el id de un resultado propio abre Resultados;
   // cualquier otro (unidad o subtema) abre el temario
@@ -67,6 +77,20 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
     return () => box.removeEventListener('scroll', f);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Entrada de la pestaña nueva: se desliza desde el lado de donde está (izquierda o derecha) y aparece.
+  // Con la Web Animations API sobre el panel que ya existe: nada se desmonta ni se vuelve a dibujar.
+  useLayoutEffect(() => {
+    const { tab: de, id } = prevTab.current;
+    prevTab.current = { tab, id: m.id };
+    if (de === tab || id !== m.id || quieto()) return; // otra materia: entra con la página, sin animar la pestaña
+    const el = paneles.current.get(tab);
+    const dir = ORDEN.indexOf(tab) > ORDEN.indexOf(de) ? 1 : -1;
+    el?.animate(
+      [{ opacity: 0, transform: `translate3d(${dir * 28}px, 0, 0)` }, { opacity: 1, transform: 'none' }],
+      { duration: 300, easing: 'cubic-bezier(.32, .72, 0, 1)' },
+    );
+  }, [tab, m.id]);
 
   // Con las pestañas ya pegadas arriba, la nueva empieza desde su inicio
   const go = (k: Tab) => {
@@ -110,20 +134,28 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
           <img className="mp-mini-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
           <b className="mp-mini-name">{m.name}</b>
         </div>
-        <nav className="mate-tabs mp-tabs" role="tablist">
+        {/* Una píldora del color de la materia se desliza bajo la pestaña elegida */}
+        <nav className="mate-tabs mp-tabs" role="tablist" style={{ '--ti': ORDEN.indexOf(tab) } as CSSProperties}>
+          <span className="mp-tab-ind" aria-hidden />
           {tabs.map(([k, label, n]) => (
-            <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} {...tapProps(() => go(k))}>
+            <button key={k} id={`mp-tab-${k}`} role="tab" aria-selected={tab === k} aria-controls={`mp-panel-${k}`}
+              className={tab === k ? 'on' : ''} {...tapProps(() => go(k))}>
               {label}{n != null && <small>{n}</small>}
             </button>
           ))}
         </nav>
       </div>
 
-      <div className="mate-panel mp-panel" key={tab}>
-        {tab === 'temario' && <MateriaTemario key={m.id} m={m} t={t} temaId={foco} />}
-        {tab === 'biblio' && <MateriaBiblio t={t} />}
-        {tab === 'avance' && <MateriaAvance materiaId={m.id} />}
-        {tab === 'resultados' && <MateriaResultados key={m.id} m={m} temaId={foco} />}
+      <div className="mp-panels" key={m.id}>
+        {ORDEN.filter((k) => tabsVistas.has(k)).map((k) => (
+          <div key={k} id={`mp-panel-${k}`} role="tabpanel" aria-labelledby={`mp-tab-${k}`} className="mp-panel" hidden={tab !== k}
+            ref={(el) => { if (el) paneles.current.set(k, el); else paneles.current.delete(k); }}>
+            {k === 'temario' && <MateriaTemario m={m} t={t} temaId={tab === 'temario' ? foco : undefined} />}
+            {k === 'biblio' && <MateriaBiblio t={t} materiaId={m.id} />}
+            {k === 'avance' && <MateriaAvance materiaId={m.id} />}
+            {k === 'resultados' && <MateriaResultados m={m} temaId={tab === 'resultados' ? foco : undefined} />}
+          </div>
+        ))}
       </div>
     </div>
   );

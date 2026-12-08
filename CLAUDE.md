@@ -20,6 +20,8 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 | `pagina-perfil` | Perfil, Letras, Películas y Configuración |
 | `social` | Funciones sociales: compartir perfil, amigos, perfiles de otros y chats |
 | `legal` | Textos legales: aviso de privacidad, términos, normas de la comunidad, derechos de autor |
+| `campus` | Campus: el recorrido por el campus (la casa de portada) y sus funciones |
+| `contenido-materias` | Contenido fijo de las materias: transcripciones y ejercicios resueltos |
 | `rendimiento` | Optimización de toda la app. Puede editar cualquier archivo, pero solo cuando no hay otros agentes trabajando (al final de una ronda) |
 
 ### Mapa de dueños
@@ -28,6 +30,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/App.tsx`, `src/main.tsx`, `src/vite-env.d.ts`, `src/components/MiniPlayer.tsx`
 - `index.html` (incluye la pantalla de carga con el logo que se dibuja; `main.tsx` la quita)
 - `src/lib/back.ts`, `tap.ts`, `drag.ts`, `preload.ts`, `safeArea.ts`, `rich.tsx`,
+  `permisos.ts` (`pedirPermisoFotos()`: llámalo antes de abrir un selector de fotos),
   `sheet.ts` (`useSheet`: entrada, cierre, «atrás» y arrastre de las hojas; lo usan biblioteca y perfil)
 - `src/data/profile.ts`, `favoritos.ts`, `mock.ts` (almacenes compartidos)
 - `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `capacitor.config.ts`,
@@ -42,9 +45,11 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 
 **pagina-inicio**
 - `src/pages/Home.tsx`, `src/pages/home/` (`piezas.tsx`, `ProfilePill.tsx`, `HomeTodo.tsx`,
-  `HomeFavs.tsx`, `HomeSongs.tsx`, `HomeMovies.tsx`), `src/components/MateSquare.tsx`,
-  `src/data/temasRecientes.ts`
-- `src/styles/inicio.css`
+  `HomeFavs.tsx`, `HomeSongs.tsx`, `HomeMovies.tsx`, `Pills.tsx`), `src/components/MateSquare.tsx`,
+  `src/components/mateTinte.ts` (tinte de las fotos blur; regenerar si cambian los discos),
+  `src/data/temasRecientes.ts`. Usa `public/campus/portada.webp` (la carpeta es de `campus`)
+- Calendario: `src/pages/Calendario.tsx`, `src/pages/calendario/`, `src/data/calendario.ts`
+- `src/styles/inicio.css`, `src/styles/calendario.css`
 
 **pagina-buscar**
 - `src/pages/Search.tsx`, `src/components/MateWall.tsx`, `src/lib/fuzzy.ts`
@@ -60,6 +65,8 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/pages/MateriaPage.tsx`, `src/pages/PdfViewer.tsx`
 - `src/components/MateriaAvance.tsx`, `MateriaBiblio.tsx`, `MateriaResultados.tsx`,
   `MateriaTemario.tsx`, `BookCover.tsx`, `BookSheet.tsx`
+- `src/components/MateriaFavStar.tsx`, `MateriaContenido.tsx`, `src/lib/librosRecientes.ts`,
+  `src/data/contenido/tipos.ts`, `src/data/contenido/index.ts`
 - `src/lib/pdf.ts`, `pdfStore.ts`, `driveCarpeta.ts`, `emparejar.ts`, `public/pdfjs/`
 - `src/components/LibrosDriveSheet.tsx`, `src/data/librosDrive.ts` (carpeta de Drive que vincula cada usuario)
 - `src/data/avance.ts`, `libros.ts`, `temario.ts`, `temarioCarga.ts`
@@ -77,12 +84,16 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `FavMusicSheet.tsx`, `MovieDetail.tsx`, `MoviePoster.tsx`, `MovieSearchSheet.tsx`,
   `MovieStars.tsx`, `MovieSuggestions.tsx`, `hojas.tsx` (búsqueda de las hojas)
 - `src/data/songs.ts`, `peliculas.ts`, `musicaFav.ts`, `red.ts` (peticiones web y sus errores)
+- `src/data/gustosMusica.ts` (me gusta, seguidos e historial predictivo de artistas), `src/components/MusicaGustos.tsx`,
+  `BuscadorMusica.tsx`, `BuscadorPeliculas.tsx`, `MuroOrden.tsx`, `iconosMusica.tsx`
 - `src/styles/perfil.css`
 
 **social**
 - `src/pages/social/`, `src/components/social/`, `src/data/social/` (toda la capa del servidor)
 - `src/styles/social.css` (se importará en `main.tsx` después de `perfil.css`)
-- `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `.env.example`, `.firebaserc`
+- `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `.env.example`, `.firebaserc`, `hosting/`
+  (Firebase Hosting en `usisima-99092.web.app`: páginas de los enlaces para agregar amigos; también
+  gratis en el plan Spark)
 - Servidor: **Firebase**, proyecto `usisima-99092`, plan **Spark** (gratis). Se usa Authentication
   (correo y contraseña) y Firestore. Sin Cloud Storage ni Cloud Functions (piden el plan Blaze):
   las fotos de perfil van pequeñas dentro de Firestore y no hay notificaciones con la app cerrada.
@@ -98,7 +109,16 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 **legal**
 - `docs/legal/` (textos fuente), `src/pages/legal/`, `public/legal/` (URL pública para Google Play)
 - `scripts/legal-html.mjs`: regenera `public/legal/*.html` desde `docs/legal/*.md` (`node scripts/legal-html.mjs .`)
-- `src/styles/legal.css` (se importará en `main.tsx` después de `social.css`)
+- `src/styles/legal.css` (se importa en `main.tsx` después de `social.css`)
+
+**campus**
+- `src/pages/campus/`, `public/campus/`
+- `src/styles/campus.css` (se importa en `main.tsx` después de `legal.css`)
+
+**contenido-materias**
+- `src/data/contenido/materias/` (un archivo `<idMateria>.ts` por materia; el formato y el cargador,
+  `src/data/contenido/tipos.ts` e `index.ts`, son de `pagina-materia`)
+- Sin estilos propios: lo muestra la página de materia (dueño `pagina-materia`), que lee estos datos.
 
 Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orquestador lo hace).
 
@@ -109,7 +129,7 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    hagas: escríbelo en tu informe final bajo «Cambios pedidos a otros dueños», con el archivo, el
    cambio exacto y por qué.
 2. **Estilos: un archivo por dueño** (`src/styles/`, importados en `main.tsx` en este orden: base,
-   inicio, buscar, biblioteca, materia, mate, perfil, social, legal, tipografía). Escribe solo en el tuyo. Puedes
+   inicio, calendario, buscar, biblioteca, materia, mate, perfil, social, legal, campus, tipografía). Escribe solo en el tuyo. Puedes
    usar clases de `base.css` o de otro dueño, y sobrescribirlas desde tu archivo con un selector de
    tu página (`.materia-page .chip`), sin depender del orden de los archivos. Una clase nueva
    que vayan a usar varias páginas se pide a `diseno` para `base.css`.

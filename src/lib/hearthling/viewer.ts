@@ -80,10 +80,7 @@ function getStage(): Stage {
   r.domElement.addEventListener('webglcontextrestored', () => { if (stage?.r === r) stage.lost = false; });
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x404040, 2.3));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.2);
-  sun.position.set(-30, 60, -40);
-  scene.add(sun);
+  H.addLights(scene);
 
   const cam = new THREE.PerspectiveCamera(30, 1, 1, 1000);
   cam.position.set(-24, 24, -84);

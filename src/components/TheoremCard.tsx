@@ -1,23 +1,52 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StarIcon } from './Icons';
 import type { Mate, Teorema } from '../data/mates';
 import { isFavTema, toggleFavTema, useFavoritos } from '../data/favoritos';
+import { useBackHandler } from '../lib/back';
 import { rich, tex, useKatex } from '../lib/rich';
 
 // Clave de favorito de un teorema de un matemático
 export const temaKey = (mate: Mate, t: Teorema) => `mate:${mate.id}:${t.nombre}`;
 
+// Botón de favorito: marcar es inmediato; quitar pide confirmación en un globo debajo, como el
+// reproductor (clases .mini-confirm de base.css). El globo se cierra con «atrás», al tocar fuera o
+// si el favorito se quita desde otro sitio.
+export function FavToggle({ on, onToggle, className }: { on: boolean; onToggle: () => void; className: string }) {
+  const [asking, setAsking] = useState(false);
+  const wrap = useRef<HTMLSpanElement>(null);
+  useBackHandler(asking, () => setAsking(false));
+  useEffect(() => { if (!on) setAsking(false); }, [on]);
+  useEffect(() => {
+    if (!asking) return;
+    const close = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) setAsking(false); };
+    document.addEventListener('pointerdown', close, true);
+    return () => document.removeEventListener('pointerdown', close, true);
+  }, [asking]);
+  return (
+    <span ref={wrap} className="fav-wrap">
+      <button type="button" className={`${className}${on ? ' on' : ''}`} aria-pressed={on}
+        aria-label={on ? 'Quitar de favoritos' : 'Añadir a favoritos'} aria-expanded={on ? asking : undefined}
+        onClick={(e) => { e.stopPropagation(); if (on) setAsking((a) => !a); else onToggle(); }}>
+        <StarIcon filled={on} />
+      </button>
+      {asking && (
+        <div className="mini-confirm glass" role="dialog" aria-label="¿Quitar de favoritos?">
+          <span>¿Quitar de favoritos?</span>
+          <button type="button" className="mini-confirm-cancel" onClick={() => setAsking(false)}>Cancelar</button>
+          <button type="button" className="mini-confirm-ok" onClick={() => { onToggle(); setAsking(false); }}>Quitar</button>
+        </div>
+      )}
+    </span>
+  );
+}
+
 // Estrella para marcar un teorema como favorito
 export function TemaStar({ mate, t }: { mate: Mate; t: Teorema }) {
   const favs = useFavoritos();
   const key = temaKey(mate, t);
-  const on = isFavTema(key, favs);
   return (
-    <button type="button" className={`fav-star${on ? ' on' : ''}`} aria-pressed={on}
-      aria-label={on ? 'Quitar de favoritos' : 'Añadir a favoritos'}
-      onClick={(e) => { e.stopPropagation(); toggleFavTema({ key, titulo: t.nombre, sub: mate.name, mateId: mate.id }); }}>
-      <StarIcon filled={on} />
-    </button>
+    <FavToggle className="fav-star" on={isFavTema(key, favs)}
+      onToggle={() => toggleFavTema({ key, titulo: t.nombre, sub: mate.name, mateId: mate.id })} />
   );
 }
 
@@ -51,24 +80,12 @@ function Board({ html }: { html: string }) {
   return <div ref={ref} className="thm-board tex" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
-/** Nombre corto del sitio de una fuente: «Wikipedia», «mathshistory.st-andrews.ac.uk»… */
-function sitio(url: string) {
-  try {
-    const host = new URL(url).hostname.replace(/^www\./, '');
-    return /(^|\.)wikipedia\.org$/.test(host) ? 'Wikipedia' : host;
-  } catch {
-    return null;
-  }
-}
-
 // Ficha de un teorema o resultado: número de importancia, nombre y año; la fórmula en una pizarra
-// (LaTeX); qué dice, por qué importa y de dónde sale (se abre en el navegador). Con mate, lleva
-// estrella de favorito.
+// (LaTeX); qué dice y por qué importa. Con mate, lleva estrella de favorito.
 export default function TheoremCard({ t, n, mate }: { t: Teorema; n: number; mate?: Mate }) {
   // Mientras llega KaTeX (se carga aparte) se ve la fórmula en texto; al llegar, la pizarra
   const katexOk = useKatex();
   const html = useMemo(() => (t.latex && katexOk ? tex(t.latex, true) : null), [t.latex, katexOk]);
-  const fuente = t.fuente ? sitio(t.fuente) : null;
   return (
     <article className="thm">
       <header className="thm-head">
@@ -85,11 +102,6 @@ export default function TheoremCard({ t, n, mate }: { t: Teorema; n: number; mat
       <p className="thm-text">{rich(t.enunciado)}</p>
       {t.importancia && (
         <p className="thm-why"><b>Por qué importa</b>{rich(t.importancia)}</p>
-      )}
-      {fuente && (
-        <a className="thm-src" href={t.fuente} target="_blank" rel="noopener noreferrer">
-          Fuente: {fuente}<span aria-hidden> ↗</span>
-        </a>
       )}
     </article>
   );

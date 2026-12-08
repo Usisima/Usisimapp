@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { abrirPdf, fuenteKey, guardarPagina, paginaGuardada, PdfError, type MotivoFallo, type PdfFuente } from '../lib/pdf';
 import { verEnDrive } from '../data/libros';
+import { paginaReciente } from '../lib/librosRecientes';
 
 // Píxeles máximos por página dibujada: con zoom alto se baja la resolución antes que la memoria
 const MAX_PX = 6e6;
@@ -117,7 +118,7 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
       if (n !== actual) { actual = n; pag.textContent = `${n} / ${holders.length}`; }
       pag.classList.add('on');
       clearTimeout(ocultar);
-      ocultar = window.setTimeout(() => { pag.classList.remove('on'); guardarPagina(key, actual); }, 1200);
+      ocultar = window.setTimeout(() => { pag.classList.remove('on'); guardarPagina(key, actual); paginaReciente(key, actual, holders.length); }, 1200);
     };
     const onScroll = () => { pump(); if (!rafPag) rafPag = requestAnimationFrame(marcar); };
 
@@ -147,6 +148,7 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
       setEstado(null);
       // Donde se quedó la última vez (la columna ya tiene su alto: las páginas guardan su proporción)
       const n0 = Math.min(paginaGuardada(key), d.numPages);
+      paginaReciente(key, n0, d.numPages); // si es un libro reciente: ya se sabe cuántas páginas tiene
       if (n0 > 1) {
         box.scrollTop += holders[n0 - 1].getBoundingClientRect().top - box.getBoundingClientRect().top
           - parseFloat(getComputedStyle(box).paddingTop);
@@ -233,7 +235,7 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
     return () => {
       dead = true;
       cancelAnimationFrame(rafPag); clearTimeout(ocultar);
-      if (actual) guardarPagina(key, actual);
+      if (actual) { guardarPagina(key, actual); paginaReciente(key, actual, holders.length); }
       io?.disconnect();
       for (const n of [...hojas.keys()]) soltar(n);
       col.replaceChildren();

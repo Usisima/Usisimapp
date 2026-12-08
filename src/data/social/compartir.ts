@@ -1,20 +1,32 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
+import { enlaceDe } from './enlaces';
 
 // Compartir tu código para que te agreguen. Orden de preferencia:
 // 1. La hoja nativa de Android, si el APK trae el plugin Share de Capacitor (@capacitor/share; se
 //    usa por su nombre, sin importar el paquete, así funciona en cuanto se instale).
 // 2. navigator.share (Chrome en el teléfono; el WebView de Android no lo tiene).
 // 3. Copiar al portapapeles.
+// Si la página de invitación está publicada (enlaces.ts), la invitación lleva además un enlace que
+// abre la app con el código ya puesto.
 
-interface SharePlugin { share(o: { title?: string; text?: string; dialogTitle?: string }): Promise<unknown> }
+interface SharePlugin { share(o: { title?: string; text?: string; url?: string; dialogTitle?: string }): Promise<unknown> }
 const Share = registerPlugin<SharePlugin>('Share');
 
 export type ResultadoCompartir = 'compartido' | 'copiado' | 'cancelado' | 'error';
 
-export const textoInvitacion = (codigo: string) =>
-  `¡Agrégame en Usisima! Abre «Amigos», toca «Agregar» y escribe mi código: ${codigo}`;
+export function textoInvitacion(codigo: string): string {
+  const enlace = enlaceDe(codigo);
+  return enlace
+    ? `¡Agrégame en Usisima! Toca este enlace: ${enlace}
+O abre «Amigos» y escribe mi código: ${codigo}`
+    : `¡Agrégame en Usisima! Abre «Amigos», toca «Agregar» y escribe mi código: ${codigo}`;
+}
 
 const cancelado = (e: unknown) => /cancel|abort/i.test(e instanceof Error ? `${e.name} ${e.message}` : String(e));
+
+/** ¿Hay hoja de compartir (nativa o del navegador)? Si no, «Compartir» copia la invitación. */
+export const puedeCompartir = () =>
+  (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('Share')) || typeof navigator.share === 'function';
 
 export async function compartirCodigo(codigo: string): Promise<ResultadoCompartir> {
   const text = textoInvitacion(codigo);

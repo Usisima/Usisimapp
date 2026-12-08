@@ -1,4 +1,5 @@
 import { fallo, getJson, sinConexion, RedError } from './red';
+import { artistasTop, completarHistorial, generosTop, priorizar } from './gustosMusica';
 
 // Muro de letras: búsqueda de canciones (catálogo de iTunes), letra (lrclib) y color dominante
 // de la portada. Servicios sin clave. Todo se guarda en el teléfono (localStorage).
@@ -12,6 +13,8 @@ export interface Song {
   color: string;
   lines: string[];
   added: number;
+  genre?: string;   // género de iTunes (para el historial de gustos); falta en las guardadas antes
+  pinned?: boolean; // fijada arriba del muro
 }
 
 export interface SearchHit {
@@ -21,6 +24,7 @@ export interface SearchHit {
   duration: number;
   cover: string;
   thumb: string;
+  genre?: string;
 }
 
 export const MAX_LINES = 8;
@@ -45,20 +49,27 @@ function sanear(x: unknown, i: number): Song | null {
     color: /^#[0-9a-f]{6}$/i.test(str(s.color)) ? str(s.color) : FALLBACK_COLORS[i % FALLBACK_COLORS.length],
     lines: Array.isArray(s.lines) ? s.lines.filter((l): l is string => typeof l === 'string') : [],
     added: typeof s.added === 'number' ? s.added : 0,
+    ...(str(s.genre) ? { genre: str(s.genre) } : {}),
+    ...(s.pinned === true ? { pinned: true } : {}),
   };
 }
+
+// Orden del muro: el que eligió el usuario (el de la lista guardada), con las fijadas siempre arriba.
+// Partición estable: dentro de cada grupo se respeta el orden.
+export const ordenarMuro = <T extends { pinned?: boolean }>(list: T[]): T[] =>
+  [...list.filter((s) => s.pinned), ...list.filter((s) => !s.pinned)];
 
 export function loadSongs(): Song[] {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) || '[]');
     if (!Array.isArray(raw)) return [];
     const seen = new Set<string>();
-    return raw.map(sanear).filter((s): s is Song => {
+    return ordenarMuro(raw.map(sanear).filter((s): s is Song => {
       if (!s) return false;
       if (seen.has(s.id)) s.id = `${s.id}-${seen.size}`; // ids repetidos: React y el borrado los necesitan únicos
       seen.add(s.id);
       return true;
-    });
+    }));
   } catch {
     return [];
   }
@@ -67,7 +78,7 @@ export function loadSongs(): Song[] {
 // Devuelve false si el teléfono no tiene espacio (la lista queda solo en memoria hasta cerrar la app)
 export function saveSongs(list: Song[]): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    localStorage.setItem(KEY, JSON.stringify(ordenarMuro(list)));
     return true;
   } catch (e) {
     console.warn('No se pudieron guardar las letras:', e);
@@ -87,7 +98,18 @@ interface ITunesTrack {
   collectionName?: string;
   trackTimeMillis?: number;
   artworkUrl100?: string;
+  primaryGenreName?: string;
 }
+
+const aHit = (t: ITunesTrack): SearchHit => ({
+  title: t.trackName,
+  artist: t.artistName,
+  album: t.collectionName || '',
+  duration: Math.round((t.trackTimeMillis || 0) / 1000),
+  cover: (t.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
+  thumb: (t.artworkUrl100 || '').replace('100x100bb', '160x160bb'),
+  ...(t.primaryGenreName ? { genre: t.primaryGenreName } : {}),
+});
 
 // Lanza RedError ('offline' o 'servicio') si no se pudo buscar
 export async function searchSongs(q: string): Promise<SearchHit[]> {
@@ -102,18 +124,56 @@ export async function searchSongs(q: string): Promise<SearchHit[]> {
       + (/\blive\b|en vivo/i.test(t.collectionName || '') ? 2 : 0)
       + (/remix|sped up|slowed|\b8d\b|\bedit\b/i.test(t.trackName) ? 2 : 0);
   };
-  return (j.results || [])
-    .filter((t) => t.trackName && t.artistName)
-    .map((t, i) => [t, penalty(t), i] as const)
+  // Dentro de cada nivel de penalización, suben los artistas que te gustan y los de tus géneros
+  const ok = (j.results || []).filter((t) => t.trackName && t.artistName);
+  const orden = new Map(priorizar(ok, (t) => t.artistName, (t) => t.primaryGenreName).map((t, i) => [t, i]));
+  return ok
+    .map((t) => [t, penalty(t), orden.get(t)!] as const)
     .sort((x, y) => x[1] - y[1] || x[2] - y[2])
-    .map(([t]) => ({
-      title: t.trackName,
-      artist: t.artistName,
-      album: t.collectionName || '',
-      duration: Math.round((t.trackTimeMillis || 0) / 1000),
-      cover: (t.artworkUrl100 || '').replace('100x100bb', '600x600bb'),
-      thumb: (t.artworkUrl100 || '').replace('100x100bb', '160x160bb'),
-    }));
+    .map(([t]) => aHit(t));
+}
+
+// «Para ti»: canciones de tus artistas más afines y de artistas parecidos (y, si el historial apenas
+// empieza, de tus géneros). `excluir`: claves songKey que ya tienes. Caché de la sesión.
+let sugCache: { key: string; hits: SearchHit[] } | null = null;
+export async function sugerirCanciones(excluir: Set<string>, n = 12): Promise<SearchHit[]> {
+  if (sinConexion()) throw new RedError('offline');
+  await completarHistorial().catch(() => undefined);
+  const top = artistasTop(6);
+  const propios = top.slice(0, 3).map((e) => e.name);
+  const yaTop = new Set(top.map((e) => e.id));
+  const parecidos = top.flatMap((e) => (e.similares ?? []).slice(0, 2).map((p) => p.name))
+    .filter((nm, i, l) => l.indexOf(nm) === i && !yaTop.has(clave(nm))).slice(0, 3);
+  const semillas = [...propios, ...parecidos];
+  const generos = semillas.length < 3 ? generosTop(2) : [];
+  if (!semillas.length && !generos.length) return [];
+  const key = [...semillas, ...generos].join('|');
+  if (!sugCache || sugCache.key !== key) {
+    const porSemilla = await Promise.all([
+      ...semillas.map((a) => getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(a)}&entity=song&attribute=artistTerm&limit=8&country=MX`)
+        .then((j) => ((j as { results?: ITunesTrack[] }).results ?? []).filter((t) => t.trackName && clave(t.artistName).includes(clave(a))))
+        .catch(() => [] as ITunesTrack[])),
+      ...generos.map((g) => getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(g)}&entity=song&limit=8&country=MX`)
+        .then((j) => ((j as { results?: ITunesTrack[] }).results ?? []).filter((t) => t.trackName && t.artistName))
+        .catch(() => [] as ITunesTrack[])),
+    ]);
+    if (porSemilla.every((l) => !l.length)) fallo();
+    // Una de cada semilla por vuelta, sin versiones karaoke ni en vivo
+    const hits: SearchHit[] = [];
+    const seen = new Set<string>();
+    for (let i = 0; i < 8; i++) {
+      for (const l of porSemilla) {
+        const t = l[i];
+        if (!t || /karaoke|instrumental|live|en vivo/i.test(`${t.trackName} ${t.collectionName}`)) continue;
+        const h = aHit(t), k = songKey(h);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        hits.push(h);
+      }
+    }
+    sugCache = { key, hits };
+  }
+  return sugCache.hits.filter((h) => !excluir.has(songKey(h))).slice(0, n);
 }
 
 // Letra en versos: sin marcas de tiempo, sin huecos repetidos ni al principio o al final

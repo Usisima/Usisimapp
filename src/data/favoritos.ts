@@ -48,6 +48,13 @@ export function toggleFavTema(t: FavTema) {
   store.set({ temas: l.some((x) => x.key === t.key) ? l.filter((x) => x.key !== t.key) : [t, ...l] });
 }
 
+// Cambia el título guardado de un tema favorito sin moverlo de lugar (p. ej. un resultado renombrado)
+export function renombrarFavTema(key: string, titulo: string) {
+  const l = store.get().temas;
+  if (!l.some((x) => x.key === key && x.titulo !== titulo)) return;
+  store.set({ temas: l.map((x) => (x.key === key ? { ...x, titulo } : x)) });
+}
+
 // Claves para reconocer la misma canción o artista venga de donde venga (búsqueda o letra guardada)
 const norm = (t: string) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim();
 export const cancionId = (title: string, artist: string) => `${norm(artist)}::${norm(title)}`;

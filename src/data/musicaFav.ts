@@ -1,43 +1,36 @@
-import { Capacitor } from '@capacitor/core';
 import { artistaId, cancionId, type FavArtista, type FavCancion } from './favoritos';
-import { fallo, getJson, RedError, sinConexion } from './red';
+import { priorizar } from './gustosMusica';
+import { fallo, getDeezer, getJson, RedError, sinConexion } from './red';
 
-// Búsqueda de canciones y artistas para marcarlos como favoritos (sin letra).
-// Canciones: iTunes (CORS abierto). Artistas: foto de Deezer —en el APK por CapacitorHttp, en el
-// navegador por JSONP, porque su API no manda CORS— y, si falla, iTunes con la portada de un disco.
+// Búsqueda de canciones y artistas para marcarlos (me gusta, favoritos, seguir), sin letra. Los
+// resultados se reordenan según el historial de gustos (gustosMusica.ts).
+// Canciones: iTunes (CORS abierto). Artistas: foto de Deezer (getDeezer de red.ts) y, si falla, iTunes
+// con la portada de un disco.
 // Si no se puede buscar se lanza RedError ('offline' o 'servicio').
-
-// JSONP (solo navegador): un <script> que llama a una función global con los datos
-let jsonpN = 0;
-function jsonp(url: string): Promise<unknown> {
-  return new Promise((ok, ko) => {
-    const cb = `__usisimaJsonp${++jsonpN}`;
-    const s = document.createElement('script');
-    const w = window as unknown as Record<string, unknown>;
-    const done = () => { clearTimeout(t); delete w[cb]; s.remove(); };
-    const t = setTimeout(() => { done(); ko(new Error('tiempo')); }, 8000);
-    w[cb] = (d: unknown) => { done(); ok(d); };
-    s.onerror = () => { done(); ko(new Error('script')); };
-    s.src = `${url}${url.includes('?') ? '&' : '?'}output=jsonp&callback=${cb}`;
-    document.head.appendChild(s);
-  });
-}
 
 const big = (u = '') => u.replace('100x100bb', '600x600bb');
 
-export async function searchCancionesFav(q: string): Promise<FavCancion[]> {
+// Canción con su género (si iTunes lo da): sirve igual donde se pide un FavCancion
+export type CancionHit = FavCancion & { genre?: string };
+
+export async function searchCancionesFav(q: string): Promise<CancionHit[]> {
   if (sinConexion()) throw new RedError('offline');
-  type T = { trackName: string; artistName: string; artworkUrl100?: string };
+  type T = { trackName: string; artistName: string; artworkUrl100?: string; primaryGenreName?: string };
   const d = await getJson(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=15&country=MX`)
     .catch(fallo) as { results?: T[] };
   const seen = new Set<string>();
-  return (d.results ?? []).filter((t) => t.trackName && t.artistName).map((t) => ({ id: cancionId(t.trackName, t.artistName), title: t.trackName, artist: t.artistName, cover: big(t.artworkUrl100) }))
+  const list = (d.results ?? []).filter((t) => t.trackName && t.artistName)
+    .map((t): CancionHit => ({ id: cancionId(t.trackName, t.artistName), title: t.trackName, artist: t.artistName, cover: big(t.artworkUrl100), ...(t.primaryGenreName ? { genre: t.primaryGenreName } : {}) }))
     .filter((c) => !seen.has(c.id) && !!seen.add(c.id));
+  return priorizar(list, (c) => c.artist, (c) => c.genre);
 }
+
+// Quita el género antes de guardar la canción en una lista de favoritos o «me gusta»
+export const sinGenero = ({ id, title, artist, cover }: FavCancion): FavCancion => ({ id, title, artist, cover });
 
 async function deezer(q: string): Promise<FavArtista[]> {
   const url = `https://api.deezer.com/search/artist?q=${encodeURIComponent(q)}&limit=12`;
-  const d = await (Capacitor.isNativePlatform() ? getJson(url) : jsonp(url)) as { data?: { name: string; picture_big?: string; picture_medium?: string }[] };
+  const d = await getDeezer(url) as { data?: { name: string; picture_big?: string; picture_medium?: string }[] };
   if (!d.data) throw new Error('deezer');
   // Las de Deezer sin foto propia traen una silueta genérica (…/images/artist//…): se dejan sin imagen
   return d.data.filter((a) => a.name).map((a) => {
@@ -66,5 +59,5 @@ export async function searchArtistasFav(q: string): Promise<FavArtista[]> {
     try { list = await itunes(q); } catch { return fallo(); }
   }
   const seen = new Set<string>();
-  return list.filter((a) => !seen.has(a.id) && !!seen.add(a.id));
+  return priorizar(list.filter((a) => !seen.has(a.id) && !!seen.add(a.id)), (a) => a.name, undefined, 3);
 }

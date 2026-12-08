@@ -29,3 +29,23 @@ export async function getJson(url: string): Promise<unknown> {
     return await r.json();
   } finally { clearTimeout(t); }
 }
+
+// JSONP (solo navegador): un <script> que llama a una función global con los datos. Lo necesita la
+// API de Deezer, que no manda CORS.
+let jsonpN = 0;
+function jsonp(url: string): Promise<unknown> {
+  return new Promise((ok, ko) => {
+    const cb = `__usisimaJsonp${++jsonpN}`;
+    const s = document.createElement('script');
+    const w = window as unknown as Record<string, unknown>;
+    const done = () => { clearTimeout(t); delete w[cb]; s.remove(); };
+    const t = setTimeout(() => { done(); ko(new Error('tiempo')); }, 8000);
+    w[cb] = (d: unknown) => { done(); ok(d); };
+    s.onerror = () => { done(); ko(new Error('script')); };
+    s.src = `${url}${url.includes('?') ? '&' : '?'}output=jsonp&callback=${cb}`;
+    document.head.appendChild(s);
+  });
+}
+
+// Pide un JSON a la API de Deezer: en el APK por CapacitorHttp, en el navegador por JSONP
+export const getDeezer = (url: string): Promise<unknown> => (Capacitor.isNativePlatform() ? getJson(url) : jsonp(url));

@@ -28,7 +28,7 @@ Puedes usar las funciones que solo guardan datos en tu teléfono a cualquier eda
 
 ## 4. Tu cuenta
 
-- Da un correo válido y elige una contraseña segura que no uses en otros sitios. Eres responsable de lo que se haga con tu cuenta.
+- Puedes crear tu cuenta con un correo y una contraseña o entrando con tu cuenta de Google. Si usas correo, da uno válido y elige una contraseña segura que no uses en otros sitios; si usas Google, protege tu cuenta de Google, porque quien entre en ella podrá entrar en tu cuenta de Usisima. El uso de tu cuenta de Google se rige además por las condiciones de Google. Eres responsable de lo que se haga con tu cuenta.
 - Una cuenta es de una sola persona. No te hagas pasar por otra persona ni uses un nombre o foto que no tengas derecho a usar.
 - Avísanos a gmz_crz@outlook.com si crees que alguien entró a tu cuenta.
 - Puedes eliminar tu cuenta cuando quieras: ver [Cómo eliminar tu cuenta y tus datos](eliminar-cuenta.md).

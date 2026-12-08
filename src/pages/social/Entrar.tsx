@@ -1,13 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { crearCuenta, entrar, mensajeDeError, recuperarClave } from '../../data/social';
+import { GoogleIcon } from '../../components/social/iconos';
+import { crearCuenta, entrar, entrarConGoogle, esCancelacion, faltaConfig, mensajeDeError, recuperarClave } from '../../data/social';
 import { useProfile } from '../../data/profile';
 import { CamposAceptacion, errorAceptacion, MENSAJE_MENOR_13, type EdadElegida } from './Aceptacion';
 
 type Modo = 'entrar' | 'crear' | 'recuperar';
 const SIN_NOMBRE = 'Usuario'; // el nombre que trae el perfil mientras no se pone uno
+// APK compilado sin el ID de cliente web: Google no puede funcionar, se dice en vez de fallar al tocar
+const sinGoogle = () => faltaConfig().includes('VITE_GOOGLE_WEB_CLIENT_ID');
 
-// Entrar o crear la cuenta (correo y contraseña) y recuperar la contraseña. La cuenta solo sirve para
-// lo social: lo demás de Usisima sigue guardado en el teléfono.
+// Entrar o crear la cuenta (correo y contraseña, o con Google) y recuperar la contraseña. La cuenta
+// solo sirve para lo social: lo demás de Usisima sigue guardado en el teléfono. Con Google, si la
+// cuenta es nueva, el nombre y la aceptación se piden después (AceptarTerminos).
 export default function Entrar() {
   const { name } = useProfile();
   const [modo, setModo] = useState<Modo>('entrar');
@@ -37,6 +41,19 @@ export default function Entrar() {
       else { await recuperarClave(correo); setAviso('Listo: revisa tu correo (y la carpeta de spam) para cambiar tu contraseña.'); }
     } catch (err) {
       setError(mensajeDeError(err));
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  const conGoogle = async () => {
+    if (ocupado) return;
+    setError(null); setAviso(null);
+    setOcupado(true);
+    try {
+      await entrarConGoogle();
+    } catch (err) {
+      if (!esCancelacion(err)) setError(mensajeDeError(err));
     } finally {
       setOcupado(false);
     }
@@ -84,6 +101,15 @@ export default function Entrar() {
           {ocupado ? 'Un momento…' : modo === 'entrar' ? 'Entrar' : modo === 'crear' ? 'Crear cuenta' : 'Enviar correo'}
         </button>
         {modo === 'entrar' && <button type="button" className="link sc-olvide" onClick={() => cambiar('recuperar')}>Olvidé mi contraseña</button>}
+        {modo !== 'recuperar' && (<>
+          <p className="sc-o" aria-hidden><span>o</span></p>
+          <button type="button" className="ss-btn sc-google" disabled={ocupado || sinGoogle()} onClick={conGoogle}>
+            <GoogleIcon /> Continuar con Google
+          </button>
+          <p className="muted sc-google-nota">{sinGoogle()
+            ? 'Entrar con Google aún no está disponible en esta versión de la app (falta VITE_GOOGLE_WEB_CLIENT_ID). Usa tu correo.'
+            : 'De Google solo tomamos tu foto de perfil; tu nombre lo eliges tú.'}</p>
+        </>)}
         {modo === 'recuperar' && <button type="button" className="link sc-olvide" onClick={() => cambiar('entrar')}>‹ Volver a entrar</button>}
       </form>
     </div>

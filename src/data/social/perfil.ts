@@ -10,11 +10,19 @@ import {
 // La parte compartible del perfil: se arma con los datos locales (letras, películas, favoritos,
 // materias) según lo que el usuario decidió mostrar, y se lee (saneada) la de un amigo.
 
-/** Foto local (320 px) → JPEG de 256 px para el servidor (20–30 KB). null si no hay o no se puede. */
+/**
+ * Foto local (320 px) → JPEG de 256 px para el servidor (20–30 KB). null si no hay o no se puede.
+ * También acepta una dirección web (la foto de Google): se pide con CORS y, si el servidor no lo
+ * permite o tarda más de 10 s, se devuelve null.
+ */
 export function fotoReducida(src: string | null): Promise<string | null> {
   if (!src) return Promise.resolve(null);
   return new Promise((ok) => {
     const img = new Image();
+    if (/^https?:/i.test(src)) {
+      img.crossOrigin = 'anonymous';
+      setTimeout(() => { img.src = ''; ok(null); }, 10_000);
+    }
     img.onload = () => {
       const s = Math.min(img.width, img.height), size = Math.min(256, s);
       const c = document.createElement('canvas');
@@ -22,9 +30,13 @@ export function fotoReducida(src: string | null): Promise<string | null> {
       const ctx = c.getContext('2d');
       if (!ctx || !s) return ok(null);
       ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-      let url = c.toDataURL('image/jpeg', 0.8);
-      if (url.length > LIM.foto) url = c.toDataURL('image/jpeg', 0.55);
-      ok(url.length <= LIM.foto ? url : null);
+      try {
+        let url = c.toDataURL('image/jpeg', 0.8);
+        if (url.length > LIM.foto) url = c.toDataURL('image/jpeg', 0.55);
+        ok(url.length <= LIM.foto ? url : null);
+      } catch {
+        ok(null); // lienzo «manchado» por una imagen sin permiso CORS
+      }
     };
     img.onerror = () => ok(null);
     img.src = src;

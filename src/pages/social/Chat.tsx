@@ -12,8 +12,9 @@ import {
   chatIdCon, enviarMensaje, escucharChat, marcarLeido, mensajeDeError, useSocial, LIM,
   type EscuchaChat, type Mensaje, type Tarjeta,
 } from '../../data/social';
+import { useBackHandler } from '../../lib/back';
 import { useSheet } from '../../lib/sheet';
-import { diaLargo, hora, mismoDia } from './formato';
+import { diaLargo, mismoDia } from './formato';
 import type { SocialProps } from './Social';
 import { useTeclado } from './teclado';
 import { abrirAmigo } from './vista';
@@ -42,6 +43,8 @@ export default function Chat({ otro, onClose, onOpenMate, onOpenMateria, onNavig
   const listaRef = useRef<HTMLDivElement>(null);
   const campoRef = useRef<HTMLTextAreaElement>(null);
   const teclado = useTeclado();
+  // «Atrás» con el menú ⋯ abierto lo cierra a él, no al chat
+  useBackHandler(menu, () => setMenu(false));
 
   // Escucha en vivo de los últimos 30; se corta al cerrar
   useEffect(() => {
@@ -160,9 +163,7 @@ export default function Chat({ otro, onClose, onOpenMate, onOpenMateria, onNavig
                   <div className={`sc-burbuja${mio ? ' mia' : ''}${seguido ? ' seguida' : ''}${m.pendiente ? ' pendiente' : ''}`}>
                     {m.tarjeta && <TarjetaVista t={m.tarjeta} onOpen={() => abrir(m.tarjeta!)} />}
                     {m.texto && <p>{m.texto}</p>}
-                    <small className="sc-hora">
-                      {m.pendiente && mio ? <><ClockIcon /> Pendiente</> : hora(m.en)}
-                    </small>
+                    {m.pendiente && mio && <small className="sc-pendiente"><ClockIcon /> Pendiente</small>}
                   </div>
                 </Fragment>
               );

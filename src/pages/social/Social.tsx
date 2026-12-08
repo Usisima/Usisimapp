@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
 import type { Tab } from '../../components/BottomNav';
 import { BackIcon } from '../../components/Icons';
 import FotoPersona from '../../components/social/FotoPersona';
@@ -6,8 +6,9 @@ import { ChatIcon, CopyIcon, LockIcon, OfflineIcon, ShareIcon } from '../../comp
 import type { Materia } from '../../data/materias';
 import type { Mate } from '../../data/mates';
 import {
-  aceptar, arrancarSocial, bloquear, buscarCodigo, compartirCodigo, copiar, descartar, enviarSolicitud, limpiarCodigo,
-  mensajeDeError, publicarPerfil, reintentarSocial, useDatosLocales, useSocial, CODIGO_LARGO,
+  aceptar, arrancarSocial, bloquear, buscarCodigo, codigoDeTexto, limpiarCodigo, compartirCodigo, copiar, descartar, enviarSolicitud,
+  faltaConfig, mensajeDeError, publicarPerfil, puedeCompartir, reintentarSocial, tomarCodigoPendiente, useCodigoPendiente,
+  useDatosLocales, useSocial, CODIGO_LARGO,
   type Persona, type Solicitud,
 } from '../../data/social';
 import { goBack } from '../../lib/back';
@@ -58,14 +59,13 @@ export default function Social(props: SocialProps) {
         {dentro && <button className="icon-btn sc-head-btn" aria-label="Privacidad y cuenta" onClick={abrirPrivacidad}><LockIcon /></button>}
       </header>
 
-      {s.fase === 'sin-config' && (
-        <div className="sc-vacio glass">
-          <b>La parte social aún no está configurada</b>
-          <p className="muted">Falta conectar la app con su servidor. Mientras tanto, todo lo demás funciona igual.</p>
-        </div>
-      )}
+      {s.fase === 'sin-config' && <SinConfig />}
+      {s.fase !== 'dentro' && s.fase !== 'sin-config' && <CodigoEsperando />}
       {(s.fase === 'apagado' || s.fase === 'cargando' || s.fase === 'creando') && !s.error && (
-        <p className="muted sc-cargando"><span className="ss-spin" aria-hidden />{s.fase === 'creando' ? 'Preparando tu cuenta…' : 'Cargando…'}</p>
+        <>
+          <p className="muted sc-cargando"><span className="ss-spin" aria-hidden />{s.fase === 'creando' ? 'Preparando tu cuenta…' : 'Cargando…'}</p>
+          {s.sinRed && <p className="sc-aviso" role="status"><OfflineIcon /> Sin conexión. Se cargará solo en cuanto vuelva la red.</p>}
+        </>
       )}
       {s.error && !dentro && (
         <div className="sc-vacio glass">
@@ -88,6 +88,34 @@ export default function Social(props: SocialProps) {
       {s.fase === 'aceptar' && s.yo && active && v.privacidad && <Privacidad soloCuenta onClose={cerrarPrivacidad} onNavigate={props.onNavigate} />}
     </div>
   );
+}
+
+// Esta compilación no trae la configuración del servidor (falta .env.local en la web o los
+// secretos del repositorio en el APK de GitHub Actions). Se dicen las variables, no sus valores.
+function SinConfig() {
+  const faltan = faltaConfig();
+  return (
+    <div className="sc-vacio glass" role="status">
+      <b>La parte social aún no está configurada</b>
+      <p className="muted">
+        Esta versión de la app se compiló sin la conexión a su servidor, así que Amigos y los chats no están disponibles.
+        Todo lo demás funciona igual.
+      </p>
+      {faltan.length > 0 && (
+        <p className="muted sc-faltan">
+          Falta: {faltan.map((f, i) => <Fragment key={f}>{i > 0 && ', '}<code>{f}</code></Fragment>)}. En el APK de GitHub Actions
+          van como secretos del repositorio (Settings → Secrets and variables → Actions); en la web, en <code>.env.local</code>.
+        </p>
+      )}
+    </div>
+  );
+}
+
+// Llegó un código por un enlace pero aún no hay sesión: se avisa que se agregará al entrar
+function CodigoEsperando() {
+  const codigo = useCodigoPendiente();
+  if (!codigo) return null;
+  return <p className="sc-aviso" role="status">Entra a tu cuenta para agregar a quien te invitó (código {codigo}).</p>;
 }
 
 function Principal() {
@@ -196,31 +224,69 @@ function MiCodigo({ nombre, foto, codigo }: { nombre: string; foto: string | nul
           </button>
         </span>
       </div>
-      <button type="button" className="ss-btn ss-primary sc-compartir" onClick={compartir}><ShareIcon /> Compartir perfil</button>
+      <button type="button" className="ss-btn ss-primary sc-compartir" onClick={compartir}>{puedeCompartir() ? <><ShareIcon /> Compartir perfil</> : <><CopyIcon /> Copiar invitación</>}</button>
       {aviso && <p className="sc-ok" role="status">{aviso}</p>}
     </section>
   );
 }
 
 // Agregar por código: se busca, se muestra quién es y se envía la solicitud
+// También acepta pegar la invitación entera o el enlace (se queda solo con el código), y el código
+// que llegó por un enlace se pone y se busca solo.
 function Agregar() {
   const [q, setQ] = useState('');
   const [estado, setEstado] = useState<'idle' | 'buscando' | 'enviando'>('idle');
   const [encontrado, setEncontrado] = useState<Persona | null>(null);
   const [msg, setMsg] = useState<{ t: string; ok?: boolean } | null>(null);
-  const buscar = async (e: FormEvent) => {
-    e.preventDefault();
+  const campo = useRef<HTMLInputElement>(null);
+  const pendiente = useCodigoPendiente();
+  const yoUid = useSocial().uid;
+
+  const buscarCon = async (texto: string) => {
     if (estado !== 'idle') return;
     setMsg(null); setEncontrado(null);
     setEstado('buscando');
     try {
-      const p = await buscarCodigo(q);
-      if (p) setEncontrado(p); else setMsg({ t: 'No hay nadie con ese código. Revisa que esté bien escrito.' });
+      const p = await buscarCodigo(texto);
+      if (!p) setMsg({ t: 'No hay nadie con ese código. Revisa que esté bien escrito.' });
+      else if (p.uid === yoUid) setMsg({ t: 'Ese es tu propio código.' });
+      else setEncontrado(p);
     } catch (err) {
       setMsg({ t: mensajeDeError(err) });
     } finally {
       setEstado('idle');
     }
+  };
+  const buscar = (e: FormEvent) => { e.preventDefault(); buscarCon(q); };
+
+  // Código que llegó por un enlace: se pone en el campo y se busca
+  useEffect(() => {
+    if (!pendiente || estado !== 'idle') return;
+    const c = tomarCodigoPendiente();
+    if (!c) return;
+    setQ(c);
+    buscarCon(c);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendiente]);
+
+  // Pegar la invitación o el enlace: queda solo el código
+  const alPegar = (e: ClipboardEvent<HTMLInputElement>) => {
+    const t = e.clipboardData.getData('text');
+    const c = codigoDeTexto(t);
+    if (!c && t.length <= CODIGO_LARGO + 4) return; // un código a medias: se pega tal cual
+    e.preventDefault();
+    if (c) { setQ(c); setMsg(null); setEncontrado(null); buscarCon(c); }
+    else setMsg({ t: 'Lo que pegaste no trae un código de Usisima.' });
+  };
+  // Botón «Pegar»: lee el portapapeles si el sistema lo deja (en el APK casi nunca); si no, enseña
+  // cómo pegar a mano
+  const pegar = async () => {
+    let t = '';
+    try { t = await navigator.clipboard.readText(); } catch { /* sin permiso */ }
+    const c = codigoDeTexto(t);
+    if (c) { setQ(c); setMsg(null); setEncontrado(null); buscarCon(c); return; }
+    campo.current?.focus();
+    setMsg({ t: t ? 'Lo que copiaste no trae un código de Usisima.' : 'Mantén presionado el campo y elige «Pegar».' });
   };
   const enviar = async (p: Persona) => {
     setEstado('enviando');
@@ -239,9 +305,20 @@ function Agregar() {
     <section className="sc-agregar">
       <h2 className="sc-h2">Agregar</h2>
       <form className="sc-buscar" onSubmit={buscar}>
-        <input className="ss-q sc-q-codigo" value={q} maxLength={CODIGO_LARGO + 4} placeholder="Código de tu amigo"
+        <input ref={campo} className="ss-q sc-q-codigo" value={q} placeholder="Código de tu amigo"
           aria-label="Código de tu amigo" autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
-          onChange={(e) => { setQ(e.target.value.toUpperCase()); setMsg(null); setEncontrado(null); }} />
+          onPaste={alPegar}
+          onChange={(e) => {
+            // Sin maxLength: el teclado puede pegar la invitación entera sin evento «paste» (sugerencia
+            // del portapapeles de Gboard). Si es larga, se queda solo con el código.
+            const t = e.target.value;
+            setMsg(null); setEncontrado(null);
+            if (t.length <= CODIGO_LARGO + 4) { setQ(t.toUpperCase()); return; }
+            const c = codigoDeTexto(t);
+            setQ(c ?? '');
+            if (c) buscarCon(c); else setMsg({ t: 'Lo que pegaste no trae un código de Usisima.' });
+          }} />
+        {!q && <button type="button" className="ss-btn sc-pegar" onClick={pegar}>Pegar</button>}
         <button type="submit" className="ss-btn ss-primary" disabled={limpio.length !== CODIGO_LARGO || estado !== 'idle'}>
           {estado === 'buscando' ? 'Buscando…' : 'Buscar'}
         </button>

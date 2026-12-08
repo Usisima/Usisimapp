@@ -342,18 +342,16 @@
   color: rgba(255, 255, 255, .72); background: rgba(0, 0, 0, .25); border-left: 3px solid var(--ca);
 }
 .thm-why b { display: block; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--ca); margin-bottom: 3px; }
-/* Fuente: enlace discreto al pie, con área de toque cómoda */
-.thm-src {
-  display: inline-flex; align-items: center; min-height: 32px; margin: 6px 0 -6px; padding: 0 2px;
-  font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none;
-}
-.thm-src:active { color: var(--ca); }
 /* Favoritos: estrella en la página del matemático, en sus teoremas y en su pill del muro */
-.mate-fav { margin-left: auto; color: #fff; }
+/* Quitar pide confirmación: el globo del reproductor (.mini-confirm), aquí debajo de la estrella */
+.fav-wrap { position: relative; flex: none; display: flex; }
+.sub-header > .fav-wrap, .thm-head > .fav-wrap { margin-left: auto; }
+.mate-page .fav-wrap .mini-confirm { top: calc(100% + 6px); bottom: auto; right: 0; transform-origin: 90% 0; }
+.mate-fav { color: #fff; }
 .mate-fav.on { color: color-mix(in srgb, var(--c) 45%, #fff); }
 .mate-fav svg, .fav-star svg { transition: transform .2s; }
 .mate-fav:active svg, .fav-star:active svg { transform: scale(.82); }
-.fav-star { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -8px 0 auto; color: rgba(255, 255, 255, .55); }
+.fav-star { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -8px 0 0; color: rgba(255, 255, 255, .55); }
 .fav-star svg { width: 21px; height: 21px; }
 .fav-star.on { color: var(--ca, #fff); }
 /* Relaciones: la portada circular de Inicio en pequeño (la cabeza sale del círculo) */

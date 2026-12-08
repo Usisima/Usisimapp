@@ -3,13 +3,13 @@
 // El modelo de datos está explicado en modelo.ts y las reglas en firestore.rules.
 
 export * from './modelo';
-export { socialConfigurado } from './firebase';
-export { SocialError, mensajeDeError } from './errores';
+export { socialConfigurado, faltaConfig } from './firebase';
+export { SocialError, mensajeDeError, esCancelacion } from './errores';
 export {
   useSocial, useNoLeidos, arrancarSocial, reintentarSocial, esperarSesion, socialStore, nombreLocal, aceptarTerminos,
   type EstadoSocial, type Fase,
 } from './sesion';
-export { entrar, crearCuenta, recuperarClave, salir, borrarCuenta } from './cuenta';
+export { entrar, entrarConGoogle, fotoDeGoogle, completarAlta, crearCuenta, recuperarClave, salir, borrarCuenta } from './cuenta';
 export {
   buscarCodigo, limpiarCodigo, codigoValido, enviarSolicitud, aceptar, descartar, quitarAmigo, bloquear, desbloquear,
   publicarPerfil, cambiarVisible,
@@ -17,4 +17,7 @@ export {
 export { escucharChat, enviarMensaje, marcarLeido, resumenDe, NOMBRE_TIPO, type EscuchaChat } from './chats';
 export { useDatosLocales, type DatosLocales } from './perfil';
 export { tarjetaDe, claveCancion, type Compartible } from './tarjetas';
-export { compartirCodigo, copiar, textoInvitacion, type ResultadoCompartir } from './compartir';
+export { compartirCodigo, copiar, puedeCompartir, textoInvitacion, type ResultadoCompartir } from './compartir';
+export {
+  abrirEnlace, baseEnlace, codigoDeTexto, enlaceDe, escucharEnlaces, tomarCodigoPendiente, useCodigoPendiente,
+} from './enlaces';

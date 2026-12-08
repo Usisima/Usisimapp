@@ -23,6 +23,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- Enlaces para agregar amigos (parte social: src/data/social/enlaces.ts) -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="usisima-99092.web.app" android:pathPrefix="/agregar" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="usisima" android:host="agregar" />
+            </intent-filter>
+
         </activity>
 
         <provider
@@ -36,7 +50,14 @@
         </provider>
     </application>
 
-    <!-- Permissions -->
+    <!-- Permisos -->
 
+    <!-- Firebase (cuenta, amigos y chats), películas, letras y libros de Drive -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Fotos (perfil, portadas, avance). En Android 13+ el selector de fotos del sistema no necesita
+         permiso y Google Play rechaza READ_MEDIA_IMAGES si la app solo elige fotos sueltas: por eso no
+         se declara. Hasta Android 12 (API 32) algunas galerías piden leer el almacenamiento; se pide
+         al elegir la foto (src/lib/permisos.ts). -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
 </manifest>

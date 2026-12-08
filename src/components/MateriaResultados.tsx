@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { PencilIcon, PlusIcon, StarIcon } from './Icons';
+import { PencilIcon, PlusIcon } from './Icons';
+import FavStar from './MateriaFavStar';
 import { tapProps } from '../lib/tap';
 import { tex, useKatex } from '../lib/rich';
 import { isFavTema, toggleFavTema, useFavoritos } from '../data/favoritos';
@@ -62,36 +63,46 @@ function Editor({ inicial, onSave, onCancel, onDelete }: {
   );
 }
 
-// Tarjeta de un resultado: tocarla la abre (muestra la demostración) y la manda a «Seguir leyendo»
+// Tarjeta de un resultado: tocarla despliega la demostración (con animación de altura) y la manda a
+// «Seguir leyendo». La demostración se dibuja la primera vez que se abre.
 function Tarjeta({ m, r, n, foco, onEdit }: { m: Materia; r: Resultado; n: number; foco: boolean; onEdit: () => void }) {
+  const [montada, setMontada] = useState(foco);
   const [open, setOpen] = useState(foco);
   const favs = useFavoritos();
   const key = `materia:${m.id}:${r.id}`;
   const fav = isFavTema(key, favs);
   const titulo = r.titulo || r.tipo;
+  const raf = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => { if (foco) { setMontada(true); setOpen(true); } }, [foco]);
   const toggle = () => {
     if (!open) pushTemaReciente({ materiaId: m.id, temaId: r.id, titulo });
+    if (!r.demo) return;
+    if (!montada) { setMontada(true); raf.current = requestAnimationFrame(() => { raf.current = requestAnimationFrame(() => setOpen(true)); }); return; }
     setOpen(!open);
   };
   const stop = { onPointerDown: (e: { stopPropagation(): void }) => e.stopPropagation(), onPointerUp: (e: { stopPropagation(): void }) => e.stopPropagation() };
   return (
-    <article className={`rs-card${open ? ' open' : ''}${foco ? ' flash' : ''}`} data-res={r.id} {...tapProps(toggle)}>
+    <article className={`rs-card t-${r.tipo.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()}${open ? ' open' : ''}${r.demo ? ' con-demo' : ''}${foco ? ' flash' : ''}`}
+      data-res={r.id} {...tapProps(toggle)}>
       <header>
-        <span className="thm-n">{n}</span>
+        <span className="thm-n">{String(n).padStart(2, '0')}</span>
         <div>
           <small>{r.tipo}</small>
-          <b>{r.titulo || 'Sin nombre'}</b>
+          <b className={r.titulo ? '' : 'sin'}>{r.titulo || 'Sin nombre'}</b>
         </div>
-        <button type="button" className={`tm-star${fav ? ' on' : ''}`} aria-pressed={fav} aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} {...stop}
-          onClick={(e) => { e.stopPropagation(); toggleFavTema({ key, titulo, sub: m.name, materiaId: m.id }); }}>
-          <StarIcon filled={fav} />
-        </button>
+        <FavStar on={fav} onToggle={() => toggleFavTema({ key, titulo, sub: m.name, materiaId: m.id })} />
         <button type="button" className="icon-btn rs-pen" aria-label="Editar" {...stop} onClick={(e) => { e.stopPropagation(); onEdit(); }}><PencilIcon /></button>
       </header>
       {r.enunciado && <TexText className="rs-enun" text={r.enunciado} />}
-      {r.demo && (open
-        ? <TexText className="rs-demo" text={r.demo} />
-        : <span className="rs-demo-btn">Ver demostración</span>)}
+      {r.demo && (
+        <>
+          <span className="rs-demo-btn" aria-hidden>{open ? 'Ocultar demostración' : 'Ver demostración'}<i>›</i></span>
+          <div className="rs-demo-wrap" inert={!open}>
+            <div>{montada && <TexText className="rs-demo" text={r.demo} />}</div>
+          </div>
+        </>
+      )}
     </article>
   );
 }

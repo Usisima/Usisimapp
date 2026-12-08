@@ -2,8 +2,8 @@ import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import Bookshelf from '../components/Bookshelf';
 import MateStage from '../components/MateStage';
 import { ConnectedRow, RelGroups, relacionados } from '../components/MateRelaciones';
-import TheoremCard from '../components/TheoremCard';
-import { BackIcon, StarIcon } from '../components/Icons';
+import TheoremCard, { FavToggle } from '../components/TheoremCard';
+import { BackIcon } from '../components/Icons';
 import { isFavMate, toggleFavMate, useFavoritos } from '../data/favoritos';
 import { goBack } from '../lib/back';
 import { rich } from '../lib/rich';
@@ -60,10 +60,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
     <div className="page mate-page" style={{ '--c': mate.color } as CSSProperties}>
       <div className="sub-header">
         <button className="icon-btn" aria-label="Regresar" onClick={goBack}><BackIcon /></button>
-        <button className={`icon-btn mate-fav${fav ? ' on' : ''}`} aria-pressed={fav}
-          aria-label={fav ? 'Quitar de favoritos' : 'Añadir a favoritos'} onClick={() => toggleFavMate(mate.id)}>
-          <StarIcon filled={fav} />
-        </button>
+        <FavToggle className="icon-btn mate-fav" on={fav} onToggle={() => toggleFavMate(mate.id)} />
       </div>
 
       <MateStage mate={mate} />

@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type Ref } from 'react';
 import { inkFor } from '../data/songs';
+import { PinIcon } from './iconosMusica';
 
 // Lo que dibuja la tarjeta: una canción guardada o la vista previa de AddSongSheet (aún sin id)
 export interface CardData {
@@ -9,6 +10,7 @@ export interface CardData {
   cover: string;
   color: string;
   lines: string[];
+  pinned?: boolean; // fijada arriba del muro: lleva una chincheta en la esquina
 }
 
 // Tarjeta de letra: vidrio teñido con el color de la portada y la portada desenfocada detrás.
@@ -31,11 +33,12 @@ export default function LyricCard({ song, className = '', onClick, cardRef, styl
   return (
     <article
       ref={cardRef}
-      className={`lcard ${className}`}
+      className={`lcard${song.pinned ? ' pinned' : ''} ${className}`}
       style={vars}
       onClick={onClick ? (e) => onClick(e.currentTarget) : undefined}
     >
       <div className="lc-body">
+        {song.pinned && <i className="lc-pin" aria-label="Fijada"><PinIcon filled /></i>}
         <header>
           {song.cover && !sinPortada
             ? <img src={song.cover} alt="" loading="lazy" decoding="async" crossOrigin="anonymous" onError={() => setSinPortada(true)} />

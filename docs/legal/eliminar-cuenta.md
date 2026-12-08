@@ -26,11 +26,11 @@ Si tenías activada la copia de seguridad de Google, la copia de la app puede se
 1. Abre Usisima con conexión a internet.
 2. Abre el **menú lateral** y entra en **Amigos**.
 3. Toca el **candado** de arriba a la derecha (**Privacidad y cuenta**).
-4. Toca **Borrar mi cuenta**, confirma y escribe tu contraseña.
+4. Toca **Borrar mi cuenta** y confirma. Si entras con correo, escribe tu contraseña; si entras con Google, vuelve a elegir tu cuenta de Google cuando te lo pida (no hay contraseña de Usisima).
 
 El borrado se hace en ese momento; si se corta la conexión a medias, vuelve a intentarlo o escríbenos.
 
-### Sin la app (por ejemplo, si ya la desinstalaste u olvidaste tu contraseña)
+### Sin la app (por ejemplo, si ya la desinstalaste, olvidaste tu contraseña o ya no tienes acceso a tu cuenta de Google)
 
 Escribe a **gmz_crz@outlook.com**, de preferencia desde el correo con el que creaste la cuenta, con el asunto **«Eliminar mi cuenta de Usisima»**. Si escribes desde otro correo, te pediremos confirmar que la cuenta es tuya. La eliminaremos en un máximo de **15 días hábiles** y te confirmaremos por correo.
 
@@ -40,7 +40,7 @@ También puedes pedir que borremos **solo algunos datos** (por ejemplo, tu foto 
 
 Al borrar tu cuenta se elimina de los servidores de Firebase:
 
-- Tu cuenta de acceso (correo y contraseña).
+- Tu cuenta de acceso (correo y contraseña, o el vínculo con tu cuenta de Google). Tu cuenta de Google en sí no se toca: es tuya y la administra Google. Si quieres, quita también el acceso de Usisima en tu cuenta de Google (Seguridad → Apps y servicios de terceros).
 - Tu usuario: nombre, foto, código, ajustes de privacidad y tu aceptación de los términos con la edad declarada.
 - Tu tarjeta de código y el perfil que veían tus amigos.
 - Tus amistades, en tu lista y en la de cada amigo.

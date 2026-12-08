@@ -391,13 +391,21 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 @media (prefers-reduced-motion: reduce) { .view-icon rect { transition: none; } }
 
 /* ---------- 11. Fondo animado: slime blanco ---------- */
-.bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--bg); pointer-events: none; }
+/* contain: lo que pase en las páginas no obliga a recalcular el fondo, ni al revés */
+.bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: var(--bg); pointer-events: none; contain: strict; }
 
-/* El filtro goo funde las manchas; el blur final les da brillo suave */
+/* El filtro goo funde las manchas; el blur final les da brillo suave.
+   Va en su propia capa de la GPU (translateZ): mientras el slime está quieto (al deslizar una
+   página, con la app en segundo plano o con el fondo quieto) su resultado filtrado se reutiliza
+   y no se vuelve a calcular el goo cada vez que una página o un vidrio se mueve por encima.
+   Background.tsx controla su velocidad (playbackRate): la pone en 0 al salir de la app y la sube
+   poco a poco al volver o al terminar una transición. */
 .goo-layer {
   position: absolute; inset: -10%;
   filter: url(#goo) blur(22px);
   opacity: .3;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .slime {
@@ -493,14 +501,17 @@ h2 { font-size: 22px; font-weight: 700; margin: 28px 0 12px; }
 .page-anim.enter.up   { animation-name: enterFromBottom; }
 .page-anim.leave.up   { animation-name: fadeUnder; animation-timing-function: linear; } /* se apaga parejo mientras sube la otra */
 .page-anim.leave.down { animation-name: leaveToBottomFade; z-index: 1; }
-.page-anim.enter.down { animation-name: showUnder; animation-timing-function: linear; }
+/* La de abajo ya no aparece desde opacidad 0: mientras su opacidad es < 1 sus vidrios
+   (backdrop-filter) no ven el slime y, al llegar a 1, saltaba el desenfoque. Queda opaca debajo
+   de la que baja (que ya se desvanece con su máscara) y solo se asienta unos px. */
+.page-anim.enter.down { animation-name: showUnder; }
 .page-anim.leave.up > *, .page-anim.leave.down > * { margin-top: var(--shift); } /* la parte que estaba en pantalla */
 /* La que sube o baja: la capa abarca también los márgenes laterales, así la máscara del degradado
    de arriba no recorta el fondo de la materia a los lados */
 .page-anim.enter.up, .page-anim.enter.down { margin-inline: -16px; padding-inline: 16px; }
 @keyframes enterFromBottom { from { transform: translate3d(0, var(--vslide), 0); } to { transform: translate3d(0, 0, 0); } }
 @keyframes fadeUnder { from { opacity: 1; } to { opacity: 0; } }
-@keyframes showUnder { from { opacity: 0; } to { opacity: 1; } }
+@keyframes showUnder { from { transform: translate3d(0, -14px, 0); } to { transform: translate3d(0, 0, 0); } }
 /* Al regresar, la que baja lleva el borde de arriba en degradado: máscara que se desvanece en sus
    primeros --fade px (sin corte duro sobre la de abajo) */
 @keyframes leaveToBottomFade {

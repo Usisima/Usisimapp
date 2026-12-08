@@ -1,16 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { iniciarSugerencias, otrasSugerencias, useMovies, useSugEstado, useTandas, type MovieHit } from '../data/peliculas';
 import { sinConexion } from '../data/red';
 import { PosterImg } from './MoviePoster';
 
 // «Para ver después»: sugerencias según lo que has visto. La tanda mostrada se guarda y solo cambia al
 // tocar «Otras» (la siguiente ya está precargada, con sus pósters). Las que ya tienes (en Vistas o Por
-// ver) no salen; al guardar una, desaparece de la fila.
+// ver) no salen; al guardar una, desaparece de la fila. Al tocar «Otras» (y cuando llega la tanda nueva)
+// la fila vuelve a su inicio. Desplazamiento libre, sin imán (snap).
 export default function MovieSuggestions({ onPick }: { onPick: (h: MovieHit) => void }) {
   const movies = useMovies();
   const { shown: items, init } = useTandas();
   const { loading, error } = useSugEstado();
   const hasMovies = movies.length > 0;
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Tanda nueva: la fila empieza desde el principio
+  useEffect(() => { rowRef.current?.scrollTo({ left: 0 }); }, [items]);
+  const otras = () => {
+    rowRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+    otrasSugerencias();
+  };
 
   // Primera vez: tanda inicial; después solo prepara la siguiente en segundo plano
   useEffect(() => { if (hasMovies) iniciarSugerencias(); }, [hasMovies]);
@@ -30,7 +38,7 @@ export default function MovieSuggestions({ onPick }: { onPick: (h: MovieHit) => 
       <div className="sec-head">
         <h2>Para ver después</h2>
         <button className={loading ? 'chip mv-sug-more spin' : 'chip mv-sug-more'} disabled={loading}
-          onClick={otrasSugerencias} aria-label="Otras sugerencias">
+          onClick={otras} aria-label="Otras sugerencias">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M20 11a8 8 0 0 0-14.6-4.5L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.5L20 16M20 20v-4h-4" />
           </svg>
@@ -41,7 +49,7 @@ export default function MovieSuggestions({ onPick }: { onPick: (h: MovieHit) => 
       {shown.length ? (
         <>
           {aviso}
-          <div className={loading ? 'mv-row dim' : 'mv-row'} aria-busy={loading || undefined}>
+          <div ref={rowRef} className={loading ? 'mv-row mv-sug-row dim' : 'mv-row mv-sug-row'} aria-busy={loading || undefined}>
             {shown.map((h) => (
               <div key={h.id} className="mv-card">
                 <button className="mv-poster" type="button" onClick={() => onPick(h)} aria-label={h.title}>

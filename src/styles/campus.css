@@ -1,0 +1,154 @@
+/* Campus 3D (src/pages/campus/): pantalla completa encima del contenido y debajo de la barra de
+   pestañas, con los controles en vidrio. Todo va bajo .campus para no chocar con otras páginas.
+   Se importa en main.tsx (lo hace nucleo). */
+
+.campus {
+  position: absolute; inset: 0; z-index: 1; overflow: hidden; background: #000;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  animation: campus-in .3s ease both;
+}
+.campus.out { opacity: 0; transition: opacity .18s; pointer-events: none; }
+@keyframes campus-in { from { opacity: 0; } }
+.campus-stage { position: absolute; inset: 0; }
+.campus-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+/* Carga y errores */
+.campus-msg {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; text-align: center; color: var(--muted); font-size: 14px; pointer-events: none;
+}
+.campus-msg > * { pointer-events: auto; }
+.campus-msg:not(.err) > span:first-child { animation: campus-late 1.4s ease-in-out infinite alternate; }
+@keyframes campus-late { from { opacity: .45; } to { opacity: 1; } }
+.campus-bar { width: min(220px, 60vw); height: 3px; border-radius: var(--radius-pill); background: var(--glass-strong); overflow: hidden; }
+.campus-bar i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: transform .3s var(--ease); }
+.campus-msg.err { color: var(--text); }
+
+/* ── Barra superior: volver · ojo · Buscar · pisos · recorrido ── */
+.campus-top {
+  position: absolute; top: calc(12px + var(--safe-top)); left: 12px; right: 12px; z-index: 3;
+  display: flex; align-items: center; gap: 8px;
+}
+.campus .ct-btn {
+  position: relative; height: 42px; border-radius: var(--radius-pill); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  color: var(--text); font-size: 14px; font-weight: 600;
+  background: rgba(0, 0, 0, .38); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  transition: transform .15s var(--ease), background .2s;
+}
+.campus .ct-btn:active, .campus .ct-btn.down { transform: scale(.94); background: rgba(255, 255, 255, .26); }
+.campus .ct-btn.on { background: rgba(255, 255, 255, .9); color: #000; }
+.campus .ct-btn[hidden] { display: none; }
+.campus .ct-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.campus .ct-btn svg .f { fill: currentColor; stroke: none; }
+.campus .ct-circle { width: 42px; padding: 0; }
+.campus .ct-search { flex: 1; min-width: 0; padding: 0 16px; justify-content: flex-start; color: rgba(255, 255, 255, .78); font-weight: 500; }
+.campus .ct-search.on { background: rgba(255, 255, 255, .22); color: var(--text); }
+.campus .ct-badge {
+  position: absolute; right: -3px; bottom: -3px; min-width: 17px; padding: 1px 4px; border-radius: 9px;
+  font-size: 10px; font-weight: 800; line-height: 15px; text-align: center; background: var(--accent); color: var(--on-accent);
+}
+.campus .ct-title { flex: 1; font-family: var(--font-serif, Georgia, serif); font-size: 20px; font-weight: 700; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+
+/* Buscador de residentes */
+.campus .ct-find {
+  position: absolute; top: calc(62px + var(--safe-top)); left: 12px; right: 12px; z-index: 3;
+  display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 18px;
+  background: rgba(18, 18, 22, .72); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--shadow-glass);
+  animation: campus-drop .25s var(--ease) both;
+}
+@keyframes campus-drop { from { opacity: 0; transform: translateY(-8px); } }
+.campus .ct-find .ss-q { padding: 10px 12px; font-size: 15px; user-select: text; -webkit-user-select: text; }
+.campus .ct-list {
+  max-height: min(52vh, 420px); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  display: flex; flex-direction: column; gap: 2px; scrollbar-width: none;
+}
+.campus .ct-list::-webkit-scrollbar { display: none; }
+.campus .ct-item { display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: var(--radius-field); transition: background .15s; }
+.campus .ct-item:active { background: rgba(255, 255, 255, .1); }
+.campus .ct-item .face { width: 38px; height: 38px; }
+.campus .ct-item-txt { display: flex; flex-direction: column; min-width: 0; }
+.campus .ct-item-txt b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campus .ct-item-txt small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.campus .ct-empty { padding: 14px; text-align: center; font-size: 13px; color: var(--muted); }
+
+/* Aviso breve (piso elegido, ayuda del recorrido) */
+.campus-aviso {
+  position: absolute; left: 50%; top: calc(66px + var(--safe-top)); z-index: 2; transform: translateX(-50%);
+  max-width: min(90%, 420px); padding: 9px 16px; border-radius: 18px; text-align: center; font-size: 13.5px;
+  background: rgba(0, 0, 0, .55); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  pointer-events: none; animation: campus-in .35s ease both;
+}
+
+/* ── Recorrido: joystick (aparece donde se apoya el pulgar) y botones de saltar / bajar ── */
+.campus-joy {
+  position: absolute; z-index: 2; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  left: 90px; top: calc(100% - var(--nav-h) - var(--safe-bottom) - 90px);
+  border: 1.5px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .07);
+  pointer-events: none; opacity: .55; transition: opacity .2s;
+}
+.campus-joy[hidden] { display: none; }
+.campus-joy.active { opacity: 1; }
+.campus-joy .knob {
+  position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%;
+  background: rgba(255, 255, 255, .55); box-shadow: 0 2px 10px rgba(0, 0, 0, .35);
+}
+.campus-acts {
+  position: absolute; z-index: 2; right: 22px; bottom: calc(var(--nav-h) + var(--safe-bottom) + 34px);
+  display: flex; flex-direction: column; gap: 14px;
+}
+.campus .ct-btn.big { width: 64px; height: 64px; touch-action: none; }
+.campus .ct-btn.big svg { width: 30px; height: 30px; }
+@media (hover: hover) and (pointer: fine) { .campus-joy, .campus-acts { display: none; } }
+
+/* ── Ficha de un residente: plegada sobre la barra, se despliega hacia arriba ── */
+.cficha {
+  position: absolute; left: 8px; right: 8px; z-index: 4;
+  top: calc(16px + var(--safe-top)); bottom: calc(var(--nav-h) + var(--safe-bottom) + 8px);
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 24px;
+  background: rgba(18, 18, 22, .72); border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: blur(24px) saturate(160%); backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 -8px 40px rgba(0, 0, 0, .55);
+  transition: transform .42s var(--ease); will-change: transform; touch-action: auto;
+}
+.cficha-grab { flex: none; padding: 8px 12px 10px; cursor: grab; touch-action: none; }
+.cficha-handle { display: block; width: 38px; height: 4px; margin: 0 auto 8px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .35); }
+.cficha-peek { display: flex; align-items: center; gap: 12px; }
+.campus .cficha-avatar { width: 56px; height: 56px; }
+.cficha-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cficha-name {
+  font-family: var(--font-serif, Georgia, serif); font-size: 17px; font-weight: 700; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cficha-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cficha-area { font-size: 11px; color: color-mix(in srgb, var(--c, #888) 35%, #fff); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cficha.is-full .cficha-sub, .cficha.is-full .cficha-area { white-space: normal; }
+.campus .cficha-close { flex: none; }
+.campus .cficha-close svg { width: 18px; height: 18px; }
+.cficha-body {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: 0 16px 20px; opacity: 0; transition: opacity .3s ease; scrollbar-width: none;
+  user-select: text; -webkit-user-select: text;
+}
+.cficha-body::-webkit-scrollbar { display: none; }
+.cficha.is-full .cficha-body { opacity: 1; }
+.cficha-stage {
+  position: relative; height: 44vh; min-height: 240px; margin: 2px -8px 12px; border-radius: 18px; overflow: hidden;
+  background: #000 center / cover no-repeat; touch-action: none; /* la foto de la casa la pone Campus.tsx */
+}
+.cficha-canvas { display: block; width: 100%; height: 100%; }
+.cficha-data { margin: 0 0 12px; display: grid; gap: 8px; }
+.cficha-data div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.cficha-data dt { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+.cficha-data dd { font-size: 14px; line-height: 1.45; color: rgba(255, 255, 255, .9); overflow-wrap: anywhere; }
+.cficha-resumen {
+  margin: 0 0 12px; font-family: var(--font-serif, Georgia, serif); font-style: italic; font-size: 16px; font-weight: 600; line-height: 1.4;
+  color: color-mix(in srgb, var(--c, #e8d9a8) 30%, #fff);
+}
+.cficha-bio p { margin: 0 0 12px; font-size: 15px; line-height: 1.6; color: rgba(255, 255, 255, .85); }
+.campus .cficha-page { display: block; width: 100%; margin: 4px 0 6px; }
+.cficha-rel-title { margin: 20px 0 4px; font-family: var(--font-serif, Georgia, serif); font-size: 19px; font-weight: 700; }
+.cficha .rel-card { background: rgba(255, 255, 255, .04); }

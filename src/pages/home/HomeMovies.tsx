@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { PlusIcon } from '../../components/Icons';
+import BuscadorPeliculas from '../../components/BuscadorPeliculas';
 import MovieDetail from '../../components/MovieDetail';
 import MoviePoster from '../../components/MoviePoster';
 import MovieSearchSheet from '../../components/MovieSearchSheet';
@@ -8,13 +9,15 @@ import { useFavoritos } from '../../data/favoritos';
 import { isVista, rateMovie, useMovies, type Movie, type MovieHit } from '../../data/peliculas';
 import { Head, MovieRow, existe, useTandas } from './piezas';
 
-// Pestaña Películas: favoritas, Por ver, sugerencias para ver después y el muro de Vistas; «+» busca y añade
+// Pestaña Películas: buscador arriba (mientras busca, oculta lo demás), favoritas, Por ver,
+// sugerencias para ver después y el muro de Vistas; «+» busca y añade
 export default function HomeMovies() {
   const movies = useMovies();
   const favIds = useFavoritos().peliculas;
   const [adding, setAdding] = useState(false);
   const [pick, setPick] = useState<MovieHit | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const [buscando, setBuscando] = useState(false); // con búsqueda en pantalla se oculta el resto
   const favs = favIds.map((id) => movies.find((m) => m.id === id)).filter(existe);
   const porver = movies.filter((m) => !isVista(m));
   const vistas = movies.filter(isVista);
@@ -23,6 +26,9 @@ export default function HomeMovies() {
 
   return (
     <>
+      <BuscadorPeliculas onActivo={setBuscando} />
+      {!buscando && (
+        <>
       {/* Favoritas y Por ver solo cuando ya hay alguna película guardada */}
       {movies.length > 0 && (
         <>
@@ -57,6 +63,8 @@ export default function HomeMovies() {
           </div>
         )}
       </section>
+        </>
+      )}
       {(adding || pick) && <MovieSearchSheet initial={pick ?? undefined} onClose={closeSearch} />}
       {open && <MovieDetail id={open} onClose={() => setOpen(null)} />}
     </>
