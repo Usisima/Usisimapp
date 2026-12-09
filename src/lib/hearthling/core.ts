@@ -5,7 +5,18 @@ import * as THREE from "three";
 import { bytesDeBase64, leerPack } from "./packBin";
 
 // Pack reducido (solo las piezas que usan los matemáticos y las animaciones del visor), generado desde
-// Ukishima99 y pasado a binario con scripts/pack-bin.mjs (fuente: extras/packs/mates-pack.json)
+// Ukishima99 y pasado a binario con scripts/pack-bin.mjs (fuente: extras/packs/mates-pack.json).
+// Animaciones (57 por sexo; las ajusta extras/animlab/pack-mates.mjs al repertorio de viewer.ts):
+//  · reposo: idle_breathe, happy_idle_breathe(_simple), idle_sway, idle_look_around, idle_count,
+//    idle_warm_hands, yawn, goto_sleep_from_standing, sleeping_while_standing
+//  · emociones: emote_* (applaud(_upward), browwipe, complete, concerned, count, cry, dance_handsup,
+//    dance_shuffle, dance_themonkey, delighted, fistpump, foottap, laugh, proud, relieved, reservation,
+//    roar, shout, toolinspection, watch(_upward), wave), promote, despair
+//  · conversación: talk_* (consideration, exclamation(_irritated), generic, idontknow, listen, no,
+//    no_quick, no_think, question, surprise, yes_quick, yes_think)
+//  · toques: on_hit, cower, combat_1h_backhand, combat_1h_parry, combat_1h_shield_block,
+//    goto_knockout(_extended), combat_goto_knockout, knockout
+//  Sin andar ni correr: la página no pasea (el campus tiene su propio pack).
 export const PACK_URL = `${import.meta.env.BASE_URL}mates/pack.bin`;
 export const validPack = (p) => !!(p && p.format === 2 && p.sexes && p.models);
 

@@ -6,6 +6,7 @@ import TheoremCard, { FavToggle } from '../components/TheoremCard';
 import { BackIcon } from '../components/Icons';
 import { isFavMate, toggleFavMate, useFavoritos } from '../data/favoritos';
 import { goBack } from '../lib/back';
+import { reaccionMate } from '../lib/hearthling/eventos';
 import { rich } from '../lib/rich';
 import { stopScroll, tapProps } from '../lib/tap';
 import { OBRA_LABEL, mateEdad, type Mate, type TipoObra } from '../data/mates';
@@ -38,6 +39,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
 
   // Al cambiar de pestaña con las pestañas ya pegadas arriba, el contenido empieza desde su inicio
   const go = (t: Tab) => {
+    if (t === 'teoremas' && tab !== t && teoremas.length) reaccionMate('teoremas'); // el modelo presume de ellos
     setTab(t);
     const mark = tabsMark.current, box = mark?.closest<HTMLElement>('.content');
     if (!mark || !box) return;
@@ -60,7 +62,7 @@ export default function MatePage({ mate, onOpenMate }: { mate: Mate; onOpenMate:
     <div className="page mate-page" style={{ '--c': mate.color } as CSSProperties}>
       <div className="sub-header">
         <button className="icon-btn" aria-label="Regresar" onClick={goBack}><BackIcon /></button>
-        <FavToggle className="icon-btn mate-fav" on={fav} onToggle={() => toggleFavMate(mate.id)} />
+        <FavToggle className="icon-btn mate-fav" on={fav} onToggle={() => { toggleFavMate(mate.id); reaccionMate(fav ? 'favorito-quitado' : 'favorito'); }} />
       </div>
 
       <MateStage mate={mate} />

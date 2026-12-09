@@ -17,6 +17,7 @@ import type { Visor } from './visor';
 type Ficha = 'hidden' | 'peek' | 'full';
 type Fase = { k: 'cargando' } | { k: 'listo' } | { k: 'error'; texto: string; reintentar: boolean };
 const PEEK_H = 92; // alto visible de la ficha plegada (px)
+const HACIENDO_MS = 1500; // cada cuánto se actualiza «qué está haciendo» en la ficha
 // Muy sensible: basta deslizar ~24 px (o un gesto rápido) para abrir o cerrar
 const SNAP_PX = 24, SNAP_V = 0.25;
 const fold = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -229,7 +230,7 @@ export default function Campus({ active, onOpenMate }: { active: boolean; onOpen
 
       {motor && sel && (
         <FichaResidente motor={motor} r={sel} estado={ficha} setEstado={setFicha} active={active}
-          onOpenMate={onOpenMate} onPick={(m) => { const o = motor.residentes.find((x) => x.mate.id === m.id); if (o) elegir(o); }} />
+          onAviso={(t) => avisar(t, 2600)} onOpenMate={onOpenMate} onPick={(m) => { const o = motor.residentes.find((x) => x.mate.id === m.id); if (o) elegir(o); }} />
       )}
     </div>,
     document.querySelector('.app') ?? document.body,
@@ -254,9 +255,9 @@ function HoldBtn({ label, onHold, children }: { label: string; onHold: (on: bool
 // ── Ficha de un residente: plegada sobre la barra, se despliega hacia arriba arrastrando ──
 // Desplegada: el modelo en grande (saluda y luego anima tranquilo) con la casa de fondo, sus datos,
 // la biografía y sus relaciones (tocar una lleva a esa persona en el campus).
-function FichaResidente({ motor, r, estado, setEstado, active, onOpenMate, onPick }: {
+function FichaResidente({ motor, r, estado, setEstado, active, onAviso, onOpenMate, onPick }: {
   motor: Motor; r: Residente; estado: Ficha; setEstado: (f: Ficha) => void; active: boolean;
-  onOpenMate?: (m: Mate) => void; onPick: (m: Mate) => void;
+  onAviso: (t: string) => void; onOpenMate?: (m: Mate) => void; onPick: (m: Mate) => void;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
@@ -265,6 +266,7 @@ function FichaResidente({ motor, r, estado, setEstado, active, onOpenMate, onPic
   const fotos = useRef(new Map<Residente, string>());
   const drag = useRef<{ start: number; base: number; last: number; t: number; v: number; moved: boolean } | null>(null);
   const [lugar, setLugar] = useState('');
+  const [haciendo, setHaciendo] = useState('');
   const [dragging, setDragging] = useState(false);
   const m = r.mate;
 
@@ -289,6 +291,21 @@ function FichaResidente({ motor, r, estado, setEstado, active, onOpenMate, onPic
 
   // Otro residente: datos al día y la biografía desde arriba
   useEffect(() => { setLugar(motor.lugar(r)); if (body.current) body.current.scrollTop = 0; }, [motor, r]);
+  // Qué está haciendo («Dando clase a…», «Discutiendo con…»): se mira cada poco mientras la ficha se ve
+  const abierta = active && estado !== 'hidden';
+  useEffect(() => {
+    if (!abierta) return;
+    const f = () => setHaciendo(motor.actividad(r));
+    f();
+    const id = window.setInterval(f, HACIENDO_MS);
+    return () => clearInterval(id);
+  }, [abierta, motor, r]);
+  const reunir = (tipo: 'tertulia' | 'clase') => {
+    const t = motor.reunir(r, tipo);
+    if (t) onAviso(t);
+    setEstado('peek'); // plegada, para ver cómo llegan
+  };
+  const ensena = useMemo(() => motor.ensena(r), [motor, r]);
 
   // Visor 3D: se monta al desplegar (o al empezar a arrastrar) y solo dibuja mientras se ve
   const mostrarVisor = () => {
@@ -350,7 +367,7 @@ function FichaResidente({ motor, r, estado, setEstado, active, onOpenMate, onPic
           <div className="cficha-info">
             <b className="cficha-name">{m.full}</b>
             <span className="cficha-sub">{[m.vida, m.lugar].filter(Boolean).join(' · ')}</span>
-            <span className="cficha-area">{m.area}</span>
+            {haciendo ? <span className="cficha-doing">{haciendo}</span> : <span className="cficha-area">{m.area}</span>}
           </div>
           <button type="button" className="cficha-close ss-btn ss-close" aria-label="Cerrar" onClick={() => setEstado('hidden')}><CloseIcon /></button>
         </div>
@@ -360,6 +377,10 @@ function FichaResidente({ motor, r, estado, setEstado, active, onOpenMate, onPic
         <dl className="cficha-data">
           {datos.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
         </dl>
+        <div className="cficha-acts">
+          <button type="button" className="ss-btn" onClick={() => reunir('tertulia')}>Reunir a sus amigos</button>
+          {ensena && <button type="button" className="ss-btn" onClick={() => reunir('clase')}>Dar una clase</button>}
+        </div>
         {m.resumen && <p className="cficha-resumen">{rich(m.resumen)}</p>}
         <div className="cficha-bio">{m.bio.map((p, i) => <p key={i}>{rich(p)}</p>)}</div>
         {onOpenMate && <button type="button" className="ss-btn cficha-page" onClick={() => onOpenMate(m)}>Ver su página completa</button>}

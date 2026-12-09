@@ -152,3 +152,14 @@
 .campus .cficha-page { display: block; width: 100%; margin: 4px 0 6px; }
 .cficha-rel-title { margin: 20px 0 4px; font-family: var(--font-serif, Georgia, serif); font-size: 19px; font-weight: 700; }
 .cficha .rel-card { background: rgba(255, 255, 255, .04); }
+
+/* Qué está haciendo (ficha plegada) y botones para reunir a sus amigos o dar una clase */
+.cficha-doing {
+  font-size: 11.5px; font-weight: 600; color: color-mix(in srgb, var(--c, #888) 30%, #fff);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  animation: campus-in .35s ease both;
+}
+.cficha-doing::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+.cficha.is-full .cficha-doing { white-space: normal; }
+.cficha-acts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.campus .cficha-acts .ss-btn { flex: 1 1 140px; }

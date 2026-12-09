@@ -3,6 +3,7 @@ import { StarIcon } from './Icons';
 import type { Mate, Teorema } from '../data/mates';
 import { isFavTema, toggleFavTema, useFavoritos } from '../data/favoritos';
 import { useBackHandler } from '../lib/back';
+import { reaccionMate } from '../lib/hearthling/eventos';
 import { rich, tex, useKatex } from '../lib/rich';
 
 // Clave de favorito de un teorema de un matemático
@@ -44,9 +45,11 @@ export function FavToggle({ on, onToggle, className }: { on: boolean; onToggle: 
 export function TemaStar({ mate, t }: { mate: Mate; t: Teorema }) {
   const favs = useFavoritos();
   const key = temaKey(mate, t);
+  const on = isFavTema(key, favs);
+  // Al marcarlo, el modelo de su página (si está a la vista) lo celebra
   return (
-    <FavToggle className="fav-star" on={isFavTema(key, favs)}
-      onToggle={() => toggleFavTema({ key, titulo: t.nombre, sub: mate.name, mateId: mate.id })} />
+    <FavToggle className="fav-star" on={on}
+      onToggle={() => { toggleFavTema({ key, titulo: t.nombre, sub: mate.name, mateId: mate.id }); if (!on) reaccionMate('teorema-favorito'); }} />
   );
 }
 

@@ -17,6 +17,8 @@
    salga al animarse pasa por detrás de la barra de arriba */
 .mate-gl { position: absolute; inset: 0; }
 .mate-canvas { position: absolute; left: 0; width: 100%; top: calc(-1 * var(--head-room)); height: calc(100% + var(--head-room)); }
+/* Mantener pulsado el modelo es «escuchar»: sin selección ni menú del sistema */
+.mate-canvas { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .mate-stage .mate-canvas { opacity: 0; transition: opacity .4s ease; }
 .mate-stage.ready .mate-canvas { opacity: 1; }
 

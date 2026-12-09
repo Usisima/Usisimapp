@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { TIPO_GRUPO, TIPO_LABEL, mateById, mateImg, type Mate, type Relacion, type TipoRelacion } from '../data/mates';
 import { rich } from '../lib/rich';
+import { llegarPorRelacion } from '../lib/hearthling/eventos';
 import { blurVar } from './mateTinte';
 
 // Relaciones de un matemático en su página: la fila «Conectado con» de la biografía y la pestaña
@@ -45,7 +46,7 @@ function RelRow({ rel, onOpen }: { rel: Relacion; onOpen: (m: Mate) => void }) {
     </>
   );
   return other
-    ? <button type="button" className="rel-row link" onClick={() => onOpen(other)}>{body}<span className="chev" aria-hidden>›</span></button>
+    ? <button type="button" className="rel-row link" onClick={() => { llegarPorRelacion(other.id, rel.tipos); onOpen(other); }}>{body}<span className="chev" aria-hidden>›</span></button>
     : <div className="rel-row">{body}</div>;
 }
 
@@ -66,7 +67,7 @@ export function ConnectedRow({ list, onOpen }: { list: { m: Mate; tipo: TipoRela
   return (
     <div className="faces-row">
       {list.map(({ m, tipo }) => (
-        <button key={m.id} type="button" className="face-chip" onClick={() => onOpen(m)}>
+        <button key={m.id} type="button" className="face-chip" onClick={() => { llegarPorRelacion(m.id, [tipo]); onOpen(m); }}>
           <MiniCover mate={m} />
           <b>{m.name}</b>
           <small>{TIPO_LABEL[tipo]}</small>

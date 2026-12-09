@@ -75,7 +75,9 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 **pagina-mate**
 - `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`, `MateStage.tsx`,
   `MateRelaciones.tsx`
-- `src/lib/hearthling/`, `src/data/mates.ts`, `matematicos.json`, `public/mates/`, `extras/animlab/`
+- `src/lib/hearthling/` (incluye `eventos.ts`: reacciones del modelo a la página), `src/data/mates.ts`, `matematicos.json`, `public/mates/`, `extras/animlab/`
+- `src/data/caracter.ts` (carácter de cada matemático: temple, energía, sociable, enseñar, gestos; lo lee también el campus)
+- `extras/packs/mates-pack.json` (fuente del pack: `node extras/animlab/pack-mates.mjs` y luego `scripts/pack-bin.mjs ... --mates`)
 - `src/styles/mate.css`
 
 **pagina-perfil**
@@ -112,7 +114,13 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/styles/legal.css` (se importa en `main.tsx` después de `social.css`)
 
 **campus**
-- `src/pages/campus/`, `public/campus/`
+- `src/pages/campus/` (`grafo.ts`: amistades y rivalidades; `social.ts`: director de actividades — charlas, clases, comidas, discusiones), `public/campus/`
+- `casa.json → puntos: [{ tipo, x, z, h, mira }]` (gancho para el entorno: `pizarra`, `chimenea`/`fogata`/`corro`; hoy vacío)
+- `scripts/campus/`: conversor de la casa (`convertir-casa.mjs`), el modelo original (`Casa_de_la_union.schem`,
+  copia del de Ukishima99), sus zonas (`.zonas.json`) y las librerías `nbt.mjs` y `bloques.mjs`. Regenera
+  `public/campus/casa.json`, `casa.bin` (formato 2: malla por material, color liso) y `plantas.bin` (plantas,
+  flores y pasto como objetos; los dibuja `src/pages/campus/plantas.ts` con modelos low-poly instanciados):
+  `node --max-old-space-size=6144 scripts/campus/convertir-casa.mjs` (~1 min)
 - `src/styles/campus.css` (se importa en `main.tsx` después de `legal.css`)
 
 **contenido-materias**

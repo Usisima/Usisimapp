@@ -13,7 +13,7 @@ import { type Item } from './data/mock';
 import { pushRecent, settingsStore, useSettings } from './data/profile';
 import { setBackFallback, useBackHandler } from './lib/back';
 import { escucharEnlaces } from './data/social/enlaces';
-import { preloadMates, preloadMaterias } from './lib/preload';
+import { preloadMates, preloadMaterias, trasArranque } from './lib/preload';
 import { stopScroll } from './lib/tap';
 
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
@@ -21,6 +21,8 @@ const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra infer
 const KEEP_SEARCH: Tab[] = ['search', 'mate', 'materia', 'pdf'];
 // Pantallas cuyo «atrás» lleva siempre a Inicio (se abren desde Inicio o desde el menú lateral)
 const BACK_HOME: Tab[] = ['calendario', 'campus'];
+// Páginas que reciben active (= !leave): las únicas que cambian cuando empiezan a salir
+const CON_ACTIVE: Tab[] = ['search', 'library', 'pdf', 'social', 'calendario'];
 
 // fwd: la nueva entra por la derecha y la anterior sale por la izquierda; back: al revés
 // up: abierta desde el reproductor, sube desde abajo; down: al regresar de ella, baja
@@ -225,8 +227,10 @@ export default function App() {
   // matemáticos. El campus no se precarga: se descarga solo al abrirlo.
   useEffect(() => {
     preloadMaterias(); preloadMates();
-    const t = setTimeout(() => { precargarPaginas(); cargarDetallesMates().catch(() => {}); }, 2500);
-    return () => clearTimeout(t);
+    // Cuenta desde que se fue la pantalla de carga, para no competir con su animación
+    let t = 0, vivo = true;
+    trasArranque(() => { if (vivo) t = window.setTimeout(() => { precargarPaginas(); cargarDetallesMates().catch(() => {}); }, 1500); });
+    return () => { vivo = false; clearTimeout(t); };
   }, []);
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
@@ -305,8 +309,8 @@ export default function App() {
 
   // Las páginas reciben funciones estables que llaman a la versión más reciente de cada acción: así
   // su elemento puede guardarse (abajo) sin quedarse con un cierre viejo.
-  const acciones = useRef({ changeTab, openMate, openMateria, openRelated, setCurrent });
-  acciones.current = { changeTab, openMate, openMateria, openRelated, setCurrent };
+  const acciones = useRef({ changeTab, openMate, openMateria, openRelated, setCurrent, openNow });
+  acciones.current = { changeTab, openMate, openMateria, openRelated, setCurrent, openNow };
   const cb = useMemo(() => {
     const a = acciones;
     return {
@@ -317,8 +321,18 @@ export default function App() {
       openMateriaTema: (m: Materia, tema?: string) => a.current.openMateria(m, false, tema),
       openRelated: (m: Mate) => a.current.openRelated(m),
       openLegal: () => a.current.changeTab('legal'),
+      openNow: (n: Now) => a.current.openNow(n),
+      tabBar: (t: Tab) => a.current.changeTab(t),
+      tabMenu: (t: Tab) => a.current.changeTab(t, true, false, true),
     };
   }, []);
+  // Fondo, menú lateral, reproductor y barra: elementos guardados mientras no cambien sus props. App se
+  // renderiza tres veces en cada cambio de pantalla (una de ellas en el primer cuadro del deslizamiento)
+  // y así no se rehacen; se siguen actualizando solos con sus almacenes.
+  const fondo = useMemo(() => <Background />, []);
+  const menu = useMemo(() => <SideMenu onNavigate={cb.tabMenu} />, [cb]);
+  const barra = useMemo(() => <BottomNav active={tab} onChange={cb.tabBar} />, [tab, cb]);
+  const reproductor = useMemo(() => (now ? <MiniPlayer now={now} onOpen={cb.openNow} /> : null), [now, cb]);
 
   // Enlaces para agregar amigos (https://usisima-99092.web.app/agregar… o usisima://agregar…): abren
   // la parte social, que toma el código pendiente (enlaces.ts no carga Firebase)
@@ -351,10 +365,13 @@ export default function App() {
   const cache = useRef(new Map<string, { deps: unknown[]; el: ReactNode }>());
   const campusVisto = useRef(false);
   const cached = (k: string, t: Tab, leave: boolean, leavingMate?: Mate) => {
-    const deps: unknown[] = t === 'mate' ? [leave, leavingMate ?? mate]
-      : t === 'materia' ? [leave, materia, temaId, desdePdf.current]
+    // leave solo cuenta en las páginas que reciben active: las demás no cambian al empezar a salir y
+    // se reutiliza su elemento (antes se rehacía Inicio, la materia o el matemático entero en ese cuadro)
+    const sale = CON_ACTIVE.includes(t) ? leave : false;
+    const deps: unknown[] = t === 'mate' ? [leavingMate ?? mate]
+      : t === 'materia' ? [materia, temaId, desdePdf.current]
       : t === 'pdf' ? [leave, pdf]
-      : [leave];
+      : [sale];
     const prev = cache.current.get(k);
     if (prev && prev.deps.length === deps.length && prev.deps.every((d, i) => Object.is(d, deps[i]))) return prev.el;
     const el = page(t, leave, leavingMate);
@@ -375,7 +392,7 @@ export default function App() {
 
   return (
     <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}`}>
-      <Background />
+      {fondo}
       <main className="content" ref={contentRef}>
         {shown.map(({ t, leave }) => leave ? (
           <div key={keyOf(t, leaving!.mate)} className={`page-anim leave ${leaving!.dir}${hold ? ' hold' : ''}`} style={leaving!.style} aria-hidden
@@ -388,9 +405,9 @@ export default function App() {
       </main>
       {/* Ya descargado al llegar aquí (changeTab espera a su código): se dibuja directo */}
       {campusVisto.current && <Suspense fallback={null}><Campus.Diferida active={campusActivo} onOpenMate={cb.openMate} /></Suspense>}
-      {now && tab !== 'pdf' && tab !== 'campus' && <MiniPlayer now={now} onOpen={openNow} />}
-      <BottomNav active={tab} onChange={(t) => changeTab(t)} />
-      <SideMenu onNavigate={(t) => changeTab(t, true, false, true)} />
+      {tab !== 'pdf' && tab !== 'campus' && reproductor}
+      {barra}
+      {menu}
     </div>
   );
 }

@@ -8,6 +8,11 @@ import { bytesDeBase64, leerPack } from "../../lib/hearthling/packBin";
 
 // Pack del campus (scripts de Ukishima99, con la mitad de cuadros clave), pasado a binario con
 // scripts/pack-bin.mjs (fuente: extras/packs/campus-pack.json)
+// Animaciones añadidas para la vida social (social.ts), ambos sexos: happy_idle_breathe,
+// sad_idle_breathe, sleeping_while_standing, goto_sleep_from_standing, emote_roar, on_hit y hit_stun.
+// Salen de extras/animlab/anims/<sexo>/<nombre>.json (cuadro clave cada 2), reducidas como el resto del
+// pack: se quedan los cuadros pares y el último (step 2 → 4; name, total, per y bones iguales; `d` solo
+// con esos cuadros en las pistas no constantes). El pack JSON fuente pasó de 4,68 MB a 4,91 MB.
 export const PACK_URL = `${import.meta.env.BASE_URL}campus/pack.bin`;
 export const validPack = (p) => !!(p && p.format === 2 && p.sexes && p.models);
 

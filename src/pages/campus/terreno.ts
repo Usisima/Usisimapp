@@ -3,6 +3,7 @@
 // (scripts/convertir-casa.mjs de Ukishima99), mapa transitable de varios pisos, caminos (A*), mallas
 // de la casa por trozos y el pasto infinito alrededor.
 import * as THREE from "three";
+import { cargarPlantas, crearPlantas } from "./plantas";
 
 const SEAT_DROP = 0.12;  // la raíz del personaje queda bajo la superficie del asiento (en bloques): pies en el suelo
 const SEAT_FORWARD = 0.15; // y un poco hacia delante, para que la espalda no atraviese el respaldo (en bloques)
@@ -91,6 +92,14 @@ export function makeTerrain(meta, levels, roof, zoneMap) {
     const [dx, dz] = DIRS[st.mira] || [0, 1];
     return { x: T.cx(st.x) + dx * SEAT_FORWARD * B, z: T.cz(st.z) + dz * SEAT_FORWARD * B, y: (st.h - ground) * unit - SEAT_DROP * B, heading: Math.atan2(-dx, -dz), n: st.n, zone: st.zone, by: null };
   });
+  // Puntos de interés (gancho para cuando el campus los traiga): casa.json → puntos: [{ tipo, x, z, h,
+  // mira }] en casillas del archivo, como los asientos. tipo: "pizarra" (allí se dan las clases),
+  // "chimenea" | "fogata" | "corro" (centro de las tertulias), "mesa", "estante"… Hoy no hay ninguno.
+  T.puntos = (meta.puntos || []).map((p) => {
+    const [dx, dz] = DIRS[p.mira] || [0, 1];
+    const n = T.near(p.x, p.z, p.h, 2 * q);
+    return { tipo: p.tipo, x: T.cx(p.x) + dx * B, z: T.cz(p.z) + dz * B, y: ((n >= 0 ? levels[n] : p.h) - ground) * unit, heading: Math.atan2(dz, dx), n, by: null };
+  }).filter((p) => p.tipo && T.reach(p.n));
   // Centro de la casa (donde empieza mirando la cámara)
   let sx = 0, sz = 0;
   for (const n of rooms) { sx += T.nx(n); sz += T.nz(n); }
@@ -202,6 +211,8 @@ export async function loadHouse(signal) {
   const res = await fetch(BASE + "casa.json", { signal });
   if (!res.ok) throw new Error("casa.json: HTTP " + res.status);
   const meta = await res.json();
+  // plantas, flores y pasto (objetos instanciados, plantas.ts): si faltan o fallan, la casa se muestra sin ellas
+  const plantasP = meta.plantas ? cargarPlantas(BASE + meta.plantas.archivo, signal).catch(() => null) : Promise.resolve(null);
   const data = await new Promise((resolve, reject) => {
     const wk = new Worker(new URL("./casa.worker.ts", import.meta.url), { type: "module" });
     const stop = () => { wk.terminate(); reject(new DOMException("Cancelado", "AbortError")); };
@@ -211,10 +222,10 @@ export async function loadHouse(signal) {
     wk.onerror = (e) => { done(); reject(new Error(e.message || "casa.worker")); };
     wk.postMessage({ url: new URL(BASE + "casa.bin", location.href).href, meta });
   });
-  return { meta, ...data };
+  return { meta, ...data, plantas: await plantasP };
 }
 
-// Material de la casa: color por vértice (sombreado ya incluido), sin luces.
+// Material de la casa: color liso por material (sombreado por orientación ya incluido), sin luces ni texturas.
 // Los muros cortados se ven macizos gracias a las caras que el conversor pone a la altura del corte.
 function houseMaterial(kind, clip) {
   const m = new THREE.MeshBasicMaterial({
@@ -222,29 +233,10 @@ function houseMaterial(kind, clip) {
     transparent: kind === "glass", opacity: kind === "glass" ? 0.35 : 1, // el agua es opaca: algunas fuentes no tienen fondo
     depthWrite: kind !== "glass", clippingPlanes: clip ? [clip] : null,
   });
+  // los colores de la paleta vienen en sRGB: se pasan a lineal para que se vean igual que en el conversor
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float leaf; attribute vec4 quad; varying float vLeaf; varying vec4 vQuad; varying vec3 vLocal;")
-      .replace("#include <color_vertex>", "#include <color_vertex>\n vColor.rgb = pow(vColor.rgb, vec3(2.2)); vLeaf = leaf; vQuad = quad; vLocal = position;");
-    sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>
-varying float vLeaf; varying vec4 vQuad; varying vec3 vLocal;
-float hash3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
-      .replace("#include <color_fragment>", `#include <color_fragment>
-  // vLeaf: bit 0 = hojas/plantas; bits 1–4 = lados de la cara que siguen en otra superficie sólida
-  float fl = floor(vLeaf + 0.5), leafy = mod(fl, 2.0), sm = floor(fl / 2.0);
-  // Bordes redondeados: la cara se oscurece suavemente hacia sus orillas (en octavos de bloque), pero solo en
-  // los lados que dan al aire; entre bloques o rectángulos de una misma superficie no hay margen
-  float e = min(min(vQuad.x + mod(sm, 2.0) * 1e4, vQuad.z - vQuad.x + mod(floor(sm / 2.0), 2.0) * 1e4),
-                min(vQuad.y + mod(floor(sm / 4.0), 2.0) * 1e4, vQuad.w - vQuad.y + floor(sm / 8.0) * 1e4));
-  if (leafy < 0.5) diffuseColor.rgb *= mix(0.74, 1.0, smoothstep(0.0, 1.1, e));
-  // Hojas y plantas: textura de 8×8 por bloque (manchas claras y oscuras, algunos huecos sombreados)
-  if (leafy > 0.5) {
-    vec3 n = normalize(cross(dFdx(vLocal), dFdy(vLocal)));
-    vec3 cell = floor(vLocal - n * 0.02);
-    float h = hash3(cell);
-    diffuseColor.rgb *= h < 0.16 ? 0.52 : 0.78 + h * 0.42;
-  }`);
+      .replace("#include <color_vertex>", "#include <color_vertex>\n vColor.rgb = pow(vColor.rgb, vec3(2.2));");
   };
   return m;
 }
@@ -261,8 +253,6 @@ export function buildHouseMeshes(house, T, clip) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(c.pos, 3));
     geo.setAttribute("color", new THREE.BufferAttribute(c.col, 3, true));
-    geo.setAttribute("leaf", new THREE.BufferAttribute(c.leaf, 1));
-    geo.setAttribute("quad", new THREE.BufferAttribute(c.quad, 4));
     geo.setIndex(new THREE.BufferAttribute(c.idx, 1));
     geo.boundingBox = new THREE.Box3(new THREE.Vector3(...c.min), new THREE.Vector3(...c.max));
     geo.boundingSphere = geo.boundingBox.getBoundingSphere(new THREE.Sphere());
@@ -270,6 +260,12 @@ export function buildHouseMeshes(house, T, clip) {
     mesh.matrixAutoUpdate = false;
     if (c.kind !== "opaque") mesh.renderOrder = c.kind === "water" ? 1 : 2;
     group.add(mesh);
+  }
+  // plantas: en las mismas coordenadas que la casa; las de la casa se cortan por pisos con el mismo plano
+  if (house.plantas && house.meta.plantas) {
+    const veg = crearPlantas(house.meta, house.plantas, clip, B);
+    for (const m of veg.meshes) group.add(m);
+    Object.assign(mats, veg.mats); // motor.ts desecha todos los materiales de userData.mats
   }
   group.updateMatrixWorld(true);
   group.traverse((o) => { o.matrixWorldAutoUpdate = false; });

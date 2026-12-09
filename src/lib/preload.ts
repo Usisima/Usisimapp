@@ -13,11 +13,16 @@ const keep: HTMLImageElement[] = []; // referencias vivas: el navegador conserva
 const whenIdle = (f: () => void, timeout: number) =>
   'requestIdleCallback' in window ? requestIdleCallback(f, { timeout }) : setTimeout(f, 300);
 
+// Lo de fondo espera a que se vaya la pantalla de carga (index.html), para no trabar su animación
+export const trasArranque = (f: () => void) => { (window.splashFin ?? Promise.resolve()).then(f); };
+
 let started = false;
 export function preloadMates() {
   if (started) return;
   started = true;
-
+  trasArranque(precargarMates);
+}
+function precargarMates() {
   whenIdle(() => {
     for (const m of MATES) {
       const img = new Image();
@@ -67,5 +72,5 @@ export function preloadMaterias() {
     for (let n = 0; n < 6 && queue.length; n++) warmCover(queue.shift()!);
     if (queue.length) whenIdle(batch, 2000);
   };
-  setTimeout(() => whenIdle(batch, 3000), 800);
+  trasArranque(() => setTimeout(() => whenIdle(batch, 3000), 800));
 }

@@ -23,11 +23,6 @@ if (Capacitor.isNativePlatform()) {
   StatusBar.setBackgroundColor({ color: '#000000' }).catch(() => {});
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
 
 // Pantalla de carga (index.html): se quita cuando terminan el dibujo del logo y el primer pintado de
 // la app (dos fotogramas tras montar), así no asoma una página a medio dibujar.
@@ -35,7 +30,7 @@ createRoot(document.getElementById('root')!).render(
 // en pausa. Antes de fundir, cada animación del fondo de la app se pone en el mismo instante que su
 // pareja de la pantalla de carga: al desvanecerse esta, el fondo no cambia ni un píxel y solo
 // aparecen los elementos de Inicio.
-declare global { interface Window { splashAnim?: Promise<void>; hideSplash?: () => void } }
+declare global { interface Window { splashAnim?: Promise<void>; splashHueco?: Promise<void>; splashFin?: Promise<void>; hideSplash?: () => void } }
 
 function alinearFondo() {
   const nombre = (a: Animation) => (a as CSSAnimation).animationName;
@@ -52,7 +47,17 @@ function alinearFondo() {
   });
 }
 
-const pintada = new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+// La app se monta en el hueco de la animación (trazos ya dibujados) y no antes, para que montar React
+// no trabe el dibujo del logo; la pantalla se quita al terminar la animación (o, si montar tardara
+// más, en cuanto la app se pinte), sin alargarla esperando a nada más.
+const pintada = (window.splashHueco ?? Promise.resolve()).then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+  return new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+});
 Promise.all([window.splashAnim ?? Promise.resolve(), pintada]).then(() => {
   try { alinearFondo(); } catch { /* sin Web Animations: el fundido sigue, con el fondo un poco distinto */ }
   window.hideSplash?.();

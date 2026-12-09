@@ -1,37 +1,50 @@
 // @ts-nocheck
-// Personajes del campus (traído de Ukishima99, www/js/campus.js): animaciones con cola y fundido,
-// conversaciones entre dos y los residentes que pasean, se sientan y charlan por la casa.
-// Los residentes son los matemáticos de Usisima (su `state` de hearthling viene en matematicos.json).
+// Personajes del campus (traído de Ukishima99, www/js/campus.js): animaciones con cola y fundido y los
+// residentes que pasean, se sientan y duermen por la casa. Quién charla con quién, las clases, las
+// comidas y las discusiones las decide la vida social (social.ts), que llega por `crowd.social`.
+// Los residentes son los matemáticos de Usisima (su `state` de hearthling viene en matematicos.json)
+// y cada uno tiene su carácter (caracter.ts): cuánto pasea, cómo respira, qué gestos le salen.
 import * as THREE from "three";
 import * as H from "./hearthling";
 import { B } from "./terreno";
+import { caracterDe } from "./caracter";
 
 export const CHAR_SCALE = 0.075; // hearthling (≈33 vóxeles de alto) → ≈2.5 unidades
 const WALK_SPEED = 1.35, RUN_SPEED = 3.2;
 const PERSONAL_SPACE = 2.2;     // distancia mínima entre destinos de personajes distintos
-const TALK_DIST = 2.2;  // distancia a la que conversan
-const TALK_RANGE = 7, TALK_CHANCE = 0.6; // radio para buscar con quién hablar y probabilidad
+const RIVAL_AVOID = 9;          // no elige destinos ni asientos a menos de esto de un rival
+const TAG_Y = 3.1; // altura del nombre sobre la cabeza
+const SEATED_TURN = 0.6;        // sentado, cuánto puede girarse para mirar al vecino (rad)
 
 const IDLE_ANIMS = [
   "idle_breathe", "idle_look_around", "idle_sway", "idle_count", "yawn", "whistle", "emote_watch",
   "emote_wave", "emote_dance_handsup", "emote_dance_shuffle", "emote_dance_themonkey", "emote_laugh",
   "emote_applaud", "emote_fistpump", "emote_proud", "emote_foottap", "emote_delighted", "emote_count",
+  "emote_browwipe", "emote_complete", "emote_readiness", "emote_reservation", "emote_toolinspection", "emote_watch_upward",
+  "emote_watch_pet", "fiddle", "idle_warm_hands", "hand_rub (Frostfeast)", "emote_shout", "promote",
 ];
-// Más gestos sueltos
-IDLE_ANIMS.push("emote_browwipe", "emote_complete", "emote_readiness", "emote_reservation", "emote_toolinspection", "emote_watch_upward",
-  "emote_watch_pet", "fiddle", "idle_warm_hands", "hand_rub (Frostfeast)", "idle_look_around", "emote_confetti", "emote_shout", "promote");
+// Gestos sueltos que van con cada temple (se suman a los favoritos de su carácter)
+const TEMPLE_GESTOS = {
+  alegre: ["emote_laugh", "emote_delighted", "whistle", "emote_dance_shuffle", "emote_applaud"],
+  serio: ["idle_count", "emote_watch", "emote_toolinspection", "idle_look_around", "emote_count"],
+  timido: ["idle_look_around", "fiddle", "emote_reservation", "idle_sway"],
+  excentrico: ["emote_dance_themonkey", "emote_watch_upward", "emote_confetti", "whistle", "emote_watch_pet"],
+  grunon: ["emote_foottap", "emote_reservation", "idle_breathe", "talk_no_think"],
+  apasionado: ["emote_fistpump", "emote_shout", "emote_proud", "promote", "emote_count"],
+};
+// Respiración de base según el temple (si no está en el pack, idle_breathe)
+const TEMPLE_BASE = { alegre: "happy_idle_breathe", excentrico: "idle_sway" };
 const SIT_ANIMS = ["sitting_idle", "sitting_drink", "sitting_eat"]; // tras sentarse en el suelo
 // Asientos marcados en el editor del campus (casa.json → asientos): sentarse en una silla
-const CHAIR_ANIMS = ["sitting_on_chair_idle", "sitting_on_chair_idle", "sitting_on_chair_eat", "sitting_on_chair_drink"];
+export const CHAIR_ANIMS = ["sitting_on_chair_idle", "sitting_on_chair_idle", "sitting_on_chair_eat", "sitting_on_chair_drink"];
 const SEAT_CHANCE = 0.3;   // probabilidad de ir a sentarse al elegir destino (si hay un asiento libre cerca)
 const SEAT_MOVE = 0.6;     // segundos para pasar de la casilla de enfrente al asiento (y de vuelta)
-const TALK_ANIMS = ["talk_generic", "talk_question", "talk_exclamation", "talk_yes_quick", "talk_consideration", "talk_listen", "talk_idontknow"];
 const rnd = (a, b) => a + Math.random() * (b - a);
 export const pickOne = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // Lo que comparte el grupo en cada fotograma: cuántos caminos se pueden calcular (lo repone el bucle
-// del campus) y las conversaciones activas
-export const crowd = { budget: 0, conversations: [] };
+// del campus) y la vida social (social.ts), que decide qué hacer al llegar a un sitio
+export const crowd = { budget: 0, social: null };
 
 // ───────────── Animaciones con cola y fundido ─────────────
 // Gestos (no en bucle): nunca se cortan; lo siguiente espera en cola a que terminen.
@@ -53,6 +66,13 @@ export class AnimPlayer {
   }
   // Cambio inmediato con fundido (solo para empezar/terminar de caminar, nunca sobre un gesto)
   force(A, { loop = true } = {}) { this.queue.length = 0; this.switchTo({ A, t: 0, loop }); }
+  // Cambia la respiración de base; si ahora mismo está respirando la de antes, pasa a la nueva con fundido
+  setBase(A) {
+    if (!A || A === this.base) return;
+    const old = this.base;
+    this.base = A;
+    if (this.cur?.loop && this.cur.A === old && !this.queue.length) this.switchTo({ A, t: 0, loop: true });
+  }
   switchTo(item) { this.prev = this.cur; this.cur = item; this.fade = this.prev ? 0 : 1; }
   update(dt) {
     if (this.prev && this.fade < 1) { this.fade = Math.min(1, this.fade + dt / FADE); this.prev.t += dt; }
@@ -76,103 +96,21 @@ export class AnimPlayer {
   }
 }
 
-// ───────────── Conversaciones: saludo → turnos (habla / escucha / reacciona) → despedida ─────────────
-const GREET_ANIMS = ["emote_wave", "wave"];
-const SPEAK_ANIMS = ["talk_generic", "talk_question", "talk_exclamation", "talk_consideration", "talk_idontknow", "talk_yes_think", "talk_no_think", "talk_exclamation_irritated"];
-const LISTEN_ANIM = "talk_listen";
-const REACT_ANIMS = ["talk_yes_quick", "talk_no_quick", "talk_surprise", "emote_laugh", "emote_delighted", "emote_applaud", "emote_concerned", "emote_relieved", "talk_idontknow", "talk_no"];
-
-// Momentos entre dos: [gestos de uno, gestos del otro] (cada uno elige uno de su lista)
-const PAIR_ACTS = [
-  [["emote_dance_handsup", "emote_dance_shuffle", "emote_dance_themonkey"], ["emote_dance_handsup", "emote_dance_shuffle", "emote_dance_themonkey"]],
-  [["emote_laugh"], ["emote_laugh", "emote_delighted"]],
-  [["emote_toolinspection", "emote_count", "idle_count"], ["emote_applaud", "emote_delighted", "talk_surprise"]],
-  [["emote_fistpump"], ["emote_fistpump", "emote_proud"]],
-  [["emote_confetti"], ["emote_applaud_upward", "emote_applaud"]],
-  [["talk_exclamation_irritated", "emote_anger"], ["talk_no", "emote_reservation", "talk_no_think"]],
-  [["emote_cry", "despair"], ["emote_concerned", "talk_consideration"]],
-  [["emote_shout"], ["talk_surprise", "cower"]],
-  [["emote_watch_upward"], ["emote_watch_upward", "talk_question"]],
-  [["emote_complete"], ["emote_applaud", "emote_relieved"]],
-];
-
-class Conversation {
-  constructor(a, b) {
-    this.a = a; this.b = b;
-    a.conv = b.conv = this;
-    a.mode = b.mode = "talk";
-    a.waitingFor = b.waitingFor = null;
-    this.turnsLeft = 3 + Math.floor(Math.random() * 5);           // 3–7 turnos
-    this.speaker = Math.random() < 0.5 ? a : b;
-    this.pause = 0;
-    this.phase = "greet";
-    for (const w of [a, b]) w.player.play(w.pick(GREET_ANIMS));
-  }
-  get listener() { return this.speaker === this.a ? this.b : this.a; }
-  startTurn() {
-    const s = this.speaker, l = this.listener;
-    const n = 1 + Math.floor(Math.random() * 3);                  // 1–3 frases seguidas
-    for (let k = 0; k < n; k++) s.player.play(s.pick(SPEAK_ANIMS));
-    l.player.play(l.anim(LISTEN_ANIM), { loop: true });
-    this.phase = "speak";
-  }
-  update(dt) {
-    const { a, b } = this;
-    a.faceTo(b.root.position); b.faceTo(a.root.position);
-    if (this.pause > 0) { this.pause -= dt; return; }
-    switch (this.phase) {
-      case "greet":
-        if (!a.player.busy && !b.player.busy) { this.pause = rnd(0.2, 0.6); this.phase = "first"; }
-        break;
-      case "first": this.startTurn(); break;
-      case "speak":
-        if (!this.speaker.player.busy) {
-          const l = this.listener;
-          if (Math.random() < 0.75) l.player.play(l.pick(REACT_ANIMS)); // reacción del que escuchaba
-          this.speaker.player.play(this.speaker.base, { loop: true });
-          this.phase = "react";
-        }
-        break;
-      case "react":
-        if (!this.listener.player.busy) {
-          this.pause = rnd(0.3, 1.0);                              // silencio breve antes del siguiente turno
-          if (Math.random() < 0.28) {                               // a veces, un momento juntos
-            const [ga, gb] = pickOne(PAIR_ACTS), first = Math.random() < 0.5;
-            const x = first ? a : b, y = first ? b : a;
-            x.player.play(x.pick(ga)); y.player.play(y.pick(gb));
-            this.phase = "joint";
-            break;
-          }
-          if (--this.turnsLeft <= 0) {
-            this.phase = "bye";
-            for (const w of [a, b]) w.player.play(w.pick(GREET_ANIMS));
-          } else { this.speaker = this.listener; this.phase = "first"; }
-        }
-        break;
-      case "joint":
-        if (!a.player.busy && !b.player.busy) { this.pause = rnd(0.3, 0.8); this.phase = --this.turnsLeft <= 0 ? "byeStart" : "first"; this.speaker = this.listener; }
-        break;
-      case "byeStart":
-        this.phase = "bye";
-        for (const w of [a, b]) w.player.play(w.pick(GREET_ANIMS));
-        break;
-      case "bye":
-        if (!a.player.busy && !b.player.busy) this.end();
-        break;
-    }
-  }
-  end() {
-    this.phase = "done";
-    for (const w of [this.a, this.b]) { w.conv = null; w.idle(rnd(0.3, 1.5), true); w.cooldown = rnd(6, 12); }
-  }
-}
-
 // ───────────── Personajes ─────────────
 export class Walker {
   constructor(scene, world, pf, walkers = [], spec = null) {
     this.scene = scene; this.world = world; this.pf = pf;
     this.spec = spec;              // matemático residente (siempre el mismo aspecto) o null = visitante aleatorio
     this.name = spec?.name || null;
+    this.car = caracterDe(spec?.id);
+    this.idx = -1;                 // índice en el grafo social (lo pone social.ts)
+    this.rivales = [];             // walkers rivales (lo pone social.ts): se evitan
+    this.act = null;               // actividad social en curso (charla, clase, comida…)
+    this.animo = 0; this.animoT = 0; // −1 molesto/triste … +1 contento; vuelve a 0 con el tiempo
+    this.mirarP = new THREE.Vector3(); this.mirarT = 0; // mirar algo un rato (gana a lo demás)
+    this.oculto = false;           // lo está usando el jugador en el recorrido
+    this.toques = [];              // instantes de los últimos toques del usuario
+    this.paso = 0.82 + 0.36 * this.car.energia; // ritmo al caminar
     this.root = new THREE.Group();
     const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.28, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.02;
@@ -181,7 +119,7 @@ export class Walker {
     this.regenerate();
     if (this.name) { // nombre flotando sobre la cabeza
       const tag = makeNameTag(this.name);
-      tag.position.y = 3.1;
+      tag.position.y = TAG_Y;
       this.root.add(tag);
       this.tag = tag;
     }
@@ -203,8 +141,14 @@ export class Walker {
     this.sex = this.state.sex;
     this.walkAnim = H.getAnim(this.sex, "walk");
     this.runAnim = H.getAnim(this.sex, "run") || this.walkAnim;
-    this.base = H.getAnim(this.sex, "idle_breathe");
+    this.calmBase = H.getAnim(this.sex, "idle_breathe");
+    this.templeBase = H.getAnim(this.sex, TEMPLE_BASE[this.car.temple]) || this.calmBase;
+    this.happyBase = H.getAnim(this.sex, "happy_idle_breathe") || this.templeBase;
+    this.sadBase = H.getAnim(this.sex, "sad_idle_breathe") || this.calmBase;
+    this.base = this.templeBase;
     this.idlePool = IDLE_ANIMS.map((n) => H.getAnim(this.sex, n)).filter(Boolean);
+    // sus gestos: los favoritos del carácter y los de su temple (solo los que hay en el pack)
+    this.gestoPool = [...this.car.gestos, ...(TEMPLE_GESTOS[this.car.temple] || [])].map((n) => H.getAnim(this.sex, n)).filter(Boolean);
     const prev = this.player;
     this.player = new AnimPlayer(this.model, this.base);
     if (prev?.cur) this.player.force(prev.cur.A, { loop: prev.cur.loop });
@@ -212,17 +156,40 @@ export class Walker {
   anim(name) { return H.getAnim(this.sex, name); }
   // Una animación al azar de la lista, solo entre las que existen para este personaje
   pick(names) { return pickOne(names.map((n) => this.anim(n)).filter(Boolean)) || null; }
+  // Toca una de la lista (gesto: no corta lo que esté haciendo, va en cola)
+  gesto(names) { const A = this.pick(names); if (A) this.player.play(A); return !!A; }
+  // Ánimo: cambia la respiración de base (contento, molesto o la de su temple) y se pasa con el tiempo
+  setAnimo(v, secs = 25) { this.animo = v; this.animoT = secs; this.updateBase(); }
+  updateBase() {
+    const A = this.animo <= -0.3 ? this.sadBase : this.animo >= 0.5 ? this.happyBase : this.templeBase;
+    this.base = A; this.player.setBase(A);
+  }
+  // Mirar un punto (o a alguien) unos segundos: gana a donde lo haga mirar su actividad
+  mirar(p, secs = 2) { this.mirarP.set(p.x, p.y, p.z); this.mirarT = secs; }
+  get sentado() { return this.mode === "seating" || this.mode === "seated" || this.mode === "unseating" || this.mode === "sit"; }
+  get libre() { return !this.oculto && !this.act && this.mode === "idle" && this.cooldown <= 0; }
+
   // Destino transitable y con espacio: lejos de la posición y del destino de los demás
   // Casi siempre una habitación de la casa; paseos cortos en el mismo piso y, de vez en cuando, a otro piso
   pickTarget() {
     const T = this.world, me = this.root.position;
     const pool = Math.random() < 0.88 || !T.outside.length ? T.rooms : T.outside;
+    const reach = 25 + 30 * this.car.energia; // los enérgicos pasean más lejos
     for (let k = 0; k < 40; k++) {
       const t = pickOne(pool);
       if (!this.placed || Math.random() < 0.05) return t;                         // a veces cambia de piso o de ala
-      if (Math.hypot(T.nx(t) - me.x, T.nz(t) - me.z) < 45 && Math.abs(T.ny(t) - me.y) < 3) return t;
+      if (Math.hypot(T.nx(t) - me.x, T.nz(t) - me.z) < reach && Math.abs(T.ny(t) - me.y) < 3) return t;
     }
     return pickOne(pool);
+  }
+  // ¿Hay un rival (o algo que evitar) cerca de (x, z)?
+  nearRival(x, z) {
+    for (const r of this.rivales) {
+      const p = r.root.position;
+      if (Math.hypot(p.x - x, p.z - z) < RIVAL_AVOID) return true;
+      if (r.goal && Math.hypot(r.goal.x - x, r.goal.z - z) < RIVAL_AVOID) return true;
+    }
+    return !!(this.evitar && this.evitar.t > 0 && Math.hypot(this.evitar.x - x, this.evitar.z - z) < RIVAL_AVOID);
   }
   randomTarget(walkers = []) {
     const T = this.world;
@@ -230,6 +197,7 @@ export class Walker {
     for (let k = 0; k < 25; k++) {
       const t = this.pickTarget();
       const x = T.nx(t), z = T.nz(t);
+      if (k < 20 && this.nearRival(x, z)) continue; // los rivales se evitan
       let d = Infinity;
       for (const w of walkers) {
         if (w === this) continue;
@@ -254,100 +222,140 @@ export class Walker {
     }
   }
 
-  // Reposo: respira y encadena 1–2 gestos al azar (cada uno termina antes del siguiente)
+  // Reposo: respira y encadena 1–2 gestos (los suyos más a menudo; cada uno termina antes del siguiente)
   idle(seconds, quiet = false) {
     this.leaveSeat();
     this.mode = "idle";
-    this.waitingFor = null;
     this.t = 0;
-    this.until = seconds ?? rnd(2.5, 6);
+    const e = this.car.energia;
+    this.until = seconds ?? rnd(2.5, 6) * (1.45 - 0.8 * e); // los tranquilos se quedan más rato quietos
     if (this.player.cur?.A === this.walkAnim || this.player.cur?.A === this.runAnim) this.player.force(this.base);
-    // A veces se sienta un rato en el suelo
-    const sit = !quiet && Math.random() < 0.1 && this.anim("sit_on_ground") && this.pick(SIT_ANIMS);
+    // A veces se sienta un rato en el suelo (los de poca energía, más)
+    const sit = !quiet && Math.random() < 0.06 + 0.08 * (1 - e) && this.anim("sit_on_ground") && this.pick(SIT_ANIMS);
     if (sit) {
       this.mode = "sit"; this.until = rnd(7, 15);
       this.player.play(this.anim("sit_on_ground"));
       this.player.play(sit, { loop: true });
       return;
     }
-    if (!quiet) {
-      const n = Math.random() < 0.6 ? 1 : 2;
-      for (let k = 0; k < n; k++) this.player.play(pickOne(this.idlePool));
+    if (!quiet && Math.random() < 0.55 + 0.4 * e) {
+      const n = Math.random() < 0.65 ? 1 : 2;
+      for (let k = 0; k < n; k++) {
+        const pool = this.gestoPool.length && Math.random() < 0.55 ? this.gestoPool : this.idlePool;
+        this.player.play(pickOne(pool));
+      }
     }
   }
   goSomewhere(walkers) {
     // Calcular caminos cuesta: solo unos pocos residentes por fotograma; los demás esperan su turno
     if (crowd.budget <= 0) return;
-    if (Math.random() < SEAT_CHANCE && this.goSit()) return;
+    if (Math.random() < SEAT_CHANCE * (1.3 - 0.6 * this.car.energia) && this.goSit()) return;
     for (let tries = 0; tries < 3 && crowd.budget > 0; tries++) {
       crowd.budget--;
       const goal = this.randomTarget(walkers);
-      const T = this.world;
-      this.unstick();
-      let start = this.node;
-      if (!T.reach(start)) start = goal; // por si quedó fuera del suelo
-      const path = this.pf.find(start, goal);
-      if (path && path.length > 1) {
-        this.path = path.slice(1).map((n) => new THREE.Vector3(T.nx(n), T.ny(n), T.nz(n))); // centro de cada casilla: nunca apunta a un muro
-        this.startWalking(Math.random() < 0.12);
-        return;
-      }
+      if (this.walkTo(goal, Math.random() < 0.05 + 0.12 * this.car.energia)) return;
     }
     if (crowd.budget > 0) this.idle(2); // sin turno: lo vuelve a intentar en el siguiente fotograma
   }
-  // Ir a un asiento libre cercano (mismo piso); true si ya va en camino
+  // Camino hasta un nodo (A*); true si ya va en camino. `exact`: punto final exacto (no el centro de la casilla)
+  walkTo(goal, run = false, exact = null) {
+    const T = this.world;
+    this.unstick();
+    let start = this.node;
+    if (!T.reach(start)) start = goal; // por si quedó fuera del suelo
+    const path = start === goal ? [start, goal] : this.pf.find(start, goal);
+    if (!path || path.length < 2) return false;
+    this.path = path.slice(1).map((n) => new THREE.Vector3(T.nx(n), T.ny(n), T.nz(n))); // centro de cada casilla: nunca apunta a un muro
+    if (exact) this.path.push(new THREE.Vector3(exact.x, exact.y, exact.z));
+    this.startWalking(run);
+    return true;
+  }
+  // Ir a un asiento libre cercano (mismo piso, sin rivales al lado); true si ya va en camino
   goSit() {
     const T = this.world, me = this.root.position;
-    const free = T.seats.filter((st) => !st.by && Math.abs(st.y - me.y) < 3 && Math.hypot(st.x - me.x, st.z - me.z) < 45);
+    const free = T.seats.filter((st) => !st.by && Math.abs(st.y - me.y) < 3 && Math.hypot(st.x - me.x, st.z - me.z) < 45 && !this.nearRival(st.x, st.z));
     if (!free.length || crowd.budget <= 0) return false;
     crowd.budget--;
-    const seat = pickOne(free);
+    return this.goSitAt(pickOne(free));
+  }
+  goSitAt(seat) {
+    const T = this.world;
+    if (seat.by && seat.by !== this) return false;
     this.unstick();
     const start = T.reach(this.node) ? this.node : seat.n;
     const path = start === seat.n ? [seat.n, seat.n] : this.pf.find(start, seat.n);
     if (!path || path.length < 2) return false;
+    this.leaveSeat();
     this.seat = seat; seat.by = this;
     this.path = path.slice(1).map((n) => new THREE.Vector3(T.nx(n), T.ny(n), T.nz(n)));
     this.startWalking(false);
     return true;
   }
   leaveSeat() { if (this.seat) { if (this.seat.by === this) this.seat.by = null; this.seat = null; } }
+  // Levantarse de la silla (si está sentado); el resto lo hace update
+  standUp() { if (this.mode === "seated") this.until = 0; }
   startWalking(run = false) {
     this.goal = this.path[this.path.length - 1];
     this.running = run;
     this.mode = "walk"; this.t = 0;
     this.player.force(run ? this.runAnim : this.walkAnim); // empezar a andar: fundido desde la pose actual
   }
-  // Al llegar: a veces busca a alguien quieto cerca, se acerca caminando y empieza una conversación
-  arrive(walkers) {
+  // Acudir a una actividad: va a `dest` ({x,y,z} o un asiento) en cuanto haya turno para calcular el camino
+  acudir(act, dest) {
+    this.act = act; this.dest = dest;
+    if (this.mode === "seated") { this.until = 0; this.afterStand = "acudir"; return; }
+    if (this.mode === "sleep") this.wake(false);
+    if (this.mode === "sit") this.player.force(this.base);
+    this.mode = "acudir"; this.t = 0;
+    if (this.player.cur?.A === this.walkAnim || this.player.cur?.A === this.runAnim) this.player.force(this.base);
+  }
+  // Calcula el camino hacia la actividad (con turno); si no hay manera, se retira de ella
+  goToDest() {
+    if (crowd.budget <= 0 || this.player.busy) return; // termina su gesto antes de ponerse en marcha
+    crowd.budget--;
+    const T = this.world, d = this.dest, me = this.root.position;
+    let ok;
+    if (d.n !== undefined && d.heading !== undefined) ok = this.goSitAt(d); // un asiento
+    else if (Math.hypot(d.x - me.x, d.z - me.z) < 0.35) { this.path = []; this.arrive(); return; }
+    else if (this.canGo(me.x, me.z, d.x, d.z) >= 0 && Math.hypot(d.x - me.x, d.z - me.z) < 8) {
+      this.path = [new THREE.Vector3(d.x, me.y, d.z)]; this.startWalking(false); ok = true;
+    } else {
+      const n = T.nodeAt(d.x, d.y + 0.5, d.z);
+      ok = T.reach(n) && this.walkTo(n, Math.hypot(d.x - me.x, d.z - me.z) > 25, d);
+    }
+    if (!ok) { const a = this.act; this.act = null; a?.retirar(this); if (this.mode === "acudir") this.idle(1, true); }
+  }
+  // Al llegar: al asiento se sienta; a una actividad, avisa; si no, la vida social decide (charla…)
+  arrive() {
     if (this.seat) { // llegó frente a su asiento: se desliza hasta él y se sienta
       this.mode = "seating"; this.t = 0;
       this.from = this.root.position.clone();
       this.player.force(this.base);
       return;
     }
-    const me = this.root.position;
-    const pending = this.pendingTalk;
-    this.pendingTalk = null;
-    if (pending) {
-      if (pending.waitingFor === this && pending.mode === "wait") { this.player.force(this.base); crowd.conversations.push(new Conversation(this, pending)); return; }
-      this.idle(); return;
-    }
-    const buddy = this.cooldown <= 0 && Math.random() < TALK_CHANCE && walkers.find((w) => !w.hiddenFor &&
-      w !== this && w.mode === "idle" && w.cooldown <= 0 && Math.abs(w.root.position.y - me.y) < 2 && w.root.position.distanceTo(me) <= TALK_RANGE); // si está en un gesto, el saludo espera a que termine
-    if (!buddy) { this.idle(); return; }
-    // Punto de charla: a TALK_DIST del compañero, en la línea entre ambos
-    const bp = buddy.root.position;
-    let dx = me.x - bp.x, dz = me.z - bp.z;
-    const d = Math.hypot(dx, dz) || 1; dx /= d; dz /= d;
-    const tx = bp.x + dx * TALK_DIST, tz = bp.z + dz * TALK_DIST;
-    buddy.mode = "wait"; buddy.waitingFor = this; buddy.t = 0;     // el compañero espera mirándolo
-    if (d <= TALK_DIST + 0.3 || this.canGo(me.x, me.z, tx, tz) < 0) {
-      this.player.force(this.base); crowd.conversations.push(new Conversation(this, buddy)); return;
-    }
-    this.path = [new THREE.Vector3(tx, me.y, tz)];
-    this.pendingTalk = buddy;
-    this.startWalking(false);
+    if (this.act) { this.player.force(this.base); this.mode = "act"; this.t = 0; this.act.llego(this); return; }
+    if (crowd.social) crowd.social.alLlegar(this); else this.idle();
+  }
+  // Pararse un momento (gesto de saludo, susto) y luego seguir con lo que hacía
+  pause() {
+    if (this.mode !== "walk") return;
+    this.mode = "react"; this.t = 0;
+    this.player.force(this.base);
+  }
+  // Siesta de pie (de noche o los de poca energía)
+  sleep(secs) {
+    this.leaveSeat();
+    this.mode = "sleep"; this.t = 0; this.until = secs;
+    const down = this.anim("goto_sleep_from_standing"), loopA = this.anim("sleeping_while_standing");
+    if (down) this.player.play(down);
+    if (loopA) this.player.play(loopA, { loop: true });
+  }
+  wake(startled) {
+    if (this.mode !== "sleep") return;
+    this.player.force(this.base);
+    if (startled) { this.gesto(["on_hit", "hit_stun"]); this.gesto(["talk_surprise"]); }
+    else this.gesto(["yawn"]);
+    this.mode = "idle"; this.t = 0; this.until = rnd(1, 3);
   }
   // Mueve solo si la nueva posición es transitable (por ejes, para deslizarse junto a obstáculos)
   // ¿Se puede pasar de (x0,z0) a (x1,z1) sin muros ni escalones altos? Devuelve la superficie de llegada (o -1)
@@ -377,13 +385,16 @@ export class Walker {
   faceTo(p) { this.targetHeading = Math.atan2(-(p.x - this.root.position.x), -(p.z - this.root.position.z)); }
 
   update(dt, walkers) {
+    if (this.oculto) return; // lo maneja el jugador en el recorrido
     this.t += dt;
     this.cooldown -= dt;
+    if (this.evitar) this.evitar.t -= dt;
+    if (this.animoT > 0 && (this.animoT -= dt) <= 0 && this.animo !== 0) { this.animo = 0; this.updateBase(); }
     if (this.mode === "walk") {
       const target = this.path[0];
       const pos = this.root.position;
       const dx = target.x - pos.x, dz = target.z - pos.z, dist = Math.hypot(dx, dz);
-      const speed = this.running ? RUN_SPEED : WALK_SPEED;
+      const speed = (this.running ? RUN_SPEED : WALK_SPEED) * this.paso;
       if (dist < 0.12) {
         this.path.shift(); this.stuckT = 0;
         if (!this.path.length) this.arrive(walkers);
@@ -395,13 +406,21 @@ export class Walker {
         this.stuckT = Math.hypot(pos.x - ox, pos.z - oz) < step * 0.3 ? (this.stuckT || 0) + dt : 0;
         if (this.stuckT > 0.8) {
           this.stuckT = 0; this.path.shift();
-          if (!this.path.length) { this.unstick(); this.pendingTalk = null; this.idle(1, true); }
+          if (!this.path.length) {
+            this.unstick();
+            if (this.act) this.arrive(); // llega como pueda a su actividad
+            else this.idle(1, true);
+          }
         }
       }
-    } else if (this.mode === "wait") {
-      // Espera a quien viene a hablar; si tarda demasiado, sigue con lo suyo
-      if (this.waitingFor) this.faceTo(this.waitingFor.root.position);
-      if (this.t > 12 || !this.waitingFor) this.idle();
+    } else if (this.mode === "react") {
+      // parado un momento (saludo, susto): al terminar el gesto sigue su camino
+      if (!this.player.busy && this.t > 0.3) {
+        if (this.path?.length) { this.mode = "walk"; this.player.force(this.running ? this.runAnim : this.walkAnim); }
+        else this.idle(rnd(0.5, 1.5), true);
+      }
+    } else if (this.mode === "acudir") {
+      this.goToDest();
     } else if (this.mode === "seating" || this.mode === "unseating") {
       // pasar de la casilla de enfrente al asiento (o de vuelta), con el giro hacia donde mira el asiento
       const st = this.seat, k = smooth(Math.min(1, this.t / SEAT_MOVE)), pos = this.root.position;
@@ -413,11 +432,14 @@ export class Walker {
         if (sitting) this.targetHeading = st.heading;
         if (this.t >= SEAT_MOVE) {
           if (sitting) {
-            this.mode = "seated"; this.t = 0; this.until = rnd(15, 40);
+            this.mode = "seated"; this.t = 0; this.until = this.act ? Infinity : rnd(15, 40) * (1.3 - 0.5 * this.car.energia);
             const down = this.anim("sit_on_chair"), loopA = this.pick(CHAIR_ANIMS) || this.anim("chair_idle");
             if (down) this.player.play(down);
             if (loopA) this.player.play(loopA, { loop: true });
-          } else this.idle(rnd(0.5, 1.5), true);
+            if (this.act) this.act.llego(this);
+          } else if (this.afterStand === "acudir" && this.act) { // se levantó para ir a una actividad
+            this.leaveSeat(); this.afterStand = null; this.mode = "acudir"; this.t = 0;
+          } else { this.afterStand = null; this.idle(rnd(0.5, 1.5), true); }
         }
       }
     } else if (this.mode === "seated") {
@@ -429,11 +451,23 @@ export class Walker {
       }
     } else if (this.mode === "sit") {
       if (this.t >= this.until) { this.player.force(this.base); this.idle(rnd(0.5, 1.5), true); } // se levanta (fundido)
+    } else if (this.mode === "sleep") {
+      if (this.t >= this.until) this.wake(false);
     } else if (this.mode === "idle" && this.t >= this.until && !this.player.busy) {
       this.goSomewhere(walkers);                                    // solo cuando terminó su gesto
     }
-    // (mode "talk": lo dirige la conversación)
+    // (mode "act": lo dirige su actividad)
 
+    // Mirar algo un rato (al usuario, a quien celebra) gana a lo demás; sentado, solo gira un poco
+    if (this.mirarT > 0 && this.mode !== "walk") {
+      this.mirarT -= dt;
+      this.faceTo(this.mirarP);
+    }
+    if (this.mode === "seated" && this.seat && this.targetHeading !== undefined) {
+      let d = this.targetHeading - this.seat.heading;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      this.targetHeading = this.seat.heading + Math.max(-SEATED_TURN, Math.min(SEATED_TURN, d));
+    }
     // Giro suave hacia donde va o mira
     if (this.targetHeading !== undefined) {
       let d = this.targetHeading - this.heading;
@@ -445,7 +479,8 @@ export class Walker {
     const onSeat = this.mode === "seating" || this.mode === "seated" || this.mode === "unseating";
     this.shadow.visible = !onSeat; // sentado no lleva sombra (quedaría flotando sobre el asiento)
     if (this.node >= 0 && !onSeat) this.root.position.y += (this.world.ny(this.node) - this.root.position.y) * Math.min(1, dt * 14);
-    this.player.update(dt);
+    // al caminar, la animación de andar va al ritmo de sus pasos
+    this.player.update(this.mode === "walk" ? dt * this.paso : dt);
     this.player.pose();
   }
   dispose() {

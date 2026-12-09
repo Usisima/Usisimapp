@@ -116,17 +116,12 @@
         var d = DELAYS[i] || 0, u = DURS[i] || 1.2, fill = d + u;
         end = Math.max(end, fill + FADE + 0.3);
       });
-      var started = new Promise(function (go) {
-        // Empieza cuando pasó el arranque en frío: página cargada, dos fotogramas pintados y el
-        // navegador libre (o como mucho 0,4 s más). Hasta entonces solo se ve el fondo animado.
-        function whenIdle() {
-          requestAnimationFrame(function () { requestAnimationFrame(function () {
-            if (window.requestIdleCallback) requestIdleCallback(function () { go(); }, { timeout: 400 });
-            else setTimeout(go, 150);
-          }); });
-        }
-        if (document.readyState === "complete") whenIdle(); else addEventListener("load", whenIdle, { once: true });
-      });
+      // Empieza ya, en el primer fotograma: es lo primero que se pinta y no espera a que cargue la app.
+      // La app se descarga mientras tanto, pero no se monta hasta `splashHueco` (los trazos ya
+      // dibujados), y lo pesado de fondo (fotos, visor 3D, páginas) espera a `splashFin`.
+      var started = new Promise(function (go) { requestAnimationFrame(function () { go(); }); });
+      var trazos = 0;
+      paths.forEach(function (p, i) { trazos = Math.max(trazos, (DELAYS[i] || 0) + (DURS[i] || 1.2)); });
       var quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (quieto) { paths.forEach(function (p) { p.style.strokeDashoffset = 0; p.style.fill = "#fff"; p.style.strokeOpacity = 0; }); end = 0.6; }
       started.then(function () { if (quieto) return; paths.forEach(function (p, i) {
@@ -142,14 +137,19 @@
       // «Fondo animado» apagado en Ajustes (usisima:ajustes, de data/profile.ts): el slime queda quieto
       try { var aj = JSON.parse(localStorage.getItem("usisima:ajustes") || "null"); if (aj && aj.animatedBg === false) s.classList.add("still"); } catch (e) {}
       // main.tsx la quita cuando terminan el dibujo Y el primer pintado de la app (que carga mientras tanto)
-      window.splashAnim = started.then(function () { return new Promise(function (r) { setTimeout(r, (end + 0.1) * 1000); }); });
+      var tras = function (seg) { return started.then(function () { return new Promise(function (r) { setTimeout(r, seg * 1000); }); }); };
+      window.splashAnim = tras(end + 0.1);
+      // Hueco para montar la app: cuando terminan de dibujarse los trazos (solo queda el relleno, que
+      // aguanta mejor un fotograma largo). Sin animación, enseguida.
+      window.splashHueco = quieto ? Promise.resolve() : tras(trazos);
+      var finListo; window.splashFin = new Promise(function (r) { finListo = r; });
       // Fundido: primero el logo y el nombre, y enseguida la capa entera, que deja ver la app debajo
       // (su fondo ya va en el mismo instante que este: solo aparecen los elementos de Inicio)
       window.hideSplash = function () {
         if (!s.isConnected || s.classList.contains("out")) return;
         document.documentElement.classList.remove("splash-on");
         s.classList.add("out");
-        setTimeout(function () { s.remove(); }, 900);
+        setTimeout(function () { s.remove(); finListo(); }, 900);
       };
     })();
   </script>
