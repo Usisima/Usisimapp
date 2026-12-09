@@ -7,9 +7,17 @@ import { Campo, Hoja, MateriaSelect } from './piezas';
 
 // Hojas para editar el calendario: una tarea o examen, una clase del horario y las fechas del semestre.
 
-/** Nueva (sin «inicial») o editar una tarea / examen. */
-export function PendienteSheet({ inicial, fecha, onClose }: { inicial?: Pendiente; fecha?: string; onClose: () => void }) {
-  const [p, setP] = useState<Pendiente>(inicial ?? { id: uid(), tipo: 'tarea', titulo: '', hecha: false, ...(fecha ? { fecha } : {}) });
+/** Nueva (sin «inicial») o editar una tarea / examen. Al crear, «fecha», «tipo» y «materiaId» la
+ *  rellenan de antemano. Se puede montar desde cualquier página (Inicio, materia): va en un portal. */
+export function PendienteSheet({ inicial, fecha, tipo = 'tarea', materiaId, onClose }: {
+  inicial?: Pendiente; fecha?: string;
+  tipo?: TipoPendiente;      // tipo inicial al crear
+  materiaId?: string;        // materia preelegida al crear
+  onClose: () => void;
+}) {
+  const [p, setP] = useState<Pendiente>(inicial ?? {
+    id: uid(), tipo, titulo: '', hecha: false, ...(fecha ? { fecha } : {}), ...(materiaId ? { materiaId } : {}),
+  });
   const [borrar, setBorrar] = useState(false);
   const set = (x: Partial<Pendiente>) => setP((v) => ({ ...v, ...x }));
   const ok = !!p.titulo.trim();
@@ -24,7 +32,7 @@ export function PendienteSheet({ inicial, fecha, onClose }: { inicial?: Pendient
                 onClick={() => set({ tipo: t })}>{t === 'tarea' ? 'Tarea' : 'Examen'}</button>
             ))}
           </div>
-          <Campo label="Qué">
+          <Campo label="Nombre">
             <input className="ss-q" value={p.titulo} maxLength={120} autoComplete="off" enterKeyHint="done"
               placeholder={p.tipo === 'examen' ? 'p. ej. Primer parcial' : 'p. ej. Lista de ejercicios 3'}
               onChange={(e) => set({ titulo: e.target.value })} />
@@ -40,8 +48,13 @@ export function PendienteSheet({ inicial, fecha, onClose }: { inicial?: Pendient
               <input className="ss-q" type="time" value={p.hora ?? ''} onChange={(e) => set({ hora: e.target.value || undefined })} />
             </Campo>
           </div>
+          <Campo label="Lugar (opcional)">
+            <input className="ss-q" value={p.lugar ?? ''} maxLength={60} autoComplete="off" enterKeyHint="done"
+              placeholder={p.tipo === 'examen' ? 'p. ej. Aula 204' : 'p. ej. Entregar en clase, Classroom…'}
+              onChange={(e) => set({ lugar: e.target.value || undefined })} />
+          </Campo>
           <Campo label="Notas">
-            <textarea className="ss-q" rows={3} value={p.nota ?? ''} maxLength={600} placeholder="Temas, aula, material…"
+            <textarea className="ss-q" rows={3} value={p.nota ?? ''} maxLength={600} placeholder={p.tipo === 'examen' ? 'Temas que entran, qué llevar…' : 'Ejercicios, material, cómo entregarla…'}
               onChange={(e) => set({ nota: e.target.value || undefined })} />
           </Campo>
           {inicial && (

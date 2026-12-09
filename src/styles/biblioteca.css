@@ -1,20 +1,17 @@
 /* Biblioteca: tus materias, portadas y optativas. Dueño: agente pagina-biblioteca */
 
-.mt-search { margin: 0 0 4px; padding: 10px 12px; } /* entra y sale animada desde Library (solo transform) */
-.mt-search button { display: grid; place-items: center; color: var(--muted); }
-.mt-search button svg { width: 20px; height: 20px; }
+.mt-search { margin: 0 0 4px; } /* barra de base.css (.search-box); entra y sale animada desde Library (solo transform) */
 .mt-tools { position: relative; display: flex; justify-content: space-between; align-items: center; margin: 2px 0 6px; }
-.mt-tool { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; padding: 6px 0; color: #e6e6e6; }
+.mt-tool { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; padding: 6px 0; color: #e6e6e6; }
 .mt-tool svg { width: 16px; height: 16px; }
-.mt-search input::-webkit-search-cancel-button { display: none; } /* ya hay un botón de borrar */
 .mt-view.from-right { animation: mt-in-r .3s cubic-bezier(.32, .72, 0, 1); }
 .mt-view.from-left { animation: mt-in-l .3s cubic-bezier(.32, .72, 0, 1); }
 @keyframes mt-in-r { from { opacity: 0; transform: translateX(28px); } }
 @keyframes mt-in-l { from { opacity: 0; transform: translateX(-28px); } }
 /* Sin resultados: lupa tenue, el mensaje y, si hay optativas que coinciden, el botón para verlas */
-.mt-view .mt-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 40px 12px; }
+.mt-view .mt-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 24px 24px; } /* como .sr-empty */
 .mt-empty > svg { width: 34px; height: 34px; opacity: .35; }
-.mt-empty p { margin: 0; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.mt-empty p { margin: 0; font-size: var(--fs-sm); line-height: 1.4; overflow-wrap: anywhere; }
 .materia-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px 10.4px; }
 /* Tarjeta de materia (como en Ukishima): borde grueso arriba con el color de su portada y,
    debajo, una píldora opaca teñida de ese color con nombre, créditos y clave.
@@ -23,29 +20,23 @@
   position: relative; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
   /* arriba el radio es igual al grosor del borde: el borde de color se ve redondeado y la portada,
      por dentro, queda en recto (radio interior = radio − borde = 0) */
-  border-radius: 6px 6px 12px 12px; border: 1px solid rgba(var(--c-rgb), .35); border-top: 6px solid var(--c);
-  background: linear-gradient(rgba(var(--c-rgb), .14), rgba(var(--c-rgb), .04));
+  border-radius: 6px 6px 12px 12px; border: 0; border-top: 6px solid var(--c);
+  /* sin fondo ni bordes laterales: junto a la portada solo queda el tinte desvanecido, que se funde con
+     el fondo de la pantalla sin marcar un recuadro. El contorno fino lo lleva la píldora (sombra interior) */
+  background: none;
 }
 .materia:active { transform: scale(.97); }
 .materia-cover {
   position: relative; /* por encima del tinte (::before) */
   width: 100%; aspect-ratio: 1; object-fit: contain; display: block;
 }
-/* Tinte del color de la materia detrás del disco transparente, en una capa aparte con máscara: lleno
-   al centro y desvanecido suave hacia los 4 bordes del recuadro (dos degradados lineales que se
-   intersecan). La máscara no toca el disco, que va encima en la <img>. */
+/* Tinte del color de la materia detrás del disco transparente, en una capa aparte con máscara: el
+   fundido cuadrado común (--tinte-mask y --tinte-a de base.css). La máscara no toca el disco. */
 .materia:not(.materia-add)::before {
   content: ''; position: absolute; top: 0; left: 0; width: 100%; aspect-ratio: 1; pointer-events: none;
-  --f: 24%;
-  background: radial-gradient(closest-side, rgba(var(--c-rgb), .34), rgba(var(--c-rgb), .26));
-  -webkit-mask-image:
-    linear-gradient(90deg, transparent, rgba(0,0,0,.35) calc(var(--f) * .35), rgba(0,0,0,.75) calc(var(--f) * .7), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.75) calc(100% - var(--f) * .7), rgba(0,0,0,.35) calc(100% - var(--f) * .35), transparent),
-    linear-gradient(transparent, rgba(0,0,0,.35) calc(var(--f) * .35), rgba(0,0,0,.75) calc(var(--f) * .7), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.75) calc(100% - var(--f) * .7), rgba(0,0,0,.35) calc(100% - var(--f) * .35), transparent);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(90deg, transparent, rgba(0,0,0,.35) calc(var(--f) * .35), rgba(0,0,0,.75) calc(var(--f) * .7), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.75) calc(100% - var(--f) * .7), rgba(0,0,0,.35) calc(100% - var(--f) * .35), transparent),
-    linear-gradient(transparent, rgba(0,0,0,.35) calc(var(--f) * .35), rgba(0,0,0,.75) calc(var(--f) * .7), #000 var(--f), #000 calc(100% - var(--f)), rgba(0,0,0,.75) calc(100% - var(--f) * .7), rgba(0,0,0,.35) calc(100% - var(--f) * .35), transparent);
-  mask-composite: intersect;
+  background: rgba(var(--c-rgb), var(--tinte-a));
+  -webkit-mask-image: var(--tinte-mask); -webkit-mask-composite: source-in;
+  mask-image: var(--tinte-mask); mask-composite: intersect;
 }
 /* La píldora ocupa todo el ancho de la portada y se une a ella en recto; abajo la recorta la tarjeta */
 .materia-pill {
@@ -55,7 +46,9 @@
      oscurecida un poco para que el texto se lea, sobre fondo sólido */
   background: linear-gradient(160deg, rgba(var(--c-rgb), .3), rgba(0,0,0,.42)), linear-gradient(rgba(0,0,0,.12), rgba(0,0,0,.12)), var(--blur, none) center / cover, #111113;
   border-top: 1px solid rgba(var(--c-rgb), .75);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.16);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16),
+    inset 1px 0 0 rgba(var(--c-rgb), .35), inset -1px 0 0 rgba(var(--c-rgb), .35), inset 0 -1px 0 rgba(var(--c-rgb), .35);
+  border-radius: 0 0 12px 12px;
 }
 .materia-pill strong {
   font-family: var(--font-serif, Georgia, serif); /* la de los títulos (semestres, encabezados) */
@@ -79,7 +72,7 @@
 .cp-id { position: absolute; top: 3px; left: 5px; z-index: 2; font-size: 9px; font-weight: 600; color: rgba(255,255,255,.8); text-shadow: 0 1px 2px #000; }
 .cp-photo.busy .cp-plus { animation: cp-busy 1s ease-in-out infinite; }
 @keyframes cp-busy { 50% { opacity: .35; } }
-.cp-error { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 13px; color: #ffb4b4; background: rgba(220, 60, 60, .16); }
+.cp-error { margin: 0; padding: 10px 12px; border-radius: var(--r-md); font-size: var(--fs-sm); color: #ffb4b4; background: rgba(220, 60, 60, .16); }
 .cp-owner {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 3px 4px; font-size: 8.5px; line-height: 1.15; color: #fff;
   background: linear-gradient(transparent, rgba(0,0,0,.85));
@@ -91,8 +84,8 @@
 .ao-sems .chip { min-width: 46px; text-align: center; }
 .ao-bloque { display: flex; flex-direction: column; gap: 6px; }
 .ao-bloque + .ao-bloque { margin-top: 14px; }
-.ao-bloque h3 { font-size: 15px; margin: 4px 0 2px; }
-.ao-bloque h3 small { font-weight: 500; color: var(--muted); font-size: 12px; }
+.ao-bloque h3 { font-size: var(--fs-h3); margin: 4px 0 2px; }
+.ao-bloque h3 small { font-weight: 500; color: var(--muted); font-size: var(--fs-meta); }
 .ao-bloque .ss-song span { flex: 1; }
 .ao-tag {
   flex: none; font-style: normal; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px;
@@ -103,10 +96,10 @@
 /* Filas propias (sin depender de cómo otras hojas dibujan .ss-song): disco cuadrado sin recorte y
    textos en una línea. La optativa que ya está en el semestre elegido va resaltada. */
 .ao-bloque .ss-song { min-height: 60px; text-align: left; }
-.ao-bloque .ss-song img { flex: 0 0 48px; width: 48px; height: 48px; border-radius: 6px; object-fit: contain; }
+.ao-bloque .ss-song img { flex: 0 0 48px; width: 48px; height: 48px; border-radius: var(--r-xs); object-fit: contain; }
 .ao-bloque .ss-song span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ao-bloque .ss-song b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ao-bloque .ss-song small { font-size: 12px; color: var(--muted); }
+.ao-bloque .ss-song b { font-size: var(--fs-row); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ao-bloque .ss-song small { font-size: var(--fs-meta); color: var(--muted); }
 .ao-bloque .ss-song.in-sem { background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
 /* Número de optativas que ya tiene cada semestre, sobre su chip */
 .ao-sems .chip { position: relative; }
@@ -154,7 +147,7 @@
 /* Títulos de semestre/bloque dentro de la cuadrícula o la lista: ocupan la fila entera */
 .mt-head { grid-column: 1 / -1; margin: 14px 0 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .mt-head:first-child { margin-top: 4px; }
-.mt-head small { font-size: 12px; font-weight: 500; color: var(--muted); }
+.mt-head small { font-size: var(--fs-meta); font-weight: 500; color: var(--muted); }
 
 /* Vista lista: portada y píldora unidas en un solo bloque; solo las esquinas de la derecha (píldora) van redondeadas.
    La portada mide lo mismo que la píldora. El fondo de la píldora (el blur de la portada) va en una capa
@@ -173,7 +166,7 @@
   width: var(--row-h); height: var(--row-h); padding: 0; object-fit: contain; border-radius: 0;
   box-shadow: none;
 }
-.materia.row:not(.materia-add)::before { width: var(--row-h); --f: 22%; } /* el mismo tinte desvanecido que en la cuadrícula */
+.materia.row:not(.materia-add)::before { width: var(--row-h); } /* el mismo tinte desvanecido en cuadrado que en la cuadrícula */
 .materia.row .materia-pill {
   position: relative; isolation: isolate;
   flex: none; height: var(--row-h); justify-content: center; gap: 2px; padding: 7px 12px 7px 16px;
@@ -216,7 +209,7 @@
    Abre «Añadir optativa» con ese semestre ya elegido. */
 .materia.materia-add {
   --c: #6b6b6b; --c-rgb: 107, 107, 107; --blur: none;
-  border-style: dashed; border-color: rgba(255,255,255,.18); border-top: 6px solid rgba(255,255,255,.14);
+  border: 1px dashed rgba(255,255,255,.18); border-top: 6px solid rgba(255,255,255,.14);
   background: rgba(255,255,255,.03);
 }
 .materia-add .materia-cover.materia-add-ic { display: grid; place-items: center; background: none; color: rgba(255,255,255,.55); }

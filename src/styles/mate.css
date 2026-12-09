@@ -2,7 +2,7 @@
 
 /* ---------- Página biográfica ---------- */
 /* --head-room: cuánto sube el lienzo por detrás de la barra de arriba (el visor lo lee para la cámara) */
-.mate-stage { --head-room: 120px; position: relative; height: min(52vh, 420px); margin: 0 -16px 8px; }
+.mate-stage { --head-room: 120px; position: relative; height: min(52vh, 420px); margin: 0 calc(-1 * var(--sp-page)) 8px; }
 /* Resplandor de su color detrás del modelo, en capa propia: late mientras carga */
 .mate-stage::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -41,7 +41,7 @@
 .stage-sq { --d: 132px; flex: none; }
 .stage-fail p { font-size: 13.5px; line-height: 1.4; color: rgba(255, 255, 255, .72); }
 .stage-fail button {
-  padding: 8px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  min-height: var(--ctl-h); padding: 0 18px; border-radius: var(--radius-pill); font-size: 14px; font-weight: 600;
   color: #000; background: var(--ca); transition: transform .15s;
 }
 .stage-fail button:active { transform: scale(.95); }
@@ -53,7 +53,7 @@
 
 /* Tarjeta de datos: sube un poco sobre la base del escenario del modelo */
 .mate-hero {
-  position: relative; margin-top: -28px; padding: 18px 18px 16px; border-radius: 22px;
+  position: relative; margin-top: -28px; padding: 18px 18px 16px; border-radius: var(--r-xl);
   background:
     radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--c) 55%, transparent), transparent 70%),
     rgba(255, 255, 255, .06);
@@ -61,7 +61,7 @@
   box-shadow: 0 10px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .12);
   backdrop-filter: var(--glass-blur);
 }
-.mate-name { font-size: 28px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.mate-name { font-size: var(--fs-hero); font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
 .mate-tagline { margin-top: 8px; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, .78); font-style: italic; }
 .mate-facts { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 14px; }
 .mate-facts > div {
@@ -83,7 +83,7 @@
    abajo, así se funde con el fondo de la página. Las reutiliza la página de materia (.mp-tabs). */
 .mate-tabs {
   position: sticky; top: calc(-1 * var(--safe-top) - 12px); z-index: 4; isolation: isolate;
-  display: flex; gap: 3px; margin: 18px -16px 0; padding: calc(var(--safe-top) + 10px) 16px 10px;
+  display: flex; gap: 3px; margin: 18px calc(-1 * var(--sp-page)) 0; padding: calc(var(--safe-top) + 10px) var(--sp-page) 10px;
 }
 .mate-tabs::before {
   content: ''; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
@@ -104,12 +104,12 @@
 
 /* Biografía completa */
 .bio-card {
-  margin-top: 6px; padding: 18px 18px 20px; border-radius: 22px;
+  margin-top: 6px; padding: 18px 18px 20px; border-radius: var(--r-xl);
   background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08);
 }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-.card-head h2, .peek-head h2 { margin: 0; font-size: 18px; font-weight: 800; }
-.card-head span { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.card-head h2, .peek-head h2 { margin: 0; font-size: var(--fs-sub); font-weight: 800; }
+.card-head span { font-size: var(--fs-meta); color: var(--muted); white-space: nowrap; }
 .bio-card p { font-size: 15.5px; line-height: 1.7; color: rgba(255, 255, 255, .84); margin-top: 14px; }
 .bio-card p.bio-lead { font-size: 16.5px; color: #fff; }
 .bio-card p.bio-lead::first-letter {
@@ -120,7 +120,7 @@
 .peek { margin-top: 26px; }
 .peek-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .peek-head button { font-size: 13px; font-weight: 700; color: var(--ca); padding: 4px 0; }
-.faces-row { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 4px; }
+.faces-row { display: flex; gap: 10px; overflow-x: auto; margin: 0 calc(-1 * var(--sp-page)); padding: 2px var(--sp-page) 4px; }
 .faces-row::-webkit-scrollbar { display: none; }
 .face-chip {
   flex: none; width: 84px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
@@ -150,7 +150,7 @@
 .tag[class*=' '] { background: rgba(var(--t), .18); color: color-mix(in srgb, rgb(var(--t)) 55%, #fff); }
 
 /* Obras: filtros por tipo */
-.obra-filters { display: flex; gap: 6px; overflow-x: auto; margin: 6px -16px 12px; padding: 0 16px 4px; }
+.obra-filters { display: flex; gap: 6px; overflow-x: auto; margin: 6px calc(-1 * var(--sp-page)) 12px; padding: 0 var(--sp-page) 4px; }
 .obra-filters::-webkit-scrollbar { display: none; }
 .obra-filters button {
   flex: none; padding: 7px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
@@ -232,7 +232,7 @@
   background: linear-gradient(90deg, #6d7480, #b9c0cc 40%, #59606b);
   box-shadow: 2px 0 4px rgba(0, 0, 0, .5);
 }
-.shelf-hint { margin-top: 10px; font-size: 12px; color: var(--muted); text-align: center; }
+.shelf-hint { margin-top: 10px; font-size: var(--fs-meta); color: var(--muted); text-align: center; }
 
 /* Libro abierto: la tapa con marco dorado y la página de papel. Respeta las áreas seguras y, si la
    nota es larga, la página se desliza dentro del libro */
@@ -286,7 +286,7 @@
 .rel-group h3 { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .07em; color: rgba(255, 255, 255, .75); margin-bottom: 8px; }
 .rel-group h3 small { font-size: 12px; color: var(--muted); letter-spacing: 0; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: rgb(var(--t)); box-shadow: 0 0 8px rgba(var(--t), .7); }
-.rel-card { border-radius: 18px; background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08); padding: 0 14px; }
+.rel-card { border-radius: var(--r-lg); background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 255, 255, .08); padding: 0 14px; }
 .rel-row {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 0; text-align: left;
   border-bottom: 1px solid rgba(255, 255, 255, .07);
@@ -303,7 +303,7 @@
 /* Teoremas: ficha con número, pizarra para la fórmula y «por qué importa» */
 .thm-list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
 .thm {
-  padding: 16px 16px 14px; border-radius: 20px;
+  padding: 16px 16px 14px; border-radius: var(--r-lg);
   background:
     radial-gradient(90% 60% at 100% 0%, color-mix(in srgb, var(--c) 35%, transparent), transparent 70%),
     rgba(255, 255, 255, .045);

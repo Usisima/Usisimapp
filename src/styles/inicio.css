@@ -1,6 +1,6 @@
 /* Inicio (Home). Dueño: agente pagina-inicio */
 
-.greeting { font-size: 24px; font-weight: 700; margin: 20px 0 12px; }
+.greeting { font-size: var(--fs-title); font-weight: 700; margin: 20px 0 12px; }
 .home-header .chips { padding: 0; }
 
 .quick-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -12,24 +12,28 @@
 }
 .quick:active { background: var(--glass-strong); }
 
-/* Desplazamiento libre (sin snap) y solo horizontal: overflow-y explícito para que nada que se
-   salga por abajo lo vuelva deslizable en vertical */
-.carousel { display: flex; gap: 14px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; margin: 0 -16px; padding: 0 16px; }
-.carousel::-webkit-scrollbar { display: none; }
+/* .carousel (fila deslizable a sangre) está en base.css */
 /* El hueco de --pop casi siempre está vacío (solo los peinados altos lo llenan): el carrusel sube
    sobre el margen inferior del título para que no quede un espacio grande bajo "Recientes" */
 .carousel.mates-recent { margin-top: -16px; }
 
 /* Inicio: carrusel de materias recientes: la portada sola (con el tinte de su color, como en la
    vista de portadas) y el nombre debajo; 20 % más ancha que una columna de esa cuadrícula */
-.carousel.materias-recent { gap: 12px; }
 .materia-rec-wrap { position: relative; flex: none; }
 .materia-rec {
-  --w: calc((100vw - 32px - 2 * 10.4px) / 3 * 1.2);
+  --w: calc((100vw - 2 * var(--sp-page) - 2 * 10.4px) / 3 * 1.2);
   position: relative; flex: none; width: var(--w); display: flex; flex-direction: column; gap: 7px; text-align: left; color: inherit;
-  transition: transform .15s;
+  transition: transform .15s; isolation: isolate;
 }
-.materia-rec img { width: var(--w); height: var(--w); object-fit: contain; display: block; background: rgba(var(--c-rgb), .25); }
+.materia-rec img { width: var(--w); height: var(--w); object-fit: contain; display: block; }
+/* Tinte del color de la portada en capa aparte (detrás del disco): el fundido cuadrado común de
+   base.css (--tinte-mask), el mismo de la tarjeta de Biblioteca */
+.materia-rec::before {
+  content: ''; position: absolute; top: 0; left: 0; width: var(--w); height: var(--w); z-index: -1; pointer-events: none;
+  background: rgba(var(--c-rgb), var(--tinte-a));
+  -webkit-mask-image: var(--tinte-mask); -webkit-mask-composite: source-in;
+  mask-image: var(--tinte-mask); mask-composite: intersect;
+}
 .materia-rec strong {
   font-family: var(--font-serif, Georgia, serif); font-size: 13.5px; font-weight: 700; line-height: 1.2;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
@@ -39,7 +43,7 @@
 /* ── Inicio: favoritos y pill de perfil ── */
 /* Tarjeta de perfil bajo la bienvenida (como la de Letras, más grande): foto, nombre, resumen y «Perfil completo».
    Nombre y foto solo se ponen aquí la primera vez (pedido con lápiz / cámara) */
-.home-pill { display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 18px; }
+.home-pill { display: flex; align-items: center; gap: 16px; padding: var(--sp-card); border-radius: var(--r-lg); }
 .hp-photo { position: relative; width: 84px; height: 84px; font-size: 36px; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); }
 .hp-cam { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; display: grid; place-items: center; background: rgba(0, 0, 0, .55); color: #fff; }
 .hp-cam svg { width: 15px; height: 15px; }
@@ -53,9 +57,10 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 .hp-full svg { width: 15px; height: 15px; }
 .hp-edit { width: 100%; }
 .hp-edit input {
-  width: 100%; padding: 6px 12px; border-radius: 999px; font: inherit; font-size: 16px; color: #fff;
-  background: rgba(255, 255, 255, .08); border: 1px solid var(--glass-border); outline: none;
+  width: 100%; padding: 6px 12px; border-radius: var(--radius-field); font: inherit; font-size: var(--fs-body); color: var(--text);
+  background: var(--field-bg); border: 1px solid var(--field-border); outline: none;
 }
+.hp-edit input:focus { border-color: var(--field-focus); }
 .home .greeting + .home-pill { margin-top: -2px; }
 
 /* Cambio de pestaña (Todo, Favoritos, Canciones, Películas): el contenido bajo la barra entra deslizándose desde el lado de la pestaña, con un fundido */
@@ -76,19 +81,26 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 .mate-sq .home-star { top: var(--pop); right: 2px; }
 
 /* Temas leídos hace poco bajo el saludo (portada de su materia) y aviso cuando aún no hay */
-.quick-disc { object-fit: contain; background: rgba(var(--c-rgb), .25); }
+.quick-disc { object-fit: contain; display: block; }
+/* Tinte del color de la portada detrás del disco (fundido cuadrado común) */
+.quick-disc-wrap { position: relative; flex: none; display: block; isolation: isolate; }
+.quick-disc-wrap::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: rgba(var(--c-rgb), var(--tinte-a));
+  -webkit-mask-image: var(--tinte-mask); -webkit-mask-composite: source-in;
+  mask-image: var(--tinte-mask); mask-composite: intersect;
+}
 .quick span { padding-right: 8px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-align: left; }
-.quick-hint { color: var(--muted); font-size: 13px; margin: -4px 0 0; }
+.quick-hint { color: var(--muted); font-size: var(--fs-sm); margin: -4px 0 0; }
 
 /* Pestaña Favoritos: materias, temas y matemáticos */
-.home-favs .fav-h { margin: 22px 0 12px; }
 .fav-temas { display: flex; flex-direction: column; gap: 8px; }
-.fav-tema { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 6px; border-radius: 12px; box-shadow: none; }
+.fav-tema { display: flex; align-items: center; gap: 4px; padding: 4px 8px 4px 6px; border-radius: var(--r-md); box-shadow: none; }
 .fav-tema .home-star { position: static; flex: none; box-shadow: none; background: color-mix(in srgb, var(--c) 18%, transparent); }
 .fav-tema-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 6px; text-align: left; color: inherit; transition: transform .15s; }
 .fav-tema-open > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.fav-tema strong { font-family: var(--font-serif, Georgia, serif); font-size: 15px; line-height: 1.25; }
-.fav-tema small { font-size: 12px; color: var(--muted); }
+.fav-tema strong { font-family: var(--font-serif, Georgia, serif); font-size: var(--fs-row); line-height: 1.25; }
+.fav-tema small { font-size: var(--fs-meta); color: var(--muted); }
 .fav-tema-open > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .fav-tema-open:active { transform: scale(.98); }
 
@@ -104,14 +116,13 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 .home-confirm { right: auto; bottom: auto; z-index: 40; }
 
 /* Pestañas Canciones y Películas: el muro entero con «+» junto al título; el centinela pide la siguiente tanda */
-.home-wall-head { min-height: 40px; margin: 18px 0 10px; }
-.home-wall-head .icon-btn { margin-right: -8px; }
+.home-wall-head { min-height: 40px; margin: calc(var(--sp-sec) - 6px) 0 calc(var(--sp-head) - 6px); } /* como .sec-head con botón de ícono (base.css) */
 .home-sentinel { height: 1px; }
 /* Canciones favoritas: portada cuadrada con título y artista */
 .home-favsong { flex: none; width: 128px; display: flex; flex-direction: column; gap: 3px; text-align: left; color: inherit; transition: transform .15s; }
-.home-favsong img, .home-favsong > i { width: 128px; height: 128px; border-radius: 6px; object-fit: cover; display: block; margin-bottom: 4px; background: var(--glass-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
-.home-favsong strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.home-favsong span { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-favsong img, .home-favsong > i { width: 128px; height: 128px; border-radius: var(--r-xs); object-fit: cover; display: block; margin-bottom: 4px; background: var(--glass-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); }
+.home-favsong strong { font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-favsong span { font-size: var(--fs-meta); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-favsong:active { transform: scale(.97); }
 /* Artistas favoritos: foto circular; el que filtra las letras lleva un aro */
 .home-artists { gap: 16px; padding-top: 4px; padding-bottom: 4px; }
@@ -122,7 +133,7 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
   box-shadow: 0 6px 18px rgba(0, 0, 0, .5); outline: 2.5px solid transparent; outline-offset: 3px; transition: outline-color .2s;
 }
 .home-artist.on img, .home-artist.on > i { outline-color: var(--accent); }
-.home-artist strong { max-width: 100%; font-size: 13px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-artist strong { max-width: 100%; font-size: var(--fs-sm); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-artist:active { transform: scale(.96); }
 /* Vista pequeña de un favorito (canción: portada cuadrada; artista: circular) */
 .mv-detail-card.fm-detail img, .mv-detail-card.fm-detail > i { aspect-ratio: 1; }
@@ -143,19 +154,30 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 /* ── Pill del calendario: hoy, avance del semestre y lo próximo que vence ── */
 .home-cal {
   width: 100%; margin-top: 10px; display: flex; align-items: center; gap: 14px; padding: 12px 10px 12px 14px;
-  border-radius: 18px; text-align: left; color: inherit; transition: transform .15s;
+  border-radius: var(--r-lg); text-align: left; color: inherit; transition: transform .15s;
 }
 .home-cal:active { transform: scale(.985); }
 .home-cal-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .home-cal-ico svg { width: 22px; height: 22px; }
 .home-cal-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 .home-cal-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.home-cal-top b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-cal-top b { font-size: var(--fs-row); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cal-top small { flex: none; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .home-cal-bar { display: block; height: 5px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, .1); overflow: hidden; }
 .home-cal-bar i { display: block; height: 100%; width: var(--pct, 0%); border-radius: inherit; background: var(--accent); }
-.home-cal-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-cal-sub { font-size: var(--fs-meta); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-cal > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+/* Botones rápidos bajo la pill: «+ Tarea» y «+ Examen» (abren la hoja del calendario) */
+.home-cal-add { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.home-cal-add-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--ctl-h); padding: 0 12px;
+  border-radius: var(--radius-pill); color: inherit; font-size: 14px; font-weight: 600; box-shadow: none;
+  transition: transform .15s;
+}
+.home-cal-add-btn:active { transform: scale(.97); }
+.home-cal-add-btn svg { flex: none; width: 18px; height: 18px; color: var(--accent); }
+.home-cal-add-btn.examen svg { color: var(--examen); }
+.home-cal-add-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ── «Seguir leyendo»: libro abierto hace poco (a lo ancho), con la página y una barra de avance ── */
 .quick.quick-libro { grid-column: 1 / -1; }
@@ -167,7 +189,7 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 
 /* ── Pill del campus al final: foto a lo ancho y «Campus →» en la esquina ── */
 .home-campus {
-  position: relative; display: block; width: 100%; aspect-ratio: 2.4; margin: 30px 0 4px; border-radius: 18px; overflow: hidden;
+  position: relative; display: block; width: 100%; aspect-ratio: 2.4; margin: var(--sp-sec) 0 4px; border-radius: var(--r-lg); overflow: hidden;
   background: linear-gradient(135deg, #1f3a2c, #12202a 55%, #2a2115); box-shadow: var(--shadow-glass); transition: transform .15s;
 }
 .home-campus img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }

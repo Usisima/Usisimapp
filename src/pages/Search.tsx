@@ -1,5 +1,6 @@
 import { Fragment, useDeferredValue, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type TouchEvent } from 'react';
-import { CloseIcon, SearchIcon } from '../components/Icons';
+import { SearchIcon } from '../components/Icons';
+import SearchField from '../components/SearchField';
 import MateWall from '../components/MateWall';
 import { MATES, cargarDetallesMates, hayDetallesMates, mateImg, useDetallesMates, type Mate, type Teorema } from '../data/mates';
 import {
@@ -77,24 +78,10 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 function SearchBox({ q, inputRef, onChange }: {
   q: string; inputRef: RefObject<HTMLInputElement | null>; onChange: (v: string) => void;
 }) {
+  // Barra común de la app (SearchField); esta es la única búsqueda general
   return (
-    <label className="search-box">
-      <SearchIcon />
-      {/* Teclado de búsqueda (con lupa en Intro) y sin autocorrector ni mayúscula inicial: la
-          búsqueda ya perdona acentos, mayúsculas y errores de tecleo */}
-      <input ref={inputRef} value={q} onChange={(e) => onChange(e.target.value)}
-        placeholder="Busca materias, temas o matemáticos" aria-label="Buscar"
-        inputMode="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
-      {q && (
-        // preventDefault al tocar: el campo no pierde el foco y el teclado no se cierra y se vuelve a abrir
-        <button type="button" className="search-clear" aria-label="Borrar búsqueda"
-          onPointerDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); onChange(''); inputRef.current?.focus(); }}>
-          <CloseIcon />
-        </button>
-      )}
-    </label>
+    <SearchField value={q} onChange={onChange} inputRef={inputRef}
+      placeholder="Busca materias, temas o matemáticos" label="Buscar" />
   );
 }
 
@@ -119,7 +106,7 @@ function MateriaRow({ m, covers, custom, onOpen }: {
   return (
     <button type="button" className="sr-row" onClick={onOpen}
       style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)) } as CSSProperties}>
-      <img className="sr-disc" src={materiaImg(m, covers, custom)} alt="" loading="lazy" decoding="async" />
+      <span className="disco-tinte"><img className="sr-disc" src={materiaImg(m, covers, custom)} alt="" loading="lazy" decoding="async" /></span>
       <span className="sr-text">
         <b>{m.name}</b>
         <small>{semestreOOptativa(m)} · {m.creditos} créditos{m.clave ? ` · ${m.clave}` : ''}</small>

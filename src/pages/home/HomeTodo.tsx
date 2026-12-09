@@ -7,7 +7,7 @@ import { useProfile, useRecent } from '../../data/profile';
 import { useTemasRecientes } from '../../data/temasRecientes';
 import { abrirLibroReciente, useLibrosRecientes, type LibroReciente } from '../../lib/librosRecientes';
 import { MateriaCarousel, MatesCarousel, existe, rgb } from './piezas';
-import { CalendarioPill, CampusPill } from './Pills';
+import { CalendarioPill, CampusPill, PendienteBotones } from './Pills';
 import ProfilePill, { SIN_NOMBRE } from './ProfilePill';
 
 const SEGUIR_LEYENDO = 6;
@@ -78,6 +78,7 @@ export default function HomeTodo({ onNavigate, onOpenMate, onOpenMateria }: {
       <h1 className="greeting">{name === SIN_NOMBRE ? saludo() : `${saludo()}, ${name}`}</h1>
       <ProfilePill onOpen={() => onNavigate('profile')} />
       <CalendarioPill onOpen={() => onNavigate('calendario')} />
+      <PendienteBotones />
 
       {/* Libros abiertos hace poco, con la página donde te quedaste, y resultados leídos hace poco
           (tocar uno abre su materia en ese resultado) */}
@@ -89,7 +90,7 @@ export default function HomeTodo({ onNavigate, onOpenMate, onOpenMateria }: {
             return (
               <button key={`libro:${l.libroId}`} type="button" className="quick quick-libro" onClick={() => abrirLibro(l, m)}
                 style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)), '--pct': `${pct ?? 0}%` } as CSSProperties}>
-                <img className="cover xs quick-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+                <i className="quick-disc-wrap" aria-hidden><img className="cover xs quick-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" /></i>
                 <span className="quick-libro-text">
                   <b>{l.titulo}</b>
                   <small>Página {l.pagina}{l.total ? ` de ${l.total}` : ''} · {m.name}</small>
@@ -101,7 +102,7 @@ export default function HomeTodo({ onNavigate, onOpenMate, onOpenMateria }: {
           {temasRec.map(({ m, temaId, titulo }) => (
             <button key={`${m.id}:${temaId}`} type="button" className="quick" onClick={() => onOpenMateria(m, temaId)}
               style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)) } as CSSProperties}>
-              <img className="cover xs quick-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+              <i className="quick-disc-wrap" aria-hidden><img className="cover xs quick-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" /></i>
               <span>{titulo}</span>
             </button>
           ))}

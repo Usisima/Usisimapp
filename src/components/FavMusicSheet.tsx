@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AvisoBusqueda, useBusqueda, useFocoAlEntrar } from './hojas';
 import { FilaArtista, FilaCancion } from './MusicaGustos';
+import SearchField from './SearchField';
 import { useSheet } from '../lib/sheet';
 import { useFavoritos, type FavArtista } from '../data/favoritos';
 import { searchArtistasFav, searchCancionesFav, sinGenero, type CancionHit } from '../data/musicaFav';
@@ -49,9 +50,7 @@ export default function FavMusicSheet({ kind, onClose }: { kind: Kind; onClose: 
         </span>
       </div>
       <div className="ss-body">
-        <input ref={inputRef} className="ss-q" type="search" autoComplete="off" enterKeyHint="search" value={q}
-          onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-          placeholder={kind === 'cancion' ? 'Busca una canción' : 'Busca un artista'} />
+        <SearchField inputRef={inputRef} value={q} onChange={setQ} placeholder={kind === 'cancion' ? 'Busca una canción' : 'Busca un artista'} />
         <div className="ss-results">
           {q.trim().length < 2 && (
             <p className="muted ss-aviso">

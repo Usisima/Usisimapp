@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { BackIcon, StarIcon } from '../components/Icons';
 import MateriaTemario from '../components/MateriaTemario';
+import MateriaClase from '../components/MateriaClase';
 import MateriaBiblio from '../components/MateriaBiblio';
 import MateriaAvance from '../components/MateriaAvance';
 import MateriaResultados from '../components/MateriaResultados';
@@ -10,6 +11,7 @@ import { materiaBlur, materiaColor, materiaImg, ubicacion, useMaterias, type Mat
 import { isFavMateria, toggleFavMateria, useFavoritos } from '../data/favoritos';
 import { useTemario } from '../data/temarioCarga';
 import { avanceDe, useAvance } from '../data/avance';
+import { tieneContenido } from '../data/contenido';
 import { settingsStore } from '../data/profile';
 
 // «#rrggbb» o «#rgb» → «r, g, b» (para rgba(var(--c-rgb), α)); otro formato: gris neutro
@@ -20,12 +22,14 @@ const rgb = (hex: string) => {
   return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
 };
 
-type Tab = 'temario' | 'biblio' | 'avance' | 'resultados';
-const ORDEN: Tab[] = ['temario', 'biblio', 'avance', 'resultados'];
+type Tab = 'temario' | 'clase' | 'biblio' | 'avance' | 'resultados';
+const TODAS: Tab[] = ['temario', 'clase', 'biblio', 'avance', 'resultados'];
+// Pestañas de una materia: «Clase» (demostraciones y ejercicios) solo si tiene contenido fijo
+const ordenDe = (id: string) => (tieneContenido(id) ? TODAS : TODAS.filter((k) => k !== 'clase'));
 const quieto = () => !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Página de una materia: su disco, nombre, créditos y clave; debajo, pestañas con el temario
-// oficial, la bibliografía, el avance del estudiante y su teoremario.
+// oficial (solo de consulta), el contenido de clase, la bibliografía, el avance y su teoremario.
 // temaId: tema del temario en el que se abre (si viene de «temas recientes» o favoritos)
 // desdePdf: se regresa del visor de PDF (abierto desde la bibliografía): vuelve a Bibliografía
 export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia: Materia; temaId?: string; desdePdf?: boolean }) {
@@ -35,7 +39,9 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const fav = isFavMateria(m.id, useFavoritos());
   const t = useTemario(m.id);
   const a = useAvance(m.id);
-  const [tab, setTab] = useState<Tab>(desdePdf ? 'biblio' : 'temario');
+  const ORDEN = ordenDe(m.id);
+  const [tabPedida, setTab] = useState<Tab>(desdePdf ? 'biblio' : 'temario');
+  const tab = ORDEN.includes(tabPedida) ? tabPedida : 'temario';
   const visto = useRef(desdePdf ? `${m.id}|${temaId}` : ''); // al volver del PDF no se reinicia
   const [foco, setFoco] = useState(temaId); // tema pedido; se olvida al cambiar de pestaña
   const tabsMark = useRef<HTMLDivElement>(null);
@@ -50,12 +56,12 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const prevTab = useRef({ tab, id: m.id });
 
   // Otra materia (o el mismo tema pedido de nuevo): el id de un resultado propio abre Resultados;
-  // cualquier otro (unidad o subtema) abre el temario
+  // el de una pieza de contenido («c:…»), Clase; cualquier otro (unidad o subtema), el temario
   useEffect(() => {
     if (visto.current === `${m.id}|${temaId}`) return;
     visto.current = `${m.id}|${temaId}`;
     const res = !!temaId && avanceDe(m.id).resultados.some((r) => r.id === temaId);
-    setTab(res ? 'resultados' : 'temario');
+    setTab(res ? 'resultados' : temaId?.startsWith('c:') && tieneContenido(m.id) ? 'clase' : 'temario');
     setFoco(temaId);
   }, [m.id, temaId]);
 
@@ -105,6 +111,7 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const pendientes = a.tareas.filter((x) => !x.hecha).length;
   const tabs: [Tab, string, number | null][] = [
     ['temario', 'Temario', t ? t.u.length : null],
+    ['clase', 'Clase', null],
     ['biblio', 'Bibliografía', t ? (t.b?.length ?? 0) + (t.c?.length ?? 0) || null : null],
     ['avance', 'Avance', pendientes || null],
     ['resultados', 'Resultados', a.resultados.length || null],
@@ -121,7 +128,9 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
         </button>
       </div>
       <header className="mp-hero">
-        <img className="mp-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+        <div className="mp-disc-wrap">
+          <img className="mp-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+        </div>
         <p className="mp-where">{ubicacion(m)}</p>
         <h1 className="mp-name">{m.name}</h1>
         <p className="mp-facts">{m.creditos} créditos{m.clave ? ` · Clave ${m.clave}` : ''}</p>
@@ -131,13 +140,13 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
       <div ref={stickRef} className={`mp-stick${stuck ? ' stuck' : ''}`}>
         <div className="mp-mini" aria-hidden={!stuck} inert={!stuck}>
           <button className="icon-btn" aria-label="Regresar" onClick={goBack}><BackIcon /></button>
-          <img className="mp-mini-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+          <span className="disco-tinte mp-mini-disc"><img src={materiaImg(m, covers, custom)} alt="" decoding="async" /></span>
           <b className="mp-mini-name">{m.name}</b>
         </div>
         {/* Una píldora del color de la materia se desliza bajo la pestaña elegida */}
-        <nav className="mate-tabs mp-tabs" role="tablist" style={{ '--ti': ORDEN.indexOf(tab) } as CSSProperties}>
+        <nav className="mate-tabs mp-tabs" role="tablist" style={{ '--ti': ORDEN.indexOf(tab), '--tn': ORDEN.length } as CSSProperties}>
           <span className="mp-tab-ind" aria-hidden />
-          {tabs.map(([k, label, n]) => (
+          {tabs.filter(([k]) => ORDEN.includes(k)).map(([k, label, n]) => (
             <button key={k} id={`mp-tab-${k}`} role="tab" aria-selected={tab === k} aria-controls={`mp-panel-${k}`}
               className={tab === k ? 'on' : ''} {...tapProps(() => go(k))}>
               {label}{n != null && <small>{n}</small>}
@@ -151,6 +160,7 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
           <div key={k} id={`mp-panel-${k}`} role="tabpanel" aria-labelledby={`mp-tab-${k}`} className="mp-panel" hidden={tab !== k}
             ref={(el) => { if (el) paneles.current.set(k, el); else paneles.current.delete(k); }}>
             {k === 'temario' && <MateriaTemario m={m} t={t} temaId={tab === 'temario' ? foco : undefined} />}
+            {k === 'clase' && <MateriaClase m={m} t={t} temaId={tab === 'clase' ? foco : undefined} />}
             {k === 'biblio' && <MateriaBiblio t={t} materiaId={m.id} />}
             {k === 'avance' && <MateriaAvance materiaId={m.id} />}
             {k === 'resultados' && <MateriaResultados m={m} temaId={tab === 'resultados' ? foco : undefined} />}

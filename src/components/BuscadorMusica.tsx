@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AvisoBusqueda, Miniatura, useBusqueda } from './hojas';
 import { BotonesCancion, FilaArtista } from './MusicaGustos';
 import AddSongSheet from './AddSongSheet';
-import { NoteIcon, CloseIcon, SearchIcon } from './Icons';
+import SearchField from './SearchField';
+import { NoteIcon } from './Icons';
 import { cancionId, type FavArtista } from '../data/favoritos';
 import { searchArtistasFav } from '../data/musicaFav';
 import { artistasTop, PESOS, registrarArtista, registrarConsulta, useHistorialMusica } from '../data/gustosMusica';
@@ -55,13 +56,8 @@ export default function BuscadorMusica({ q: qProp, onQ, onActivo, onGuardarLetra
 
   return (
     <div className="mu-buscador">
-      <label className="mu-bar">
-        <SearchIcon />
-        <input ref={inputRef} type="search" value={q} placeholder="Busca artistas y canciones" autoComplete="off" enterKeyHint="search"
-          onChange={(e) => setQ(e.target.value)} onFocus={() => setFoco(true)} onBlur={() => setFoco(false)}
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} aria-label="Buscar música" />
-        {activo && <button type="button" className="mu-bar-x" aria-label="Borrar búsqueda" onClick={() => setQ('')}><CloseIcon /></button>}
-      </label>
+      <SearchField inputRef={inputRef} value={q} onChange={setQ} onFocus={() => setFoco(true)} onBlur={() => setFoco(false)}
+        placeholder="Busca artistas y canciones" label="Buscar música" />
 
       {!activo && foco && tuyos.length > 0 && (
         <div className="chips mu-tuyos" aria-label="Tus artistas">

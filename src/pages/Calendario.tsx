@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { BackIcon, CheckIcon, PencilIcon, PlusIcon } from '../components/Icons';
 import {
   DIAS, avanceSemestre, deIso, fechaCorta, fechaLarga, hoyIso, nombreClase, ordenarPendientes, togglePendiente, useCalendario,
-  type Clase, type Pendiente,
+  type Clase, type Pendiente, type TipoPendiente,
 } from '../data/calendario';
 import { materiaById, materiaColor, useMaterias, type Materia } from '../data/materias';
 import { goBack } from '../lib/back';
@@ -15,7 +15,7 @@ import { Disco, cuando } from './calendario/piezas';
 
 type Filtro = 'todos' | 'tarea' | 'examen';
 type Editando =
-  | { k: 'pendiente'; p?: Pendiente; fecha?: string }
+  | { k: 'pendiente'; p?: Pendiente; fecha?: string; tipo?: TipoPendiente }
   | { k: 'clase'; c?: Clase; dia?: number }
   | { k: 'semestre' };
 
@@ -100,7 +100,8 @@ export default function Calendario({ active, onOpenMateria }: { active: boolean;
       <section>
         <div className="sec-head home-wall-head">
           <h2>Pendientes</h2>
-          <button type="button" className="icon-btn" aria-label="Añadir tarea o examen" onClick={() => setEdit({ k: 'pendiente' })}><PlusIcon /></button>
+          <button type="button" className="icon-btn" aria-label={filtro === 'examen' ? 'Añadir examen' : 'Añadir tarea o examen'}
+            onClick={() => setEdit({ k: 'pendiente', tipo: filtro === 'examen' ? 'examen' : 'tarea' })}><PlusIcon /></button>
         </div>
         <div className="chips cal-filtros" role="tablist">
           {(['todos', 'tarea', 'examen'] as Filtro[]).map((f) => (
@@ -113,7 +114,7 @@ export default function Calendario({ active, onOpenMateria }: { active: boolean;
             {abiertos.map((p) => <PendienteFila key={p.id} p={p} hoy={hoy} onEdit={() => setEdit({ k: 'pendiente', p })} onOpen={onOpenMateria} />)}
           </div>
         ) : (
-          <p className="quick-hint">{pendientes.length ? '¡Todo al día!' : 'Toca + para apuntar una tarea o un examen.'}</p>
+          <p className="quick-hint">{pendientes.length ? '¡Todo al día!' : 'Toca + para apuntar una tarea o un examen: materia, fecha, hora y lugar.'}</p>
         )}
         {hechas.length > 0 && (
           <>
@@ -151,7 +152,7 @@ export default function Calendario({ active, onOpenMateria }: { active: boolean;
         )}
       </section>
 
-      {edit?.k === 'pendiente' && <PendienteSheet inicial={edit.p} fecha={edit.fecha} onClose={() => setEdit(null)} />}
+      {edit?.k === 'pendiente' && <PendienteSheet inicial={edit.p} fecha={edit.fecha} tipo={edit.tipo} onClose={() => setEdit(null)} />}
       {edit?.k === 'clase' && <ClaseSheet inicial={edit.c} dia={edit.dia} onClose={() => setEdit(null)} />}
       {edit?.k === 'semestre' && <SemestreSheet inicial={semestre} onClose={() => setEdit(null)} />}
     </div>
@@ -163,7 +164,7 @@ function PendienteFila({ p, hoy, onEdit, onOpen }: { p: Pendiente; hoy: string; 
   const { covers, custom } = useMaterias();
   const m = p.materiaId ? materiaById(p.materiaId) : undefined;
   const vencida = !p.hecha && !!p.fecha && p.fecha < hoy;
-  const meta = [p.tipo === 'examen' ? 'Examen' : 'Tarea', m?.name, p.fecha && `${cuando(p.fecha, hoy)}${p.hora ? ` · ${p.hora}` : ''}`].filter(Boolean).join(' · ');
+  const meta = [p.tipo === 'examen' ? 'Examen' : 'Tarea', m?.name, p.fecha && `${cuando(p.fecha, hoy)}${p.hora ? ` · ${p.hora}` : ''}`, p.lugar].filter(Boolean).join(' · ');
   return (
     <div className={`cal-item glass${p.hecha ? ' hecha' : ''}${p.tipo === 'examen' ? ' examen' : ''}`}
       style={m ? { '--c': materiaColor(m, covers, custom) } as CSSProperties : undefined}>

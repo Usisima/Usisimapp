@@ -38,6 +38,14 @@ export function saveNow(n: Now) {
 
 const nowKey = (n: Now) => n.kind === 'mate' ? `mate:${n.mate.id}` : n.kind === 'materia' ? `materia:${n.materia.id}` : `item:${n.item.id}`;
 
+// «#rrggbb» o «#rgb» → «r, g, b» (para rgba(var(--c-rgb), α) del tinte del disco); otro formato: gris
+const rgb = (hex: string) => {
+  const h = /^#[0-9a-f]{3}$/i.test(hex) ? hex.replace(/[0-9a-f]/gi, (x) => x + x) : hex;
+  if (!/^#[0-9a-f]{6}$/i.test(h)) return '128, 128, 128';
+  const n = parseInt(h.slice(1), 16);
+  return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
+};
+
 type Covers = ReturnType<typeof useMaterias>;
 function describe(now: Now, { covers, custom }: Covers): { cover: ReactNode; title: string; sub: string; blur: string | null } {
   if (now.kind === 'mate') {
@@ -54,8 +62,11 @@ function describe(now: Now, { covers, custom }: Covers): { cover: ReactNode; tit
   if (now.kind === 'materia') {
     const m = now.materia;
     return {
-      cover: <img className="mini-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async"
-        style={{ '--c': materiaColor(m, covers, custom) } as CSSProperties} />,
+      cover: (
+        <span className="disco-tinte mini-disc" style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)) } as CSSProperties}>
+          <img src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+        </span>
+      ),
       title: m.name, sub: semestreOOptativa(m), blur: materiaBlur(m, covers, custom),
     };
   }

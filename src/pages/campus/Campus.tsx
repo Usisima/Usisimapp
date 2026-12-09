@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { createPortal } from 'react-dom';
 import { BackIcon, CloseIcon, SearchIcon } from '../../components/Icons';
 import { RelGroups } from '../../components/MateRelaciones';
+import SearchField from '../../components/SearchField';
 import { MATES, mateImg, type Mate } from '../../data/mates';
 import { goBack, useBackHandler } from '../../lib/back';
 import { rich } from '../../lib/rich';
@@ -202,10 +203,13 @@ export default function Campus({ active, onOpenMate }: { active: boolean; onOpen
       </div>
 
       {buscando && (
-        <div className="ct-find">
-          <input className="ss-q" type="search" placeholder="Buscar matemático…" autoComplete="off" spellCheck={false} autoFocus
-            value={q} onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && hits[0]) { setBuscando(false); elegir(hits[0].r, true); } }} />
+        <div
+          className="ct-find"
+          // Intro elige al primero de la lista (en captura: antes de que la barra baje el teclado)
+          onKeyDownCapture={(e) => { if (e.key === 'Enter' && hits[0]) { setBuscando(false); elegir(hits[0].r, true); } }}
+        >
+          {/* Busca solo entre los matemáticos del campus */}
+          <SearchField value={q} onChange={setQ} autoFocus placeholder="Buscar matemático…" className="ct-q" />
           <div className="ct-list">
             {hits.length ? hits.map(({ r }) => (
               <button type="button" key={r.mate.id} className="ct-item" onClick={() => { setBuscando(false); elegir(r, true); }}>

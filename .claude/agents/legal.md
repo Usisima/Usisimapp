@@ -40,8 +40,8 @@ tuyo y pide en tu informe los cambios en archivos ajenos.
 - Textos fuente en `docs/legal/` (Markdown): aviso de privacidad, términos y condiciones, normas
   de la comunidad (para lo social), aviso de contenido de terceros y derechos de autor, y cómo
   eliminar la cuenta y los datos.
-- Las mismas páginas listas para mostrarse dentro de la app (`src/pages/legal/`, con tus estilos
-  en `src/styles/legal.css`) y una versión HTML estática en `public/legal/` que sirva como URL
+- Las mismas páginas listas para mostrarse dentro de la app (`src/pages/legal/`; sus estilos,
+  `src/styles/legal.css`, los escribe `diseno`: pídelos en tu informe) y una versión HTML estática en `public/legal/` que sirva como URL
   pública para Google Play.
 - Pide a sus dueños los puntos de entrada: enlace en Configuración (pagina-perfil), aceptación al
   crear cuenta (social), rutas (nucleo).

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { CloseIcon, PencilIcon, PlusIcon, SearchIcon, SectionsIcon, SortIcon, StarIcon, ViewIcon } from '../components/Icons';
+import { PencilIcon, PlusIcon, SearchIcon, SectionsIcon, SortIcon, StarIcon, ViewIcon } from '../components/Icons';
 import Avatar from '../components/Avatar';
+import SearchField from '../components/SearchField';
 import AddOptativaSheet from '../components/AddOptativaSheet';
 import CoverPickerSheet from '../components/CoverPickerSheet';
 import { useBackHandler } from '../lib/back';
@@ -236,17 +237,10 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
       </header>
 
       {search.estado !== 'off' && (
-        <label ref={search.barRef} className="search-box mt-search">
-          <SearchIcon />
-          <input ref={search.inputRef} type="search" value={q} onChange={(e) => search.setQ(e.target.value)} autoComplete="off"
-            enterKeyHint="search" onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); /* baja el teclado para ver los resultados */ }}
-            placeholder={opt ? 'Busca una optativa o su clave' : 'Busca en tus materias'} />
-          {/* Borra lo escrito sin cerrar la barra ni el teclado (la barra se cierra con la lupa o «atrás») */}
-          {q && (
-            <button type="button" aria-label="Borrar búsqueda" onPointerDown={(e) => e.preventDefault()}
-              onClick={() => { search.clear(); search.inputRef.current?.focus({ preventScroll: true }); }}><CloseIcon /></button>
-          )}
-        </label>
+        // La barra se cierra con la lupa o «atrás»; la X solo borra lo escrito (search.clear también vacía fq)
+        <SearchField barRef={search.barRef} inputRef={search.inputRef} className="mt-search" value={q}
+          onChange={search.setQ} onClear={search.clear}
+          placeholder={opt ? 'Busca una optativa o su clave' : 'Busca en tus materias'} />
       )}
 
       <div ref={chipsRef} className="chips">

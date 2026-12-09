@@ -5,7 +5,7 @@ import Masonry from '../../components/Masonry';
 import MoviePoster from '../../components/MoviePoster';
 import FotoPersona from '../../components/social/FotoPersona';
 import { ChatIcon } from '../../components/social/iconos';
-import { materiaById, materiaImg } from '../../data/materias';
+import { materiaById, materiaColor, materiaImg } from '../../data/materias';
 import { mateById, mateImg } from '../../data/mates';
 import type { Movie } from '../../data/peliculas';
 import type { Song } from '../../data/songs';
@@ -16,6 +16,14 @@ import type { SocialProps } from './Social';
 import { abrirChat } from './vista';
 import Denunciar from './Denunciar';
 import type { Persona } from '../../data/social';
+
+// «#rrggbb» o «#rgb» → «r, g, b» (para rgba(var(--c-rgb), α) del tinte del disco); otro formato: gris
+const rgb = (hex: string) => {
+  const h = /^#[0-9a-f]{3}$/i.test(hex) ? hex.replace(/[0-9a-f]/gi, (x) => x + x) : hex;
+  if (!/^#[0-9a-f]{6}$/i.test(h)) return '85, 85, 102';
+  const n = parseInt(h.slice(1), 16);
+  return `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`;
+};
 
 // Perfil de un amigo, de solo lectura: lo que esa persona decidió mostrar (materias, letras, música,
 // películas, favoritos). Desde aquí se abre su chat, se quita la amistad o se bloquea.
@@ -66,8 +74,9 @@ export default function PerfilAmigo({ uid, onClose, onOpenMate, onOpenMateria }:
             {matFav.length > 0 && (
               <div className="sc-mats">
                 {matFav.map((m) => (
-                  <button key={m.id} type="button" className="sc-mat" onClick={() => onOpenMateria(m)}>
-                    <img src={materiaImg(m)} alt="" loading="lazy" /><span>{m.name}</span><small>Favorita</small>
+                  <button key={m.id} type="button" className="sc-mat" onClick={() => onOpenMateria(m)}
+                    style={{ '--c-rgb': rgb(materiaColor(m)) } as CSSProperties}>
+                    <span className="disco-tinte"><img src={materiaImg(m)} alt="" loading="lazy" /></span><span>{m.name}</span><small>Favorita</small>
                   </button>
                 ))}
               </div>

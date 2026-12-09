@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckIcon, CloseIcon } from '../Icons';
+import SearchField from '../SearchField';
 import FotoPersona from './FotoPersona';
 import { SendIcon } from './iconos';
 import { TarjetaVista } from './TarjetaChat';
@@ -85,7 +86,7 @@ function HojaCompartir({ item, onClose, onAbrirSocial }: { item: Compartible; on
       {s.sinRed && <p className="muted">Sin conexión: se enviará al volver la red.</p>}
       {error && <p className="sc-error" role="alert">{error}</p>}
       {s.amigos.length > 8 && (
-        <input className="ss-q" value={q} placeholder="Buscar amigo" aria-label="Buscar amigo" onChange={(e) => setQ(e.target.value)} />
+        <SearchField value={q} onChange={setQ} placeholder="Buscar amigo" />
       )}
       {s.amigos.length === 0 ? (
         <div className="sc-vacio">

@@ -11,6 +11,7 @@ export interface Pendiente {
   fecha?: string; // AAAA-MM-DD
   hora?: string;  // HH:MM
   materiaId?: string; nota?: string; hecha: boolean;
+  lugar?: string; // aula o lugar (sobre todo de los exámenes)
 }
 /** Clase del horario. dia: 0 = lunes … 6 = domingo. */
 export interface Clase { id: string; materiaId?: string; nombre?: string; dia: number; inicio: string; fin: string; lugar?: string }
@@ -71,7 +72,7 @@ function normalizar(raw: unknown): Calendario {
       id: idDe(p), tipo: p.tipo === 'examen' ? 'examen' as const : 'tarea' as const, titulo: txt(p.titulo),
       ...(esFecha(p.fecha) ? { fecha: p.fecha } : {}),
       ...(esHora(p.hora) ? { hora: p.hora } : {}),
-      ...materia(p.materiaId), ...opt('nota', txt(p.nota)),
+      ...materia(p.materiaId), ...opt('nota', txt(p.nota)), ...opt('lugar', txt(p.lugar).trim().slice(0, 60)),
       hecha: !!p.hecha,
     })),
     clases: lista(r.clases).flatMap((c) => {

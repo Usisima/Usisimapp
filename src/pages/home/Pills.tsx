@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
-import { CalendarIcon, ChevronIcon } from '../../components/Icons';
-import { avanceSemestre, fechaLarga, hoyIso, ordenarPendientes, useCalendario } from '../../data/calendario';
+import { CalendarIcon, ChevronIcon, PlusIcon } from '../../components/Icons';
+import { avanceSemestre, fechaLarga, hoyIso, ordenarPendientes, useCalendario, type TipoPendiente } from '../../data/calendario';
+import { PendienteSheet } from '../calendario/Hojas';
 import { cuando } from '../calendario/piezas';
 
 // Pills de Inicio que llevan a otras páginas: el calendario (avance del semestre, hoy y lo próximo
@@ -31,6 +32,22 @@ export function CalendarioPill({ onOpen }: { onOpen: () => void }) {
       </span>
       <ChevronIcon />
     </button>
+  );
+}
+
+/** Botones rápidos bajo la pill del calendario: «+ Tarea» y «+ Examen» abren la hoja para apuntarlo. */
+export function PendienteBotones() {
+  const [tipo, setTipo] = useState<TipoPendiente | null>(null);
+  return (
+    <div className="home-cal-add">
+      {(['tarea', 'examen'] as TipoPendiente[]).map((t) => (
+        <button key={t} type="button" className={`home-cal-add-btn glass ${t}`} onClick={() => setTipo(t)}
+          aria-label={t === 'tarea' ? 'Añadir tarea' : 'Añadir examen'}>
+          <PlusIcon /><span>{t === 'tarea' ? 'Tarea' : 'Examen'}</span>
+        </button>
+      ))}
+      {tipo && <PendienteSheet tipo={tipo} onClose={() => setTipo(null)} />}
+    </div>
   );
 }
 

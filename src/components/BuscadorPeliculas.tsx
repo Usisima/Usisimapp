@@ -4,7 +4,8 @@ import MovieStars from './MovieStars';
 import { PosterImg } from './MoviePoster';
 import MovieSearchSheet from './MovieSearchSheet';
 import MovieDetail from './MovieDetail';
-import { CloseIcon, SearchIcon, StarIcon } from './Icons';
+import SearchField from './SearchField';
+import { StarIcon } from './Icons';
 import { addMovie, fechaDe, isVista, rateMovie, searchMovies, setMovieStatus, useMovies, type MovieHit } from '../data/peliculas';
 import { toggleFavPelicula, useFavoritos } from '../data/favoritos';
 
@@ -32,16 +33,11 @@ export default function BuscadorPeliculas({ q: qProp, onQ, onActivo }: {
   const [hoja, setHoja] = useState<MovieHit | null>(null);
   const [ficha, setFicha] = useState<string | null>(null);
   const ok = busqueda.status === 'idle' || busqueda.status === 'loading';
+  const inputRef = useRef<HTMLInputElement>(null);
 
   return (
     <div className="mu-buscador">
-      <label className="mu-bar">
-        <SearchIcon />
-        <input type="search" value={q} placeholder="Busca una película o serie" autoComplete="off" enterKeyHint="search"
-          onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-          aria-label="Buscar películas y series" />
-        {activo && <button type="button" className="mu-bar-x" aria-label="Borrar búsqueda" onClick={() => setQ('')}><CloseIcon /></button>}
-      </label>
+      <SearchField inputRef={inputRef} value={q} onChange={setQ} placeholder="Busca una película o serie" label="Buscar películas y series" />
 
       {activo && (
         <div className="mu-res">

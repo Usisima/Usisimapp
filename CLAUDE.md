@@ -11,7 +11,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 | Agente | Se encarga de |
 |---|---|
 | `nucleo` | Parte técnica: navegación, App, librerías compartidas, build, Android, CI |
-| `diseno` | Sistema de diseño: estilos base, tipografía, íconos, piezas visuales comunes |
+| `diseno` | **Todo el estilo de la app**: todos los archivos de `src/styles/`, tipografía, íconos, piezas visuales comunes |
 | `pagina-inicio` | Inicio (`Home`) |
 | `pagina-buscar` | Buscar |
 | `pagina-biblioteca` | Biblioteca: tus materias, portadas, optativas |
@@ -37,8 +37,13 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `capacitor.config.ts`,
   `android/`, `.github/`, `scripts/`, `dev-connect/`, `README.md`, `CLAUDE.md`, `.claude/`
 
-**diseno**
-- `src/styles/tipografia.css`, `src/assets/fonts/`
+**diseno** (dueño único de todo el CSS)
+- **Todos los archivos de `src/styles/`**: `base.css`, `inicio.css`, `calendario.css`, `buscar.css`,
+  `biblioteca.css`, `materia.css`, `mate.css`, `perfil.css`, `social.css`, `legal.css`, `campus.css`,
+  `tipografia.css`. Cada archivo sigue siendo el de su página (no se mezclan), pero solo `diseno` los edita
+- `src/assets/fonts/`
+- `src/components/SearchField.tsx` (barra de búsqueda común: úsala en toda barra; cada página busca
+  solo en su propio contenido, la pestaña Buscar es la única general)
 - `src/components/Icons.tsx`, `Avatar.tsx`, `Background.tsx`, `BottomNav.tsx`, `SideMenu.tsx`
 - `src/styles/base.css`: variables y base, vidrio, fondo animado, transiciones, menú lateral,
   reproductor y las clases que usan varias páginas (chips, tarjetas, `.icon-btn`, hojas `.ss-*`,
@@ -50,28 +55,24 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `src/components/mateTinte.ts` (tinte de las fotos blur; regenerar si cambian los discos),
   `src/data/temasRecientes.ts`. Usa `public/campus/portada.webp` (la carpeta es de `campus`)
 - Calendario: `src/pages/Calendario.tsx`, `src/pages/calendario/`, `src/data/calendario.ts`
-- `src/styles/inicio.css`, `src/styles/calendario.css`
 
 **pagina-buscar**
 - `src/pages/Search.tsx`, `src/components/MateWall.tsx`, `src/lib/fuzzy.ts`
-- `src/styles/buscar.css`
 
 **pagina-biblioteca**
 - `src/pages/Library.tsx`, `src/components/AddOptativaSheet.tsx`, `CoverPickerSheet.tsx`
 - `src/lib/customCover.ts`, `src/lib/flip.ts`
 - `src/data/materias.ts`, `plan.ts`, `discos.ts`, `public/discos/`
-- `src/styles/biblioteca.css`
 
 **pagina-materia**
 - `src/pages/MateriaPage.tsx`, `src/pages/PdfViewer.tsx`
 - `src/components/MateriaAvance.tsx`, `MateriaBiblio.tsx`, `MateriaResultados.tsx`,
   `MateriaTemario.tsx`, `BookCover.tsx`, `BookSheet.tsx`
-- `src/components/MateriaFavStar.tsx`, `MateriaContenido.tsx`, `src/lib/librosRecientes.ts`,
+- `src/components/MateriaFavStar.tsx`, `MateriaContenido.tsx`, `MateriaClase.tsx` (pestaña «Clase»: demostraciones y ejercicios, aparte del temario), `src/lib/librosRecientes.ts`,
   `src/data/contenido/tipos.ts`, `src/data/contenido/index.ts`
 - `src/lib/pdf.ts`, `pdfStore.ts`, `driveCarpeta.ts`, `emparejar.ts`, `public/pdfjs/`
 - `src/components/LibrosDriveSheet.tsx`, `src/data/librosDrive.ts` (carpeta de Drive que vincula cada usuario)
 - `src/data/avance.ts`, `libros.ts`, `temario.ts`, `temarioCarga.ts`
-- `src/styles/materia.css`
 
 **pagina-mate**
 - `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`, `MateStage.tsx`,
@@ -79,7 +80,6 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/lib/hearthling/` (incluye `eventos.ts`: reacciones del modelo a la página), `src/data/mates.ts`, `matematicos.json`, `public/mates/`, `extras/animlab/`
 - `src/data/caracter.ts` (carácter de cada matemático: temple, energía, sociable, enseñar, gestos; lo lee también el campus)
 - `extras/packs/mates-pack.json` (fuente del pack: `node extras/animlab/pack-mates.mjs` y luego `scripts/pack-bin.mjs ... --mates`)
-- `src/styles/mate.css`
 
 **pagina-perfil**
 - `src/pages/Profile.tsx`, `Lyrics.tsx`, `Peliculas.tsx`, `Settings.tsx`
@@ -89,11 +89,9 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/data/songs.ts`, `peliculas.ts`, `musicaFav.ts`, `red.ts` (peticiones web y sus errores)
 - `src/data/gustosMusica.ts` (me gusta, seguidos e historial predictivo de artistas), `src/components/MusicaGustos.tsx`,
   `BuscadorMusica.tsx`, `BuscadorPeliculas.tsx`, `MuroOrden.tsx`, `iconosMusica.tsx`
-- `src/styles/perfil.css`
 
 **social**
 - `src/pages/social/`, `src/components/social/`, `src/data/social/` (toda la capa del servidor)
-- `src/styles/social.css` (se importará en `main.tsx` después de `perfil.css`)
 - `firestore.rules`, `firestore.indexes.json`, `firebase.json`, `.env.example`, `.firebaserc`, `hosting/`
   (Firebase Hosting en `usisima-99092.web.app`: páginas de los enlaces para agregar amigos; también
   gratis en el plan Spark)
@@ -112,7 +110,6 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 **legal**
 - `docs/legal/` (textos fuente), `src/pages/legal/`, `public/legal/` (URL pública para Google Play)
 - `scripts/legal-html.mjs`: regenera `public/legal/*.html` desde `docs/legal/*.md` (`node scripts/legal-html.mjs .`)
-- `src/styles/legal.css` (se importa en `main.tsx` después de `social.css`)
 
 **campus**
 - `src/pages/campus/` (`grafo.ts`: amistades y rivalidades; `social.ts`: director de actividades — charlas, clases, comidas, discusiones), `public/campus/`
@@ -122,12 +119,11 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `public/campus/casa.json`, `casa.bin` (formato 2: malla por material, color liso) y `plantas.bin` (plantas,
   flores y pasto como objetos; los dibuja `src/pages/campus/plantas.ts` con modelos low-poly instanciados):
   `node --max-old-space-size=6144 scripts/campus/convertir-casa.mjs` (~1 min)
-- `src/styles/campus.css` (se importa en `main.tsx` después de `legal.css`)
 
 **contenido-materias**
 - `src/data/contenido/materias/` (un archivo `<idMateria>.ts` por materia; el formato y el cargador,
   `src/data/contenido/tipos.ts` e `index.ts`, son de `pagina-materia`)
-- Sin estilos propios: lo muestra la página de materia (dueño `pagina-materia`), que lee estos datos.
+- Lo muestra la página de materia (dueño `pagina-materia`), que lee estos datos.
 
 Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orquestador lo hace).
 
@@ -137,11 +133,19 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    otro (una ruta nueva en `App.tsx`, un ícono en `Icons.tsx`, un campo en `favoritos.ts`…), no lo
    hagas: escríbelo en tu informe final bajo «Cambios pedidos a otros dueños», con el archivo, el
    cambio exacto y por qué.
-2. **Estilos: un archivo por dueño** (`src/styles/`, importados en `main.tsx` en este orden: base,
-   inicio, calendario, buscar, biblioteca, materia, mate, perfil, social, legal, campus, tipografía). Escribe solo en el tuyo. Puedes
-   usar clases de `base.css` o de otro dueño, y sobrescribirlas desde tu archivo con un selector de
-   tu página (`.materia-page .chip`), sin depender del orden de los archivos. Una clase nueva
-   que vayan a usar varias páginas se pide a `diseno` para `base.css`.
+2. **Estilos: solo `diseno` escribe CSS.** Todos los archivos de `src/styles/` son suyos (importados
+   en `main.tsx` en este orden: base, inicio, calendario, buscar, biblioteca, materia, mate, perfil,
+   social, legal, campus, tipografía; cada página conserva su archivo). Los demás agentes se encargan
+   de la lógica y la estructura (TSX, datos, estado): ponen `className` con nombres claros y con el
+   prefijo de su página (`mp-`, `cal-`, `home-`…), reutilizan las clases que ya existen, y piden lo que
+   falte en su informe bajo «Estilos pedidos a `diseno`»: clase, elemento y cómo debe verse. Nada de
+   `style={{…}}` para dar aspecto; solo para pasar valores dinámicos como variables CSS
+   (`style={{ '--c': color }}`) o posiciones calculadas. Lo que se dibuja por código (Three.js del
+   campus o del modelo 3D, canvas, SVG generado) sigue siendo del dueño de esa lógica.
+   Si al unificar `diseno` ve que una pieza común funciona distinto en otra página (una barra de
+   búsqueda sin botón de borrar, sin lupa, sin «cancelar»…), lo pide en su informe agrupado por
+   dueño, con archivo, qué falta y el código de referencia (JSX y props de la versión buena, con las
+   clases comunes). El orquestador se lo pasa tal cual a cada agente dueño.
 3. **No cambies interfaces públicas sin avisar.** Si otro archivo importa algo tuyo (props,
    tipos, funciones exportadas), mantenlo compatible o pídelo como cambio coordinado.
 4. **Verifica sin pisar a otros:** usa `npx tsc --noEmit -p .` (no escribe nada). No corras
@@ -150,12 +154,16 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
 5. **Nada de git que escriba:** no hagas commit, stash, checkout, reset ni ramas. Solo
    `git status`/`git diff` para leer.
 6. **Informe final:** archivos que cambiaste, qué hiciste, resultado de `tsc`, y la lista de
-   «Cambios pedidos a otros dueños» (o «ninguno»).
+   «Cambios pedidos a otros dueños» (o «ninguno»). Los agentes de página añaden «Estilos pedidos a
+   `diseno`» (o «ninguno»).
 
 ### Cómo orquestar (sesión principal)
 
 1. Divide la petición por dueño según el mapa. Si una tarea cae en varios dueños, sepárala en una
    tarea por dueño con la interfaz acordada (nombres de props, tipos, clases CSS) escrita en cada prompt.
+   Si una función nueva necesita aspecto, acuerda los nombres de clase y lanza a `diseno` junto con el
+   agente de la página (puede escribir el CSS de clases que aún no existen), o después con los «Estilos
+   pedidos a `diseno`» de los informes. Un cambio solo visual va directo a `diseno`.
 2. Lanza los agentes independientes **en un mismo mensaje** para que corran a la vez.
 3. Al terminar, aplica los «Cambios pedidos a otros dueños» relanzando al agente dueño (o
    directamente si es trivial), corre `npm run build` una vez y revisa el resultado.

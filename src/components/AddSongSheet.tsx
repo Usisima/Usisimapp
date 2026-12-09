@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import LyricCard from './LyricCard';
+import SearchField from './SearchField';
 import { AvisoBusqueda, Miniatura, useBusqueda, useFocoAlEntrar } from './hojas';
 import { useSheet } from '../lib/sheet';
 import { useBackHandler } from '../lib/back';
@@ -120,9 +121,7 @@ export default function AddSongSheet({ onClose, onSave, initial, initialQuery }:
   if (step === 'search') {
     body = (
       <>
-        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una canción o artista" enterKeyHint="search"
-          value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        <SearchField inputRef={inputRef} value={q} onChange={setQ} placeholder="Busca una canción o artista" />
         <div className="ss-results">
           {q.trim().length < 2 && <p className="muted ss-aviso">Escribe el título, el artista o los dos.</p>}
           {q.trim().length < 2 && paraTi.length > 0 && (

@@ -5,6 +5,7 @@ import {
   BLOQUES, SEMESTRES, addOptativa, bloqueDeSemestre, materiaImg, matches, ordinal, removeOptativa, useMaterias,
 } from '../data/materias';
 import { CloseIcon } from './Icons';
+import SearchField from './SearchField';
 
 let lastSem = 2; // el semestre elegido la última vez
 
@@ -54,8 +55,7 @@ export default function AddOptativaSheet({ semestre, onClose }: { semestre?: num
             );
           })}
         </div>
-        <input className="ss-q" type="search" placeholder="Busca una optativa o su clave" value={q}
-          onChange={(e) => setQ(e.target.value)} autoComplete="off" enterKeyHint="search" />
+        <SearchField value={q} onChange={setQ} placeholder="Busca una optativa o su clave" />
         <div className="ss-results">
           {total === 0 && <p className="muted ao-empty">Ninguna optativa coincide con “{q.trim()}”</p>}
           {groups.map(({ b, list }) => list.length > 0 && (

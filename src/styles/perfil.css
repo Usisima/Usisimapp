@@ -57,12 +57,12 @@
 .lcard.big:active { transform: none; }
 
 /* Muro vacío (Letras, Películas y las pestañas de Inicio) */
-.songs-empty { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 60px 20px; color: var(--muted); }
-.songs-empty b { color: var(--text); font-size: 17px; }
+.songs-empty { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; padding: 48px 24px; color: var(--muted); } /* mismo aire que .sr-empty y .mt-empty */
+.songs-empty b { color: var(--text); font-size: var(--fs-lg); }
 .songs-empty i { font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; }
 /* Aviso de que el teléfono no tiene espacio para guardar */
 .lyr-warn {
-  margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.4;
+  margin: 0 0 12px; padding: 10px 14px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.4;
   color: #ffd5d5; background: rgba(220, 60, 60, .18); border: 1px solid rgba(220, 60, 60, .35);
 }
 
@@ -110,14 +110,14 @@
 /* ---------- 3. Hojas de búsqueda (añadir canción, música favorita, añadir película) ---------- */
 /* La cabecera se arrastra para cerrar: sin scroll del navegador encima del gesto */
 .ss-head { touch-action: none; }
-.ss-song img, .ss-songhead img, .ss-song > .ph-cover, .ss-songhead > .ph-cover { flex: 0 0 52px; width: 52px; height: 52px; border-radius: 8px; object-fit: cover; }
+.ss-song img, .ss-songhead img, .ss-song > .ph-cover, .ss-songhead > .ph-cover { flex: 0 0 52px; width: 52px; height: 52px; border-radius: var(--r-xs); object-fit: cover; }
 /* Portada que falta o no cargó */
 .ph-cover { display: block; background: var(--glass-strong); }
 .ss-song span, .ss-songhead span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.ss-song b, .ss-songhead b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ss-song small, .ss-songhead small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-song b, .ss-songhead b { font-size: var(--fs-row); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-song small, .ss-songhead small { font-size: var(--fs-meta); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* «Ya está en tus letras / en tu muro» */
-.ss-song small.ss-ya, .ss-ya { color: var(--accent); font-size: 12px; font-weight: 600; }
+.ss-song small.ss-ya, .ss-ya { color: var(--accent); font-size: var(--fs-meta); font-weight: 600; }
 /* Mensajes bajo el buscador (pista, buscando, errores con «Reintentar», sin resultados) */
 .ss-aviso { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 4px 2px; line-height: 1.4; }
 .ss-aviso .link { font-size: 14px; }
@@ -127,11 +127,11 @@
 }
 /* Versos de la letra para elegir */
 .ss-lines { display: flex; flex-direction: column; gap: 2px; }
-.ss-line { padding: 8px 10px; border-radius: 10px; color: #cfcfd6; font-weight: 600; font-size: 16px; line-height: 1.35; transition: background .15s, color .15s; }
+.ss-line { padding: 8px 10px; border-radius: var(--r-sm); color: #cfcfd6; font-weight: 600; font-size: 16px; line-height: 1.35; transition: background .15s, color .15s; }
 .ss-line.sel { background: rgba(255,255,255,.14); color: #fff; }
 .ss-gap { height: 10px; }
-.ss-own { width: 100%; border-radius: 14px; border: 1px solid #26262b; background: #0e0e10; color: var(--text); padding: 12px; font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; }
-.ss-own:focus { outline: none; border-color: rgba(255, 255, 255, .4); }
+.ss-own { width: 100%; border-radius: var(--radius-field); border: 1px solid var(--field-border); background: var(--field-bg); color: var(--text); padding: var(--field-pad); font: inherit; font-size: 16px; line-height: 1.4; resize: vertical; }
+.ss-own:focus { outline: none; border-color: var(--field-focus); }
 /* Vista previa y colores */
 .ss-center { display: flex; justify-content: center; padding: 8px 0; }
 .ss-colors { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -148,23 +148,13 @@
 
 /* ---------- 3b. Barra de búsqueda de música y películas, listas de música y orden del muro ---------- */
 .mu-buscador { margin: 0 0 6px; }
-.mu-bar {
-  display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px; height: 46px; border-radius: var(--radius-pill);
-  background: var(--glass-strong); border: 1px solid var(--glass-border); transition: border-color .15s;
-}
-.mu-bar:focus-within { border-color: rgba(255, 255, 255, .4); }
-.mu-bar > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
-.mu-bar input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; outline: none; font: inherit; font-size: 15px; color: #fff; }
-.mu-bar input::placeholder { color: var(--placeholder); }
-.mu-bar input::-webkit-search-cancel-button { display: none; }
-.mu-bar-x { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); }
-.mu-bar-x svg { width: 16px; height: 16px; }
+/* La barra de .mu-buscador es SearchField (.search-box de base.css) */
 .mu-tuyos { padding: 10px 0 0; }
 .mu-res { padding-top: 6px; }
 .mu-res .pf-sub:first-of-type { margin-top: 10px; }
 /* Las listas de aquí no son de una hoja: sin el gran margen inferior de .ss-results */
 .mu-buscador .mu-results, .mu-lista .mu-results { margin-bottom: 0; }
-.mu-leyenda { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 12px 2px 0; }
+.mu-leyenda { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); margin: 12px 2px 0; }
 .mu-leyenda svg { width: 14px; height: 14px; }
 /* Fila de canción o artista con sus marcas a la derecha */
 /* flex-wrap: la confirmación de quitar (.mu-ask) baja a su propia línea; lo demás cabe en una */
@@ -172,8 +162,8 @@
 .mu-row > span { flex: 1; margin-left: 6px; }
 .mu-row-artist img, .mu-row-artist > .ph-cover { border-radius: 50%; }
 .mu-artist-link, .mu-artist-name { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-.mu-artist-link { font-size: 12px; color: var(--muted); }
-.mu-artist-name { font-size: 14px; font-weight: 700; }
+.mu-artist-link { font-size: var(--fs-meta); color: var(--muted); }
+.mu-artist-name { font-size: var(--fs-row); font-weight: 700; }
 .mu-btn { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: rgba(255, 255, 255, .5); transition: transform .12s, color .15s; }
 .mu-btn:active { transform: scale(.88); }
 .mu-btn svg { width: 20px; height: 20px; }
@@ -196,22 +186,22 @@
 /* Confirmación en línea para quitar de una lista (dejar de seguir, quitar de favoritos…) */
 .mu-ask { flex-basis: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px 0 2px; }
 .mu-ask small { margin-right: auto; padding-left: 4px; font-size: 12.5px; color: rgba(255, 255, 255, .85); white-space: normal; }
-.mu-ask .chip { padding: 5px 12px; font-size: 12.5px; }
+.mu-ask .chip { padding: 5px 12px; font-size: 12.5px; } /* como .chip.sm */
 /* Edición del muro: filas que se arrastran desde el asa */
 .mo-hint { margin: 0 2px 12px; line-height: 1.45; }
 .mo-list { display: flex; flex-direction: column; gap: 8px; }
 .mo-row {
-  position: relative; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px;
+  position: relative; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-md);
   background: var(--glass); border: 1px solid var(--glass-border);
 }
 /* Solo mientras se arrastra se animan las filas que se corren (al soltar se recolocan sin animar) */
 .mo-list.arrastrando .mo-row { transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
 .mo-row.fij { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
 .mo-list .mo-row.drag { z-index: 2; transition: none; background: var(--glass-strong); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); }
-.mo-row img, .mo-row > .ph-cover { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.mo-row img, .mo-row > .ph-cover { flex: 0 0 44px; width: 44px; height: 44px; border-radius: var(--r-xs); object-fit: cover; }
 .mo-row > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mo-row b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mo-row small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-row b { font-size: var(--fs-row); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mo-row small { font-size: var(--fs-meta); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mo-pin.on { color: var(--accent); }
 /* El asa es del dedo: sin desplazamiento de la página mientras se arrastra */
 .mo-asa { touch-action: none; cursor: grab; color: var(--muted); }
@@ -221,7 +211,7 @@
 .bp-hit .mv-stars { margin: 4px 0 2px; }
 .bp-hit .mv-stars svg { width: 18px; height: 18px; }
 .bp-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.bp-btns .chip { padding: 5px 12px; font-size: 12.5px; }
+.bp-btns .chip { padding: 5px 12px; font-size: 12.5px; } /* como .chip.sm */
 .bp-btns .chip.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
 .bp-btns .chip.mv-fav.on { background: none; color: #ffc93c; }
 
@@ -237,21 +227,21 @@
 .pf-photo:active { transform: scale(.96); }
 .pf-photo img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 .pf-photo span { line-height: 1; }
-.pf-name { font-size: 24px; font-weight: 700; text-align: center; overflow-wrap: anywhere; }
+.pf-name { font-size: var(--fs-title); font-weight: 700; text-align: center; overflow-wrap: anywhere; }
 h2.pf-name { margin: 8px 0 0; }
-.pf-since { font-size: 13px; color: var(--muted); }
-.pf-error { font-size: 13px; color: #ff8a8a; }
+.pf-since { font-size: var(--fs-sm); color: var(--muted); }
+.pf-error { font-size: var(--fs-sm); color: var(--danger-text); }
 /* Resumen: cifras tocables */
 .pf-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 22px; }
 .pf-stats.pf-stats-3 { grid-template-columns: repeat(3, 1fr); }
-.pf-stats > * { border-radius: 14px; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; transition: transform .15s; }
+.pf-stats > * { border-radius: var(--r-md); padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; transition: transform .15s; }
 .pf-stats > button:active { transform: scale(.97); }
 .pf-stats strong { font-size: 22px; }
-.pf-stats span { font-size: 12px; color: var(--muted); }
+.pf-stats span { font-size: var(--fs-meta); color: var(--muted); }
 /* Cabecera de sección tocable: título a la izquierda, «Ver todo ›» a la derecha */
 .pf-sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; text-align: left; }
-.pf-sec-head h2 { margin-bottom: 12px; }
-.pf-sec-head span { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.pf-sec-head h2 { margin-bottom: var(--sp-head); }
+.pf-sec-head span { font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .pf-sub { font-size: 14px; font-weight: 600; color: var(--muted); margin: 14px 0 8px; }
 
 /* ---------- 5. Películas ---------- */
@@ -271,7 +261,7 @@ h2.pf-name { margin: 8px 0 0; }
 .mv-card > b { font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mv-card > small { font-size: 11.5px; color: var(--muted); margin-top: -3px; }
 .mv-poster {
-  display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden;
+  display: grid; place-items: center; aspect-ratio: 2 / 3; border-radius: var(--r-sm); overflow: hidden;
   background: var(--glass-strong); box-shadow: 0 6px 18px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .12);
   transition: transform .15s;
 }
@@ -290,7 +280,7 @@ h2.pf-name { margin: 8px 0 0; }
   overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
 }
 /* Fila deslizable (perfil, sugerencias e Inicio) */
-.mv-row { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; margin: 0 -16px; padding: 0 16px 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.mv-row { display: flex; gap: var(--gap-grid); overflow-x: auto; overflow-y: hidden; margin: 0 calc(-1 * var(--sp-page)); padding: 0 var(--sp-page) 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
 .mv-row::-webkit-scrollbar { display: none; }
 /* Desplazamiento libre: sin snap (el imán frenaba el carrusel de sugerencias y lo regresaba solo) */
 .mv-row .mv-card { flex: 0 0 104px; }
@@ -300,7 +290,7 @@ h2.pf-name { margin: 8px 0 0; }
 .mv-row.mv-porver .mv-stars { display: none; }
 /* Póster grande (hoja de añadir y película ampliada) */
 .mv-big {
-  display: grid; place-items: center; width: 190px; aspect-ratio: 2 / 3; border-radius: 14px; overflow: hidden;
+  display: grid; place-items: center; width: 190px; aspect-ratio: 2 / 3; border-radius: var(--r-md); overflow: hidden;
   background: var(--glass-strong); box-shadow: 0 14px 40px rgba(0, 0, 0, .6); margin-bottom: 8px;
 }
 .mv-big img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -308,7 +298,7 @@ h2.pf-name { margin: 8px 0 0; }
 /* Hoja de búsqueda: resultados con póster 2:3 */
 .mv-hit .mv-hit-img {
   display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 66px;
-  border-radius: 6px; overflow: hidden; background: var(--glass-strong);
+  border-radius: var(--r-xs); overflow: hidden; background: var(--glass-strong);
 }
 .mv-hit .mv-hit-img img { flex: none; width: 100%; height: 100%; border-radius: 0; object-fit: cover; }
 .mv-hit .mv-hit-img .mv-noposter { display: none; }
@@ -337,7 +327,7 @@ h2.pf-name { margin: 8px 0 0; }
 .mv-detail-card .mv-big { width: min(220px, 60vw); }
 /* Imagen suelta como hija directa (la vista de un favorito de música en Inicio usa esta tarjeta) */
 .mv-detail-card > img, .mv-detail-card > i {
-  width: 220px; aspect-ratio: 2 / 3; border-radius: 14px; object-fit: cover; background: var(--glass-strong);
+  width: 220px; aspect-ratio: 2 / 3; border-radius: var(--r-md); object-fit: cover; background: var(--glass-strong);
   box-shadow: 0 14px 40px rgba(0, 0, 0, .6); margin-bottom: 8px;
 }
 .mv-detail-card .mv-stars { margin: 6px 0 10px; }
@@ -363,12 +353,12 @@ h2.pf-name { margin: 8px 0 0; }
 @keyframes mv-pulse { from { opacity: .4; } to { opacity: .9; } }
 
 /* ---------- 6. Configuración ---------- */
-.set-group { border-radius: 14px; overflow: hidden; box-shadow: none; }
+.set-group { border-radius: var(--r-md); overflow: hidden; box-shadow: none; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; }
 .set-row + .set-row { border-top: 1px solid var(--glass-border); }
 .set-row > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.set-row strong { font-size: 15px; font-weight: 600; }
-.set-row small { font-size: 12px; color: var(--muted); }
+.set-row strong { font-size: var(--fs-row); font-weight: 600; }
+.set-row small { font-size: var(--fs-meta); color: var(--muted); }
 .set-row:disabled { opacity: .5; }
 .set-btns { display: flex; gap: 6px; flex-shrink: 0; }
 /* Perfil: foto y nombre */
@@ -385,9 +375,9 @@ h2.pf-name { margin: 8px 0 0; }
 .set-pf-photo i svg { width: 14px; height: 14px; }
 .set-row > .set-pf-btns { display: flex; flex-flow: row wrap; gap: 8px; align-items: center; }
 .set-pf-name {
-  width: 50%; min-width: 0; padding: 7px 10px; border-radius: 10px; outline: none; text-align: right;
-  font: inherit; font-size: 15px; font-weight: 600; color: #fff;
-  background: var(--glass-strong); border: 1px solid var(--glass-border);
+  width: 50%; min-width: 0; padding: 7px 10px; border-radius: var(--radius-field); outline: none; text-align: right;
+  font: inherit; font-size: var(--fs-body); font-weight: 600; color: var(--text);
+  background: var(--field-bg); border: 1px solid var(--field-border);
 }
 .set-pf-name:focus { border-color: var(--accent); }
 

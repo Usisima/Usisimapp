@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon } from '../../components/Icons';
 import { SEMESTRES, materiaById, materiaColor, materiaImg, ordinal, useMaterias, type Materia } from '../../data/materias';
 import { diasEntre, hoyIso } from '../../data/calendario';
 import { useSheet } from '../../lib/sheet';
+import { rgb } from '../home/piezas';
 
 // Piezas del calendario: la hoja con su cabecera, el selector de materia y textos de fechas.
 
@@ -62,7 +63,11 @@ export function Disco({ id, onOpen }: { id?: string; onOpen?: (m: Materia) => vo
   const { covers, custom } = useMaterias();
   const m = id ? materiaById(id) : undefined;
   if (!m) return <i className="cal-disc none" aria-hidden />;
-  const img = <img className="cal-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" style={{ background: materiaColor(m, covers, custom) }} />;
+  const img = (
+    <span className="disco-tinte cal-disc" style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)) } as CSSProperties}>
+      <img src={materiaImg(m, covers, custom)} alt="" decoding="async" />
+    </span>
+  );
   return onOpen
     ? <button type="button" className="cal-disc-btn" aria-label={`Abrir ${m.name}`} onClick={() => onOpen(m)}>{img}</button>
     : img;

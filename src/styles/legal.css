@@ -6,7 +6,7 @@
 .legal-intro { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 12px 0 18px; }
 
 /* Lista de documentos: filas como las de Configuración */
-.legal-lista { border-radius: 14px; overflow: hidden; box-shadow: none; }
+.legal-lista { border-radius: var(--r-md); overflow: hidden; box-shadow: none; }
 .legal-fila {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
   width: 100%; padding: 14px 16px; text-align: left; transition: background .15s;
@@ -14,8 +14,8 @@
 .legal-fila + .legal-fila { border-top: 1px solid var(--glass-border); }
 .legal-fila:active { background: var(--glass); }
 .legal-fila > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.legal-fila strong { font-size: 15px; font-weight: 600; }
-.legal-fila small { font-size: 12px; color: var(--muted); }
+.legal-fila strong { font-size: var(--fs-row); font-weight: 600; }
+.legal-fila small { font-size: var(--fs-meta); color: var(--muted); }
 .legal-fila svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
 
 /* Lector */
@@ -23,7 +23,7 @@
 .legal-doc p { margin: 0 0 12px; }
 .legal-doc > p:first-child { color: var(--muted); font-size: 13px; } /* «Última actualización» */
 .legal-doc .legal-h2 { font-size: 19px; line-height: 1.3; margin: 28px 0 10px; }
-.legal-doc .legal-h3 { font-size: 16px; font-weight: 700; margin: 20px 0 8px; }
+.legal-doc .legal-h3 { font-size: var(--fs-h3); font-weight: 700; margin: 20px 0 8px; }
 .legal-doc ul, .legal-doc ol { margin: 0 0 12px; padding-left: 22px; }
 .legal-doc li { margin-bottom: 6px; }
 .legal-doc li::marker { color: var(--muted); }
@@ -39,7 +39,7 @@
 .legal-link:active { opacity: .6; }
 
 /* «En pocas palabras» */
-.legal-resumen { border-radius: var(--radius-card); padding: 14px 16px 4px; margin: 4px 0 20px; box-shadow: none; }
+.legal-resumen { border-radius: var(--r-md); padding: 14px 16px 4px; margin: 4px 0 20px; box-shadow: none; }
 .legal-resumen p:first-child { margin-bottom: 8px; }
 .legal-resumen ul { padding-left: 18px; }
 

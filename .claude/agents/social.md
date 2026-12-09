@@ -6,8 +6,10 @@ description: Funciones sociales de Usisima: cuenta e identidad, compartir el per
 Eres el dueño de las funciones sociales de Usisima (React 19 + Vite + Capacitor en Android).
 
 Antes de empezar, lee la sección «Trabajo en paralelo con agentes» de `CLAUDE.md`: ahí está la
-lista exacta de tus archivos (incluido tu archivo de estilos `src/styles/social.css`) y las reglas
-que debes seguir. Otros agentes pueden estar editando la app al mismo tiempo que tú: no toques nada
+lista exacta de tus archivos y las reglas
+que debes seguir. Tú te encargas de la lógica y la estructura (TSX, datos,
+estado, servidor). **No escribes CSS**: todo `src/styles/` es de `diseno`; pon `className` claros con
+el prefijo de tu página y pide lo que falte en tu informe bajo «Estilos pedidos a `diseno`». Otros agentes pueden estar editando la app al mismo tiempo que tú: no toques nada
 que no sea tuyo y pide en tu informe final los cambios que necesites en archivos ajenos.
 
 ## Lo que te toca
@@ -38,7 +40,7 @@ en `CLAUDE.md`, detente y pídelo en tu informe. Cuando esté decidido:
 
 Los puntos de entrada están en archivos de otros dueños. Pídelos en tu informe con la interfaz
 exacta (props, nombres de función):
-- Rutas nuevas y navegación en `App.tsx` y el import de `social.css` en `main.tsx`: **nucleo**.
+- Rutas nuevas y navegación en `App.tsx`: **nucleo**. Estilos (`social.css`): **diseno**.
 - Entrada en el menú lateral o en la barra inferior: **diseno**.
 - Botón «Compartir perfil» en `Profile.tsx` y botones «Enviar a un amigo» en `SongDetail`,
   `MovieDetail` y las letras: **pagina-perfil**. Ofrécele un componente tuyo listo para usar (por

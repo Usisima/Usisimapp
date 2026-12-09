@@ -9,6 +9,7 @@ import {
   useLibrosDrive, vincularAMano,
 } from '../data/librosDrive';
 import { CloseIcon } from './Icons';
+import SearchField from './SearchField';
 
 const mb = (n: number) => `${(n / 1048576).toFixed(n >= 10 * 1048576 ? 0 : 1)} MB`;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
@@ -27,8 +28,7 @@ function Elegir({ catalogo, archivo, onElegir, onCancelar }: {
   const lista = useMemo(() => buscarLibros(catalogo, q, archivo), [catalogo, q, archivo]);
   return (
     <div className="ld-elegir">
-      <input className="ss-q" type="search" placeholder="Busca el libro por título o autor" value={q} autoFocus
-        onChange={(e) => setQ(e.target.value)} autoComplete="off" enterKeyHint="search" />
+      <SearchField value={q} onChange={setQ} autoFocus placeholder="Busca el libro por título o autor" />
       {lista.length === 0 && <p className="muted ld-nada">{q.trim() ? `Ningún libro coincide con “${q.trim()}”` : 'Escribe para buscar el libro.'}</p>}
       {lista.map((b) => (
         <button key={b.id} type="button" className="ss-song ld-libro" onClick={() => onElegir(b.id)}>

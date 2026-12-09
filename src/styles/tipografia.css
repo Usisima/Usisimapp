@@ -72,7 +72,7 @@ body { font-family: var(--font-sans); }
 
 /* ---------- Títulos y nombres: Playfair Display ---------- */
 h2, .page-title, .greeting, .pf-name, .mate-name, .thm-name,
-.ss-title, .sm-profile strong, .songs-empty b, .ao-bloque h3, .mc-name b, .cover-title, .pf-stats strong {
+.ss-title, .sm-profile strong, .songs-empty b, .sr-empty b, .sc-h2, .sc-form-t, .ao-bloque h3, .mc-name b, .cover-title, .pf-stats strong {
   font-family: var(--font-serif);
 }
 .page-title, .greeting { font-weight: 700; letter-spacing: -.005em; }

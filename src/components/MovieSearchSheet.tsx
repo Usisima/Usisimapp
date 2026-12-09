@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import MovieStars from './MovieStars';
+import SearchField from './SearchField';
 import { PosterImg } from './MoviePoster';
 import { AvisoBusqueda, useBusqueda, useFocoAlEntrar } from './hojas';
 import { useSheet } from '../lib/sheet';
@@ -33,9 +34,7 @@ export default function MovieSearchSheet({ onClose, initial }: { onClose: () => 
   if (!movie) {
     body = (
       <>
-        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una película o serie" enterKeyHint="search"
-          value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
-          onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        <SearchField inputRef={inputRef} value={q} onChange={setQ} placeholder="Busca una película o serie" />
         <div className="ss-results">
           {q.trim().length < 2 && <p className="muted ss-aviso">Escribe el título (en inglés o en español). Los resultados vienen de IMDb.</p>}
           <AvisoBusqueda {...busqueda} servicio="El buscador de películas y series (IMDb y Wikipedia)" />

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createStore } from './profile';
 
-// Lo que el estudiante lleva de cada materia: temas vistos, tareas, esquema de evaluación,
+// Lo que el estudiante lleva de cada materia: tareas, esquema de evaluación,
 // calificaciones, apuntes (solo sus datos; los archivos van en IndexedDB) y su «teoremario».
 // Todo en un solo almacén de localStorage, por id de materia.
 
@@ -14,7 +14,6 @@ export type TipoResultado = (typeof TIPOS_RESULTADO)[number];
 export interface Resultado { id: string; tipo: TipoResultado; titulo: string; enunciado: string; demo?: string }
 
 export interface AvanceMateria {
-  vistos: string[]; // ids de subtemas leídos («3.2»)
   tareas: Tarea[];
   esquema: Componente[];
   califs: Calif[];
@@ -22,7 +21,7 @@ export interface AvanceMateria {
   resultados: Resultado[];
 }
 
-const VACIO: AvanceMateria = { vistos: [], tareas: [], esquema: [], califs: [], apuntes: [], resultados: [] };
+const VACIO: AvanceMateria = { tareas: [], esquema: [], califs: [], apuntes: [], resultados: [] };
 const store = createStore<{ m: Record<string, AvanceMateria> }>('usisima:avance', { m: {} });
 
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -37,11 +36,12 @@ const txt = (x: unknown) => (typeof x === 'string' ? x : x == null ? '' : String
 const num = (x: unknown) => { const n = typeof x === 'number' ? x : Number(x); return Number.isFinite(n) ? n : null; };
 const idDe = (x: Crudo) => (typeof x.id === 'string' && x.id ? x.id : uid());
 
+// (Los «vistos» del temario ya no existen: si vienen en datos viejos se ignoran y se descartan en
+// el próximo guardado de esa materia.)
 function normalizar(raw: unknown): AvanceMateria {
   if (!esObj(raw)) return VACIO;
   const esquema = lista(raw.esquema).map((c) => ({ id: idDe(c), nombre: txt(c.nombre), peso: Math.max(0, num(c.peso) ?? 0) }));
   return {
-    vistos: Array.isArray(raw.vistos) ? [...new Set(raw.vistos.filter((x): x is string => typeof x === 'string'))] : [],
     tareas: lista(raw.tareas).filter((t) => txt(t.texto).trim()).map((t) => ({
       id: idDe(t), texto: txt(t.texto),
       fecha: typeof t.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) ? t.fecha : undefined,
@@ -94,10 +94,6 @@ export function useNombreResultado(): typeof nombreResultado {
 export function editAvance(id: string, f: (a: AvanceMateria) => Partial<AvanceMateria>) {
   const a = avanceDe(id);
   store.set({ m: { ...todas(), [id]: { ...a, ...f(a) } } as Record<string, AvanceMateria> });
-}
-
-export function toggleVisto(id: string, temaId: string) {
-  editAvance(id, (a) => ({ vistos: a.vistos.includes(temaId) ? a.vistos.filter((x) => x !== temaId) : [...a.vistos, temaId] }));
 }
 
 /** Promedio de cada componente y calificación final ponderada (sobre los componentes con notas). */

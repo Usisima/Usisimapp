@@ -37,9 +37,9 @@ export interface TemaContenido {
   /** Único dentro de la materia y sin puntos: «lim-suc», «u4»… */
   id: string;
   titulo: string;
-  /** Número de la unidad del temario oficial a la que pertenece («4»): sus piezas aparecen dentro de
-   *  esa unidad en la pestaña Temario. Sin unidad (o una que no existe), van en «Más material», al
-   *  final del temario. */
+  /** Número de la unidad del temario oficial a la que pertenece («4»): en la pestaña Clase sus piezas
+   *  se agrupan bajo el nombre de esa unidad (el temario es aparte, solo de consulta). Sin unidad (o
+   *  una que no existe), van en «Más material», al final de Clase. */
   unidad?: string;
   /** Texto breve antes de las piezas (markdown + LaTeX). */
   intro?: string;

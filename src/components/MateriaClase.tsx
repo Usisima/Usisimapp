@@ -1,0 +1,95 @@
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { TemaPiezas, idItem, resumenPiezas } from './MateriaContenido';
+import { tapProps } from '../lib/tap';
+import { useContenido, type TemaContenido } from '../data/contenido';
+import type { Temario } from '../data/temarioCarga';
+import type { Materia } from '../data/plan';
+
+const MAS = '__mas'; // «Más material»: temas de contenido sin unidad del temario
+
+// Contenido de clase (demostraciones y ejercicios de src/data/contenido), aparte del temario: se
+// agrupa por la unidad del temario a la que pertenece cada tema (solo para darle nombre al grupo) y
+// lo que no tiene unidad va en «Más material». Cada grupo se despliega como las unidades del temario.
+// temaId: abre y lleva a una pieza («c:<id>»).
+export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario | null | undefined; temaId?: string }) {
+  const c = useContenido(m.id);
+  const unidades = t?.u ?? [];
+  const grupoDe = (tema: TemaContenido) => (tema.unidad && unidades.some((u) => u.n === tema.unidad) ? tema.unidad : MAS);
+  const grupoDePieza = (id: string) => {
+    const tema = c?.temas.find((x) => x.items.some((it) => idItem(it.id) === id));
+    return tema ? grupoDe(tema) : null;
+  };
+  const [open, setOpen] = useState<Set<string>>(() => new Set());
+  const [flash, setFlash] = useState(temaId);
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Llega a una pieza concreta: abre su grupo, espera al cambio de pantalla y la trae a la vista
+  const listo = c !== undefined && t !== undefined;
+  useEffect(() => {
+    if (!temaId || !listo) return;
+    const g = grupoDePieza(temaId);
+    if (g) setOpen((s) => new Set(s).add(g));
+    setFlash(temaId);
+    let raf = 0, espera = 0;
+    const go = () => {
+      if (document.querySelector('.app.switching')) { raf = requestAnimationFrame(go); return; }
+      espera = window.setTimeout(() => {
+        ref.current?.querySelector(`[data-tema="${CSS.escape(temaId)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 340);
+    };
+    raf = requestAnimationFrame(go);
+    const off = setTimeout(() => setFlash(undefined), 2600);
+    return () => { cancelAnimationFrame(raf); clearTimeout(espera); clearTimeout(off); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [temaId, listo]);
+
+  if (c === undefined) {
+    return (
+      <div className="tm-temario mp-clase" aria-busy="true" aria-label="Cargando contenido de clase">
+        {[0, 1, 2].map((i) => <div key={i} className="tm-skel" />)}
+      </div>
+    );
+  }
+  if (!c?.temas.length) return <p className="empty mp-none">Aún no hay demostraciones ni ejercicios de esta materia.</p>;
+
+  // Grupos en el orden del temario; «Más material» al final
+  const porGrupo = new Map<string, TemaContenido[]>();
+  for (const tema of c.temas) {
+    const k = grupoDe(tema);
+    porGrupo.set(k, [...(porGrupo.get(k) ?? []), tema]);
+  }
+  const grupos = [
+    ...unidades.filter((u) => porGrupo.has(u.n)).map((u) => ({ k: u.n, num: u.n, titulo: u.t })),
+    ...(porGrupo.has(MAS) ? [{ k: MAS, num: '+', titulo: 'Más material' }] : []),
+  ];
+  const toggle = (k: string) => setOpen((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x; });
+
+  return (
+    <div className="tm-temario mp-clase" ref={ref}>
+      {grupos.map(({ k, num, titulo }, gi) => {
+        const on = open.has(k);
+        const temas = porGrupo.get(k)!;
+        return (
+          <section key={k} className={`tm-unit mp-clase-grupo${k === MAS ? ' tm-mas' : ''}${on ? ' open' : ''}`}
+            style={{ '--i': gi } as CSSProperties}>
+            <div className="tm-unit-head" role="button" aria-expanded={on} {...tapProps(() => toggle(k))}>
+              <span className="tm-num">{num}</span>
+              <span className="tm-unit-title"><b>{titulo}</b><small>{resumenPiezas(temas)}</small></span>
+              <span className="tm-chev" aria-hidden>›</span>
+            </div>
+            <div className="tm-body" inert={!on}>
+              <div>
+                <div className="tm-piezas">
+                  {temas.map((tema) => (
+                    <TemaPiezas key={tema.id} m={m} tema={tema} foco={flash} conTitulo={temas.length > 1 || tema.titulo !== titulo} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })}
+      {c.fuente && <p className="tm-fuente">Material: {c.fuente}</p>}
+    </div>
+  );
+}
