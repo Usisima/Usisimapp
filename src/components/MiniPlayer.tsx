@@ -19,17 +19,12 @@ export type Now = { kind: 'item'; item: Item } | { kind: 'mate'; mate: Mate } | 
 const NOW_KEY = 'usisima:reproductor';
 type Saved = { kind: 'mate' | 'materia'; id: string } | { kind: 'item'; item: Item };
 
-const isItem = (x: unknown): x is Item => {
-  const o = x as Partial<Item> | null;
-  return !!o && typeof o.id === 'string' && typeof o.title === 'string' && typeof o.subtitle === 'string' && typeof o.color === 'string';
-};
-
 export function loadNow(): Now | null {
   try {
     const v = JSON.parse(localStorage.getItem(NOW_KEY) ?? 'null') as Partial<Saved & { id: string; item: unknown }> | null;
     if (v?.kind === 'mate' && typeof v.id === 'string') { const mate = mateById(v.id); if (mate) return { kind: 'mate', mate }; }
     if (v?.kind === 'materia' && typeof v.id === 'string') { const materia = materiaById(v.id); if (materia) return { kind: 'materia', materia }; }
-    if (v?.kind === 'item' && isItem(v.item)) return { kind: 'item', item: v.item };
+    // Lo último guardado era una canción o película (de antes): ya no van al reproductor
   } catch { /* dato viejo o dañado: sin reproductor */ }
   return null;
 }

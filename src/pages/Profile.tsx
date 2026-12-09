@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useProfile } from '../data/profile';
-import { loadSongs } from '../data/songs';
+import { loadSongs, pedirAbrirLetra } from '../data/songs';
 import { isVista, useMovies } from '../data/peliculas';
 import type { Tab } from '../components/BottomNav';
 import Masonry from '../components/Masonry';
@@ -57,7 +57,7 @@ export default function Profile({ onNavigate }: { onNavigate: (t: Tab) => void }
         <h2>Tus letras</h2><span>Ver todo ›</span>
       </button>
       {songs.length ? (
-        <Masonry songs={songs.slice(0, 4)} onCard={toLyrics} />
+        <Masonry songs={songs.slice(0, 4)} onCard={(s) => { pedirAbrirLetra(s.id); toLyrics(); }} />
       ) : (
         <p className="empty">Aún no guardas letras. <button className="link" onClick={toLyrics}>Añade la primera</button></p>
       )}

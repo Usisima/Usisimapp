@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Item } from '../data/mock';
 import type { FavCancion } from '../data/favoritos';
 import { useFavoritos } from '../data/favoritos';
 import { useGustos } from '../data/gustosMusica';
-import { loadSongs, ordenarMuro, saveSongs, type Song } from '../data/songs';
-import { goBack } from '../lib/back';
+import { loadSongs, ordenarMuro, saveSongs, soltarLetraPendiente, verLetraPendiente, type Song } from '../data/songs';
+import { goBack, useBackHandler } from '../lib/back';
+import { alTope } from '../lib/arriba';
 import { BackIcon, CheckIcon, PencilIcon, PlusIcon } from '../components/Icons';
 import Masonry from '../components/Masonry';
 import AddSongSheet from '../components/AddSongSheet';
@@ -21,6 +22,7 @@ type Pestana = 'letras' | ListaTipo;
 // canciones ★ favoritas, artistas que sigues y artistas ★ favoritos—. En el muro, «+» añade una letra
 // (busca portada y letra), al tocar una tarjeta se amplía y pasa al reproductor, y el lápiz entra en la
 // edición: reordenar arrastrando y fijar letras arriba. El orden se guarda con las letras.
+// Con una búsqueda en pantalla, «atrás» la borra; tocar la pestaña en la que ya estás sube al principio.
 export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
   const [songs, setSongs] = useState<Song[]>(loadSongs);
   const [adding, setAdding] = useState<{ q?: string } | null>(null);
@@ -50,6 +52,35 @@ export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
     update([...resto.filter((x) => x.pinned), nueva, ...resto.filter((x) => !x.pinned)]);
     setDetail((d) => (d && d.song.id === id ? { ...d, song: nueva } : d));
   };
+  // Letra elegida en el perfil: al terminar la transición de entrada se busca su tarjeta en el muro, se
+  // acerca si no se ve y se amplía desde ella. Si ya no existe, solo queda el muro.
+  useEffect(() => {
+    const id = verLetraPendiente();
+    if (!id) return;
+    if (!songs.some((s) => s.id === id)) { soltarLetraPendiente(); return; }
+    let raf = 0, fotogramas = 0;
+    const t0 = performance.now();
+    const intenta = () => {
+      const app = document.querySelector('.app');
+      const el = document.querySelector<HTMLElement>(`.lyrics-page .lcard[data-id="${CSS.escape(id)}"]`);
+      // Espera a que la pantalla deje de cambiar (.switching) y un par de fotogramas más (tope: 3 s)
+      if ((app?.classList.contains('switching') || !el || ++fotogramas < 3) && performance.now() - t0 < 3000) {
+        if (app?.classList.contains('switching')) fotogramas = 0;
+        raf = requestAnimationFrame(intenta);
+        return;
+      }
+      soltarLetraPendiente();
+      const song = songs.find((s) => s.id === id);
+      if (!el || !song) return;
+      const r = el.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > innerHeight - 120) el.scrollIntoView({ block: 'center' });
+      raf = requestAnimationFrame(() => open(song, el));
+    };
+    raf = requestAnimationFrame(intenta);
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const buscarArtista = (name: string) => setQ(name);
   const letraDe = (c: FavCancion) => setAdding({ q: `${c.title} ${c.artist}` });
 
@@ -61,6 +92,13 @@ export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
     { id: 'favArtistas', label: `★ Artistas · ${fav.artistas.length}` },
   ];
   const enMuro = tab === 'letras' && !buscando;
+
+  // Con una búsqueda en pantalla, «atrás» (gesto, botón de Android o el del encabezado) la borra y
+  // vuelve a la pestaña; las hojas y la letra ampliada se registran después y cierran antes.
+  useBackHandler(buscando, () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setQ('');
+  });
 
   return (
     <div className="page lyrics-page">
@@ -81,7 +119,8 @@ export default function Lyrics({ onSelect }: { onSelect: (i: Item) => void }) {
       {!buscando && !editando && (
         <div className="chips lyr-tabs" role="tablist">
           {pestanas.map((p) => (
-            <button key={p.id} role="tab" aria-selected={tab === p.id} className={tab === p.id ? 'chip active' : 'chip'} onClick={() => setTab(p.id)}>{p.label}</button>
+            <button key={p.id} role="tab" aria-selected={tab === p.id} className={tab === p.id ? 'chip active' : 'chip'}
+              onClick={() => (tab === p.id ? alTope() : setTab(p.id))}>{p.label}</button>
           ))}
         </div>
       )}

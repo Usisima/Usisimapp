@@ -33,6 +33,7 @@ export default function LyricCard({ song, className = '', onClick, cardRef, styl
   return (
     <article
       ref={cardRef}
+      data-id={song.id}
       className={`lcard${song.pinned ? ' pinned' : ''} ${className}`}
       style={vars}
       onClick={onClick ? (e) => onClick(e.currentTarget) : undefined}

@@ -33,7 +33,7 @@ export default function HomeMovies() {
       {movies.length > 0 && (
         <>
           <section>
-            <Head title="Películas favoritas" />
+            <Head title="Películas y series favoritas" />
             {favs.length ? <MovieRow list={favs} onOpen={setOpen} />
               : <p className="quick-hint">Abre una película y toca ★ para tenerla aquí.</p>}
           </section>
@@ -47,7 +47,7 @@ export default function HomeMovies() {
       <MovieSuggestions onPick={setPick} />
       <section>
         <Head title="Vistas">
-          <button type="button" className="icon-btn" aria-label="Añadir película" onClick={() => setAdding(true)}><PlusIcon /></button>
+          <button type="button" className="icon-btn" aria-label="Añadir película o serie" onClick={() => setAdding(true)}><PlusIcon /></button>
         </Head>
         {vistas.length ? (
           <>
@@ -58,7 +58,7 @@ export default function HomeMovies() {
           </>
         ) : movies.length ? <p className="quick-hint">Aún no marcas ninguna como vista.</p> : (
           <div className="songs-empty">
-            <b>Todavía no hay películas</b>
+            <b>Todavía no hay películas ni series</b>
             <span>Pulsa <i>+</i> para añadir la primera: búscala y dale estrellas, o guárdala para ver después.</span>
           </div>
         )}

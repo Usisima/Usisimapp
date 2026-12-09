@@ -6,17 +6,26 @@ import { useBackHandler } from '../lib/back';
 import { toggleFavPelicula, useFavoritos } from '../data/favoritos';
 import { StarIcon } from './Icons';
 import CompartirBoton from './social/CompartirBoton';
-import { isVista, rateMovie, removeMovie, setMovieStatus, useMovies } from '../data/peliculas';
+import { esSerie, fechaDe, infoSerie, isVista, rateMovie, removeMovie, setMovieStatus, useMovies, type InfoSerie } from '../data/peliculas';
 
 // Película ampliada: póster grande, estrellas para (re)calificar —en una de «Por ver» la pasan a Vistas—,
 // favorita, cambio Vistas ↔ Por ver y «Quitar» del muro (con confirmación). Se cierra con «atrás»
-// (primero cancela la confirmación) o tocando fuera.
+// (primero cancela la confirmación) o tocando fuera. En una serie: años de emisión y, si Wikidata los
+// tiene, temporadas y episodios.
 export default function MovieDetail({ id, onClose }: { id: string; onClose: () => void }) {
   const movie = useMovies().find((m) => m.id === id);
   const [shown, setShown] = useState(false);
   const [asking, setAsking] = useState(false);
   const closing = useRef(false);
   const fav = useFavoritos().peliculas.includes(id);
+  const serie = !!movie && esSerie(movie);
+  const [info, setInfo] = useState<InfoSerie | null>(null);
+  useEffect(() => {
+    if (!serie) return;
+    let vivo = true;
+    void infoSerie(id).then((r) => { if (vivo) setInfo(r); });
+    return () => { vivo = false; };
+  }, [id, serie]);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setShown(true));
@@ -40,7 +49,14 @@ export default function MovieDetail({ id, onClose }: { id: string; onClose: () =
       <div className="mv-detail-card" onClick={(e) => e.stopPropagation()}>
         <div className="mv-big"><PosterImg poster={movie.poster} title={movie.title} w={600} /></div>
         <b>{movie.title}</b>
-        {(movie.year || movie.cast) && <small>{[movie.year, movie.cast].filter(Boolean).join(' · ')}</small>}
+        {serie ? <>
+          <small>{['Serie', fechaDe(movie)].filter(Boolean).join(' · ')}</small>
+          {info && <small>{[
+            info.temporadas && `${info.temporadas} ${info.temporadas === 1 ? 'temporada' : 'temporadas'}`,
+            info.episodios && `${info.episodios} episodios`,
+          ].filter(Boolean).join(' · ')}</small>}
+          {movie.cast && <small>{movie.cast}</small>}
+        </> : (movie.year || movie.cast) && <small>{[movie.year, movie.cast].filter(Boolean).join(' · ')}</small>}
         {!vista && <p className="muted">En Por ver. ¿Ya la viste? Califícala:</p>}
         <MovieStars value={movie.stars} onChange={(n) => rateMovie(movie.id, n)} size="lg" />
         {asking ? (
@@ -66,3 +82,4 @@ export default function MovieDetail({ id, onClose }: { id: string; onClose: () =
     document.querySelector('.app')!,
   );
 }
+

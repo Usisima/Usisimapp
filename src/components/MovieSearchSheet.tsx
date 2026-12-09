@@ -5,10 +5,10 @@ import { PosterImg } from './MoviePoster';
 import { AvisoBusqueda, useBusqueda, useFocoAlEntrar } from './hojas';
 import { useSheet } from '../lib/sheet';
 import { useBackHandler } from '../lib/back';
-import { addMovie, isVista, searchMovies, useMovies, type MovieHit } from '../data/peliculas';
+import { addMovie, esSerie, fechaDe, isVista, searchMovies, useMovies, type MovieHit } from '../data/peliculas';
 import { CloseIcon } from './Icons';
 
-// Hoja para añadir una película: buscar → calificar con estrellas (Vista) o dejarla en «Por ver».
+// Hoja para añadir una película o serie: buscar → calificar con estrellas (Vista) o dejarla en «Por ver».
 // Con `initial` (una sugerencia) abre directo en el segundo paso. Si la película ya está en tu muro
 // se avisa y se parte de sus estrellas, para no perder la calificación al guardarla otra vez.
 export default function MovieSearchSheet({ onClose, initial }: { onClose: () => void; initial?: MovieHit }) {
@@ -33,12 +33,12 @@ export default function MovieSearchSheet({ onClose, initial }: { onClose: () => 
   if (!movie) {
     body = (
       <>
-        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una película" enterKeyHint="search"
+        <input ref={inputRef} className="ss-q" type="search" placeholder="Busca una película o serie" enterKeyHint="search"
           value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off"
           onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         <div className="ss-results">
           {q.trim().length < 2 && <p className="muted ss-aviso">Escribe el título (en inglés o en español). Los resultados vienen de IMDb.</p>}
-          <AvisoBusqueda {...busqueda} servicio="El buscador de películas (IMDb y Wikipedia)" />
+          <AvisoBusqueda {...busqueda} servicio="El buscador de películas y series (IMDb y Wikipedia)" />
           {(busqueda.status === 'idle' || busqueda.status === 'loading') && busqueda.results.map((r) => {
             const ya = saved(r.id);
             return (
@@ -46,7 +46,7 @@ export default function MovieSearchSheet({ onClose, initial }: { onClose: () => 
                 <span className="mv-hit-img"><PosterImg poster={r.poster} title="" /></span>
                 <span>
                   <b>{r.title}</b>
-                  <small>{[r.kind, r.year].filter(Boolean).join(' · ')}</small>
+                  <small>{[r.kind, fechaDe(r)].filter(Boolean).join(' · ')}</small>
                   {r.cast && <small>{r.cast}</small>}
                   {ya && <small className="ss-ya">{isVista(ya) ? 'Ya en Vistas' : 'Ya en Por ver'}</small>}
                 </span>
@@ -62,16 +62,16 @@ export default function MovieSearchSheet({ onClose, initial }: { onClose: () => 
       <div className="mv-rate">
         <div className="mv-big"><PosterImg poster={movie.poster} title={movie.title} w={600} /></div>
         <b>{movie.title}</b>
-        <small>{[movie.kind, movie.year].filter(Boolean).join(' · ')}</small>
+        <small>{[movie.kind, fechaDe(movie)].filter(Boolean).join(' · ')}</small>
         {movie.cast && <small>{movie.cast}</small>}
         {ya && <p className="ss-ya">Ya está en tu muro ({isVista(ya) ? 'Vistas' : 'Por ver'}). Guardarla de nuevo la actualiza.</p>}
-        <p className="muted">¿Ya la viste? ¿Cuántas estrellas le das?</p>
+        <p className="muted">¿Ya la {esSerie(movie) ? 'viste (o la estás viendo)' : 'viste'}? ¿Cuántas estrellas le das?</p>
         <MovieStars value={stars} onChange={setStars} size="lg" />
         <span className="mv-rate-btns">
           <button className="ss-btn ss-primary" type="button" onClick={() => save('vista')}>{stars ? 'Guardar en Vistas' : 'Ya la vi'}</button>
           <button className="ss-btn" type="button" onClick={() => save('porver')}>{ya && !isVista(ya) ? 'Dejar en Por ver' : 'Añadir a Por ver'}</button>
         </span>
-        {!initial && <button className="ss-btn ss-ghost" type="button" onClick={() => setMovie(null)}>‹ Otra película</button>}
+        {!initial && <button className="ss-btn ss-ghost" type="button" onClick={() => setMovie(null)}>‹ Buscar otra</button>}
       </div>
     );
   }
@@ -80,7 +80,7 @@ export default function MovieSearchSheet({ onClose, initial }: { onClose: () => 
     <div ref={hoja.sheetRef} className={hoja.className}>
       <div ref={hoja.headRef} className="ss-head">
         <button className="ss-btn ss-close" type="button" aria-label="Cerrar" onClick={hoja.close}><CloseIcon /></button>
-        <b className="ss-title">{movie ? 'Guardar película' : 'Añadir película'}</b>
+        <b className="ss-title">{movie ? (esSerie(movie) ? 'Guardar serie' : 'Guardar película') : 'Añadir película o serie'}</b>
       </div>
       <div className="ss-body">{body}</div>
     </div>,

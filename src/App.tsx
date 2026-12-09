@@ -15,6 +15,7 @@ import { setBackFallback, useBackHandler } from './lib/back';
 import { escucharEnlaces } from './data/social/enlaces';
 import { preloadMates, preloadMaterias, trasArranque } from './lib/preload';
 import { stopScroll } from './lib/tap';
+import { alTope } from './lib/arriba';
 
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
 // Pantallas que conservan la búsqueda: un resultado abierto desde Buscar y lo que se abre desde él
@@ -135,7 +136,8 @@ export default function App() {
   // Lo que muestra el reproductor: lo último que abriste (matemático o materia)
   const [now, setNowState] = useState<Now | null>(loadNow);
   const setNow = (n: Now) => { setNowState(n); saveNow(n); };
-  const setCurrent = (item: Item) => setNow({ kind: 'item', item });
+  // Canciones, letras y películas no cambian el reproductor: solo lo cambian matemáticos y materias
+  const setCurrent = (_item: Item) => {};
   const [materia, setMateria] = useState<Materia>(SEMESTRES[0].materias[0]); // la de su página
   const [mate, setMate] = useState<Mate>(MATES[0]); // el de la página biográfica
   // Matemáticos abiertos desde las relaciones de otro: «atrás» vuelve al anterior antes de salir
@@ -322,7 +324,8 @@ export default function App() {
       openRelated: (m: Mate) => a.current.openRelated(m),
       openLegal: () => a.current.changeTab('legal'),
       openNow: (n: Now) => a.current.openNow(n),
-      tabBar: (t: Tab) => a.current.changeTab(t),
+      // Tocar la pestaña en la que ya estás sube al principio de esa pantalla, animado
+      tabBar: (t: Tab) => (t === tabRef.current ? alTope() : a.current.changeTab(t)),
       tabMenu: (t: Tab) => a.current.changeTab(t, true, false, true),
     };
   }, []);

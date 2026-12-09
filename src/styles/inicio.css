@@ -179,3 +179,6 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 .home-campus-label span { display: inline-block; transition: transform .2s var(--ease); }
 .home-campus:active { transform: scale(.985); }
 .home-campus:active .home-campus-label span { transform: translateX(4px); }
+
+/* Canciones y Películas de Inicio: aire entre las pills de pestañas y la barra de búsqueda */
+.home .home-tab > .mu-buscador:first-child { margin-top: 14px; }

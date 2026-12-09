@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { RedError } from '../data/red';
+import { useBackHandler } from '../lib/back';
 
 // Piezas comunes de las hojas de búsqueda del perfil (añadir canción, música favorita y añadir
 // película): la búsqueda en vivo con sus mensajes y las miniaturas. La hoja en sí (entrada, salida,
@@ -72,4 +73,17 @@ export function AvisoBusqueda({ status, vacio, retry, servicio, sinResultados = 
 export function Miniatura({ src }: { src: string | null | undefined }) {
   const [roto, setRoto] = useState<string | null>(null); // la URL que falló (si cambia, se vuelve a intentar)
   return src && roto !== src ? <img src={src} alt="" loading="lazy" decoding="async" onError={() => setRoto(src)} /> : <i className="ph-cover" />;
+}
+
+// Confirmación en línea para quitar algo de una lista (dejar de seguir, quitar de favoritos…): reemplaza
+// los botones de la fila. «Atrás» la cancela.
+export function PreguntaQuitar({ texto, onSi, onNo }: { texto: string; onSi: () => void; onNo: () => void }) {
+  useBackHandler(true, onNo);
+  return (
+    <span className="mu-ask" role="group" aria-label={texto}>
+      <small>{texto}</small>
+      <button type="button" className="chip" onClick={(e) => { e.stopPropagation(); onNo(); }}>Cancelar</button>
+      <button type="button" className="chip danger" onClick={(e) => { e.stopPropagation(); onSi(); }}>Quitar</button>
+    </span>
+  );
 }

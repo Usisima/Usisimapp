@@ -31,6 +31,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `index.html` (incluye la pantalla de carga con el logo que se dibuja; `main.tsx` la quita)
 - `src/lib/back.ts`, `tap.ts`, `drag.ts`, `preload.ts`, `safeArea.ts`, `rich.tsx`,
   `permisos.ts` (`pedirPermisoFotos()`: llámalo antes de abrir un selector de fotos),
+  `arriba.ts` (`alTope()`: sube al principio de la pantalla, animado; al tocar la pestaña activa),
   `sheet.ts` (`useSheet`: entrada, cierre, «atrás» y arrastre de las hojas; lo usan biblioteca y perfil)
 - `src/data/profile.ts`, `favoritos.ts`, `mock.ts` (almacenes compartidos)
 - `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `capacitor.config.ts`,

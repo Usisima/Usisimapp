@@ -1,5 +1,6 @@
 import { MATES, mateImg } from '../data/mates';
-import { BLOQUES, materiaImg, misMaterias, subscribeMaterias } from '../data/materias';
+import { BLOQUES, materiaBlur, materiaImg, misMaterias, subscribeMaterias } from '../data/materias';
+import { DISC_COLORS, discBlur } from '../data/discos';
 import { loadKatex } from './rich';
 
 // Precarga en segundo plano, tras arrancar, para que nada aparezca con retraso:
@@ -63,8 +64,14 @@ export function preloadMaterias() {
   if (coversStarted) return;
   coversStarted = true;
 
-  const mine = () => misMaterias().forEach((m) => warmCover(materiaImg(m)));
+  // Con su portada, la foto borrosa del fondo de su píldora: si no está, la píldora se pinta primero
+  // con la sombra y el tinte y luego cambia cuando llega la foto
+  const mine = () => misMaterias().forEach((m) => { warmCover(materiaImg(m)); const b = materiaBlur(m); if (b) warmCover(b); });
   mine();
+  // Las fotos borrosas de todos los discos (fondo de las píldoras de matemáticos y materias en Inicio,
+  // Buscar, Biblioteca y el reproductor): son diminutas (~200 KB todas) y van antes que lo demás
+  for (const m of MATES) if (m.blur) warmCover(m.blur);
+  trasArranque(() => DISC_COLORS.forEach((_, i) => { const b = discBlur(i); if (b) warmCover(b); }));
   subscribeMaterias(mine);
 
   const queue = [...new Set(BLOQUES.flatMap((b) => b.materias.map((m) => materiaImg(m))))];

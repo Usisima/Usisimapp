@@ -86,6 +86,15 @@ export function saveSongs(list: Song[]): boolean {
   }
 }
 
+// Letra que pidió ampliar otra pantalla (el perfil) antes de ir a Letras. Lyrics la mira al montarse
+// (`verLetraPendiente`, sin borrarla: en desarrollo StrictMode monta dos veces) y la borra al usarla
+// (`soltarLetraPendiente`). Caduca a los 5 s por si nunca se llegó a Letras.
+let letraPendiente: { id: string; t: number } | null = null;
+export const pedirAbrirLetra = (id: string) => { letraPendiente = { id, t: Date.now() }; };
+export const verLetraPendiente = (): string | null =>
+  (letraPendiente && Date.now() - letraPendiente.t < 5000 ? letraPendiente.id : null);
+export const soltarLetraPendiente = () => { letraPendiente = null; };
+
 export const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // Misma canción aunque cambien mayúsculas o acentos (para avisar si ya está en el muro)

@@ -13,6 +13,12 @@ const config: CapacitorConfig = {
   appName: 'Usisima',
   webDir: 'dist',
   backgroundColor: '#000000',
+  plugins: {
+    // index.html usa viewport-fit=cover. Sin esta pista, SystemBars arranca suponiendo que no, encoge
+    // el WebView con el alto de las barras del sistema y, al cargar la página y leer la meta, se lo
+    // devuelve: el WebView cambiaba de tamaño a media pantalla de carga y el fondo y el logo saltaban.
+    SystemBars: { initialViewportFitValueHint: 'cover' },
+  },
   ...(liveUrl && {
     server: { url: liveUrl, cleartext: true },
   }),

@@ -3,11 +3,20 @@ import { createStore } from './profile';
 import { fallo, getJson, RedError, sinConexion } from './red';
 
 // Películas (como en Ukishima99): «Vistas», con tu calificación en estrellas (sin reseña escrita), y
-// «Por ver», sin estrellas. Calificar una de «Por ver» la pasa a «Vistas».
+// «Por ver», sin estrellas. Calificar una de «Por ver» la pasa a «Vistas». También series de TV:
+// `tipo: 'serie'` y sus años de emisión (`anios`, p. ej. «2008–2013»); lo guardado antes, sin `tipo`,
+// cuenta como película.
 
 export type MovieStatus = 'vista' | 'porver';
-export interface Movie { id: string; title: string; year: number | null; cast: string; poster: string | null; stars: number; added: number; status?: MovieStatus }
-export interface MovieHit { id: string; title: string; year: number | null; cast: string; poster: string | null; kind: string }
+export type TipoObra = 'pelicula' | 'serie';
+export interface Movie {
+  id: string; title: string; year: number | null; cast: string; poster: string | null; stars: number; added: number; status?: MovieStatus;
+  tipo?: TipoObra; anios?: string;
+}
+export interface MovieHit { id: string; title: string; year: number | null; cast: string; poster: string | null; kind: string; tipo?: TipoObra; anios?: string }
+export const esSerie = (m: { tipo?: TipoObra }) => m.tipo === 'serie';
+// Años para mostrar: los de emisión de una serie («2008–2013») o el año de estreno
+export const fechaDe = (m: { year: number | null; anios?: string }) => m.anios || (m.year ? String(m.year) : '');
 
 export const moviesStore = createStore<{ list: Movie[] }>('usisima:peliculas', { list: [] });
 // Datos guardados viejos o dañados: se descartan las entradas sin id ni título y los repetidos, y se
@@ -26,6 +35,7 @@ export const moviesStore = createStore<{ list: Movie[] }>('usisima:peliculas', {
       id: m.id, title: m.title, year: typeof m.year === 'number' ? m.year : null, cast: typeof m.cast === 'string' ? m.cast : '',
       poster: typeof m.poster === 'string' && m.poster ? m.poster : null, status, stars: status === 'vista' ? stars : 0,
       added: typeof m.added === 'number' ? m.added : 0,
+      tipo: m.tipo === 'serie' ? 'serie' : 'pelicula', ...(typeof m.anios === 'string' && m.anios ? { anios: m.anios } : {}),
     }];
   });
   if (JSON.stringify(list) !== JSON.stringify(raw)) moviesStore.set({ list });
@@ -38,7 +48,10 @@ export const isVista = (m: Movie) => (m.status ?? 'vista') === 'vista';
 export function addMovie(h: MovieHit, status: MovieStatus, stars = 0) {
   const all = moviesStore.get().list;
   const prev = all.find((m) => m.id === h.id);
-  const item: Movie = { id: h.id, title: h.title, year: h.year, cast: h.cast, poster: h.poster, status, stars: status === 'vista' ? stars : 0, added: prev?.added || Date.now() };
+  const item: Movie = {
+    id: h.id, title: h.title, year: h.year, cast: h.cast, poster: h.poster, status, stars: status === 'vista' ? stars : 0, added: prev?.added || Date.now(),
+    tipo: h.tipo === 'serie' ? 'serie' : 'pelicula', ...(h.anios ? { anios: h.anios } : {}),
+  };
   moviesStore.set({ list: [item, ...all.filter((m) => m.id !== h.id)] });
 }
 const patch = (id: string, f: (m: Movie) => Movie) =>
@@ -51,19 +64,28 @@ export const removeMovie = (id: string) => moviesStore.set({ list: moviesStore.g
 // Póster de Amazon (IMDb) reescalado: la URL admite el ancho en el sufijo «._V1_…»
 const sized = (url: string, w: number) => url.replace(/\._V1_.*\.jpg$/, `._V1_QL75_UX${w}_.jpg`);
 
-interface Sug { id: string; l?: string; y?: number; s?: string; qid?: string; i?: { imageUrl: string } }
+interface Sug { id: string; l?: string; y?: number; yr?: string; s?: string; qid?: string; i?: { imageUrl: string } }
+
+const KINDS: Record<string, string> = { movie: 'Película', tvMovie: 'Película de TV', tvSeries: 'Serie', tvMiniSeries: 'Miniserie' };
+// Un resultado del autocompletado de IMDb (búsqueda y sugerencias)
+function deSug(s: Sug): MovieHit {
+  const serie = s.qid === 'tvSeries' || s.qid === 'tvMiniSeries';
+  // «2008-2013» → «2008–2013»; una serie que sigue al aire llega como «2019-» → «2019–»
+  const anios = serie && s.yr ? s.yr.replace('-', '–') : '';
+  return {
+    id: s.id, title: s.l!, year: s.y ?? null, cast: s.s ?? '',
+    poster: s.i ? sized(s.i.imageUrl, 300) : null,
+    kind: KINDS[s.qid ?? ''] ?? 'Película', tipo: serie ? 'serie' : 'pelicula', ...(anios ? { anios } : {}),
+  };
+}
 
 // 1) El autocompletado público de IMDb (el mismo que usan las películas de Ukishima99), sin clave.
-// Solo películas; sin póster ni año son entradas vacías.
+// Películas y series; sin póster ni año son entradas vacías.
 async function searchImdb(term: string): Promise<MovieHit[]> {
   const data = await getJson(`https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(term)}.json`) as { d?: Sug[] };
   return (data.d ?? [])
-    .filter((s) => s.id.startsWith('tt') && s.l && ['movie', 'tvMovie'].includes(s.qid ?? '') && (s.i || s.y))
-    .map((s) => ({
-      id: s.id, title: s.l!, year: s.y ?? null, cast: s.s ?? '',
-      poster: s.i ? sized(s.i.imageUrl, 300) : null,
-      kind: s.qid === 'movie' ? 'Película' : 'Película de TV',
-    }));
+    .filter((s) => s.id.startsWith('tt') && s.l && (s.qid ?? '') in KINDS && (s.i || s.y))
+    .map(deSug);
 }
 
 interface WikiPage { pageid: number; title: string; index: number; description?: string; thumbnail?: { source: string } }
@@ -83,7 +105,7 @@ async function searchWiki(term: string): Promise<MovieHit[]> {
       const by = p.description?.match(/\bby (.+)$/);
       return {
         id: `wp${p.pageid}`, title: p.title.replace(/ \([^)]*\)$/, ''), year: y ? +y[1] : null,
-        cast: by ? by[1] : '', poster: p.thumbnail?.source.replace(/\?.*$/, '') ?? null, kind: 'Película',
+        cast: by ? by[1] : '', poster: p.thumbnail?.source.replace(/\?.*$/, '') ?? null, kind: 'Película', tipo: 'pelicula' as const,
       };
     });
 }
@@ -106,9 +128,27 @@ export async function searchMovies(q: string): Promise<MovieHit[]> {
   return [];
 }
 
+// ── Datos de una serie (Wikidata, sin clave): temporadas y episodios. Caché en memoria. ──
+export interface InfoSerie { temporadas: number | null; episodios: number | null }
+const serieCache = new Map<string, Promise<InfoSerie | null>>();
+export function infoSerie(id: string): Promise<InfoSerie | null> {
+  if (!id.startsWith('tt') || sinConexion()) return Promise.resolve(null);
+  let p = serieCache.get(id);
+  if (!p) {
+    const q = `SELECT (MAX(?t) AS ?temporadas) (MAX(?e) AS ?episodios) WHERE { ?s wdt:P345 "${id}". OPTIONAL { ?s wdt:P2437 ?t } OPTIONAL { ?s wdt:P1113 ?e } }`;
+    p = sparql(q).then((b) => {
+      const n = (v?: { value: string }) => (v && Number.isFinite(+v.value) && +v.value > 0 ? Math.round(+v.value) : null);
+      const r = { temporadas: n(b[0]?.temporadas), episodios: n(b[0]?.episodios) };
+      return r.temporadas || r.episodios ? r : null;
+    }).catch(() => { serieCache.delete(id); return null; });
+    serieCache.set(id, p);
+  }
+  return p;
+}
+
 // ── Sugerencias «por ver» según lo que has visto ──
-// 1) Wikidata (lógica de Ukishima99): películas del mismo director (pesa ×3) y con géneros en común
-//    con tus mejor calificadas. Se guarda la lista ordenada de IDs de IMDb y cada «otras» avanza en ella.
+// 1) Wikidata (lógica de Ukishima99): películas del mismo director (pesa ×3) y películas o series con
+//    géneros en común con tus mejor calificadas. Se guarda la lista ordenada de IDs de IMDb y cada «otras» avanza en ella.
 // 2) Respaldo: Wikipedia «morelike» con algunos títulos tuyos al azar.
 
 const SUG_KEY = 'usisima:peliculas:sug';
@@ -125,7 +165,7 @@ async function imdbTitle(id: string): Promise<MovieHit | null> {
   if (titleCache.has(id)) return titleCache.get(id)!;
   const data = await getJson(`https://v3.sg.media-imdb.com/suggestion/t/${id}.json`) as { d?: Sug[] };
   const s = (data.d ?? []).find((e) => e.id === id);
-  const hit = s?.l && s.i ? { id, title: s.l, year: s.y ?? null, cast: s.s ?? '', poster: sized(s.i.imageUrl, 300), kind: 'Película' } : null;
+  const hit = s?.l && s.i ? deSug(s) : null;
   titleCache.set(id, hit);
   return hit;
 }
@@ -145,7 +185,7 @@ async function wikidataPool(list: Movie[]): Promise<string[]> {
   } catch { /* sin caché */ }
   const vals = seeds.map((s) => `"${s}"`).join(' ');
   const qDir = `SELECT DISTINCT ?imdb ?links WHERE { VALUES ?s { ${vals} } ?seed wdt:P345 ?s; wdt:P57 ?d. ?film wdt:P57 ?d; wdt:P31 wd:Q11424; wdt:P345 ?imdb; wikibase:sitelinks ?links. FILTER(?film != ?seed) } LIMIT 80`;
-  const qGen = `SELECT ?imdb ?links (COUNT(DISTINCT ?g) AS ?n) WHERE { VALUES ?s { ${vals} } ?seed wdt:P345 ?s; wdt:P136 ?g. FILTER(?g NOT IN (wd:Q130232, wd:Q157443, wd:Q1257444, wd:Q645928)) ?film wdt:P136 ?g; wikibase:sitelinks ?links. FILTER(?links > 70) ?film wdt:P31 wd:Q11424; wdt:P345 ?imdb. FILTER(?film != ?seed) } GROUP BY ?imdb ?links ORDER BY DESC(?n) DESC(?links) LIMIT 80`;
+  const qGen = `SELECT ?imdb ?links (COUNT(DISTINCT ?g) AS ?n) WHERE { VALUES ?s { ${vals} } ?seed wdt:P345 ?s; wdt:P136 ?g. FILTER(?g NOT IN (wd:Q130232, wd:Q157443, wd:Q1257444, wd:Q645928)) ?film wdt:P136 ?g; wikibase:sitelinks ?links. FILTER(?links > 70) VALUES ?clase { wd:Q11424 wd:Q5398426 } ?film wdt:P31 ?clase; wdt:P345 ?imdb. FILTER(?film != ?seed) } GROUP BY ?imdb ?links ORDER BY DESC(?n) DESC(?links) LIMIT 80`;
   const [dir, gen] = await Promise.all([sparql(qDir).catch(() => []), sparql(qGen).catch(() => [])]);
   const score = new Map<string, { pts: number; links: number }>();
   const add = (id: string, pts: number, links: string) => {
@@ -221,6 +261,7 @@ function sanaHits(raw: unknown): MovieHit[] {
     return [{
       id: h.id, title: h.title, year: typeof h.year === 'number' ? h.year : null, cast: typeof h.cast === 'string' ? h.cast : '',
       poster: typeof h.poster === 'string' && h.poster ? h.poster : null, kind: typeof h.kind === 'string' ? h.kind : 'Película',
+      tipo: h.tipo === 'serie' ? 'serie' : 'pelicula', ...(typeof h.anios === 'string' && h.anios ? { anios: h.anios } : {}),
     }];
   });
 }

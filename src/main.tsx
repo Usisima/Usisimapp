@@ -1,4 +1,4 @@
-import { StrictMode } from 'react';
+import { StrictMode, startTransition, useLayoutEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -50,15 +50,28 @@ function alinearFondo() {
 // La app se monta en el hueco de la animación (trazos ya dibujados) y no antes, para que montar React
 // no trabe el dibujo del logo; la pantalla se quita al terminar la animación (o, si montar tardara
 // más, en cuanto la app se pinte), sin alargarla esperando a nada más.
-const pintada = (window.splashHueco ?? Promise.resolve()).then(() => {
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <App />
-    </StrictMode>,
-  );
-  return new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
-});
-Promise.all([window.splashAnim ?? Promise.resolve(), pintada]).then(() => {
+// El montaje va en una transición: React lo reparte en trozos de pocos milisegundos y deja pasar los
+// fotogramas del fondo entre trozo y trozo, en vez de ocupar el hilo principal de una vez. `Montada`
+// avisa cuando el árbol ya está en el DOM.
+function Montada({ listo }: { listo: () => void }) {
+  useLayoutEffect(listo, [listo]);
+  return null;
+}
+const pintada = (window.splashHueco ?? Promise.resolve()).then(() => new Promise<void>((listo) => {
+  const raiz = createRoot(document.getElementById('root')!);
+  startTransition(() => {
+    raiz.render(
+      <StrictMode>
+        <App />
+        <Montada listo={listo} />
+      </StrictMode>,
+    );
+  });
+})).then(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+// Antes del fundido, un momento libre del hilo principal (efectos de Inicio, imágenes que llegan): así
+// la salida empieza sin trabajo pendiente. Como mucho 200 ms, solo si la app aún estaba ocupada.
+const libre = () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 200 }) : setTimeout(r, 0)));
+Promise.all([window.splashAnim ?? Promise.resolve(), pintada]).then(libre).then(() => {
   try { alinearFondo(); } catch { /* sin Web Animations: el fundido sigue, con el fondo un poco distinto */ }
   window.hideSplash?.();
 });
