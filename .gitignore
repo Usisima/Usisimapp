@@ -34,3 +34,6 @@ scripts/discos-transparentes.py
 # Configuración local de Firebase (variables VITE_FIREBASE_*)
 .env.local
 .env.*.local
+
+# Notas y PDFs personales (no se suben)
+/*.pdf
