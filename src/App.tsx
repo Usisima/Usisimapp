@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import Background from './components/Background';
 import BottomNav, { type Tab } from './components/BottomNav';
 import MiniPlayer, { loadNow, saveNow, type Now } from './components/MiniPlayer';
@@ -6,19 +6,9 @@ import SideMenu from './components/SideMenu';
 import Home from './pages/Home';
 import Search, { clearSearch } from './pages/Search';
 import Library from './pages/Library';
-import Lyrics from './pages/Lyrics';
-import Profile from './pages/Profile';
-import Peliculas from './pages/Peliculas';
-import Settings from './pages/Settings';
-import MatePage from './pages/MatePage';
-import MateriaPage from './pages/MateriaPage';
-import PdfViewer from './pages/PdfViewer';
-import Social from './pages/social/Social';
-import Legal from './pages/legal/Legal';
-import Calendario from './pages/Calendario';
 import { setPdfOpener, type PdfFuente } from './lib/pdf';
 import { SEMESTRES, pushMateriaReciente, type Materia } from './data/materias';
-import { MATES, type Mate } from './data/mates';
+import { MATES, cargarDetallesMates, type Mate } from './data/mates';
 import { type Item } from './data/mock';
 import { pushRecent, settingsStore, useSettings } from './data/profile';
 import { setBackFallback, useBackHandler } from './lib/back';
@@ -46,13 +36,53 @@ function sides(box: HTMLElement, full = false): CSSProperties {
   return full ? { left: 0, width: box.clientWidth, paddingLeft: l, paddingRight: r } : { left: l, width: box.clientWidth - l - r };
 }
 
-// Campus trae su visor 3D (three.js y trabajadores): va en su propio trozo, fuera del arranque. Se
-// descarga en segundo plano unos segundos después de abrir la app; ya cargado se usa directo, sin
-// Suspense, así al abrirlo no hay ni un fotograma vacío. Si se abre antes, Suspense sin relleno.
-type CampusTipo = typeof import('./pages/campus/Campus').default;
-let CampusListo: CampusTipo | null = null;
-const cargarCampus = () => import('./pages/campus/Campus').then((m) => { CampusListo = m.default; return m; });
-const CampusLazy = lazy(cargarCampus);
+// Páginas fuera del arranque: cada una va en su propio trozo y se descarga en segundo plano poco
+// después de abrir la app (precargarPaginas). Si se abre una que aún no llegó, changeTab espera a que
+// llegue antes de cambiar de pantalla: así nunca se desliza una página vacía. Diferida es un componente
+// fijo para cada página (no cambia de tipo al cargar, así React no la vuelve a montar) y, ya cargada,
+// dibuja la página directo; el Suspense de alrededor solo actúa si algo la pidiera antes de tiempo.
+interface Perezosa<P> { Diferida: ComponentType<P>; cargar: () => Promise<void>; lista: () => boolean }
+function perezosa<P extends object>(importar: () => Promise<{ default: ComponentType<P> }>): Perezosa<P> {
+  let Comp: ComponentType<P> | null = null;
+  let promesa: Promise<void> | null = null;
+  // Si falla (sin red en el navegador) se olvida la promesa: el siguiente intento la vuelve a pedir
+  const cargar = () => promesa ??= importar().then((m) => { Comp = m.default; }, (e) => { promesa = null; throw e; });
+  function Diferida(props: P) {
+    if (!Comp) use(cargar());
+    return Comp ? <Comp {...props} /> : null;
+  }
+  return { Diferida, cargar, lista: () => !!Comp };
+}
+// La página de un matemático y el campus usan su biografía y relaciones (cargadas aparte, mates.ts)
+const conDetalles = <M,>(m: Promise<M>) => Promise.all([m, cargarDetallesMates()]).then(([x]) => x);
+const Lyrics = perezosa(() => import('./pages/Lyrics'));
+const Profile = perezosa(() => import('./pages/Profile'));
+const Peliculas = perezosa(() => import('./pages/Peliculas'));
+const Settings = perezosa(() => import('./pages/Settings'));
+const MatePage = perezosa(() => conDetalles(import('./pages/MatePage')));
+const MateriaPage = perezosa(() => import('./pages/MateriaPage'));
+const PdfViewer = perezosa(() => import('./pages/PdfViewer'));
+const Social = perezosa(() => import('./pages/social/Social'));
+const Legal = perezosa(() => import('./pages/legal/Legal'));
+const Calendario = perezosa(() => import('./pages/Calendario'));
+// Campus trae su visor 3D (three.js y trabajadores): no se precarga; se descarga solo al abrirlo y,
+// una vez abierto, se queda montado (ver campusVisto abajo)
+const Campus = perezosa(() => conDetalles(import('./pages/campus/Campus')));
+const PEREZOSAS: Partial<Record<Tab, { cargar: () => Promise<void>; lista: () => boolean }>> = {
+  lyrics: Lyrics, profile: Profile, peliculas: Peliculas, settings: Settings, mate: MatePage, materia: MateriaPage,
+  pdf: PdfViewer, social: Social, legal: Legal, calendario: Calendario, campus: Campus,
+};
+// Orden de la precarga en segundo plano: lo que más se abre primero. El campus no va.
+const PRECARGA: Tab[] = ['mate', 'materia', 'calendario', 'lyrics', 'profile', 'peliculas', 'settings', 'pdf', 'social', 'legal'];
+function precargarPaginas() {
+  const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200));
+  const cola = [...PRECARGA];
+  const sigue = () => {
+    const t = cola.shift();
+    if (t) PEREZOSAS[t]!.cargar().catch(() => {}).finally(() => idle(sigue));
+  };
+  idle(sigue);
+}
 
 // Antes de soltar el deslizamiento: las imágenes que se ven de la página que entra, ya decodificadas.
 // Sin esto la página se pinta un fotograma sin ellas (decoding="async", loading="lazy" o los fondos
@@ -120,9 +150,19 @@ export default function App() {
 
   const upTab = useRef<Tab | null>(null); // la página que se abrió desde el reproductor (al regresar, baja)
   const desdePdf = useRef(false); // se regresa del visor de PDF: la materia vuelve a su bibliografía
+  const turno = useRef(0); // el último cambio pedido: uno que esperaba su página queda sin efecto
   const changeTab = (next: Tab, record = true, back = false, menu = false, up = false) => {
     const cur = tabRef.current;
+    const t = ++turno.current;
     if (next === cur) return;
+    // Página aún sin descargar: se cambia cuando llegue (ya montada y dibujable, sin cuadros vacíos)
+    const carga = PEREZOSAS[next];
+    if (carga && !carga.lista()) {
+      carga.cargar().then(() => {
+        if (t === turno.current) acciones.current.changeTab(next, record, back, menu, up);
+      }, (e) => console.warn(`No se pudo cargar «${next}»:`, e));
+      return;
+    }
     desdePdf.current = back && cur === 'pdf';
     // La búsqueda se conserva al abrir un resultado y volver; al irse a otra pantalla, se borra
     if (!KEEP_SEARCH.includes(next)) clearSearch();
@@ -180,13 +220,12 @@ export default function App() {
     return () => { vivo = false; cancelAnimationFrame(raf); };
   }, [hold, tab, mate]);
 
-  // Portadas de tus materias (ya) y de optativas, fotos de los matemáticos y visor 3D, en segundo plano
+  // Portadas de tus materias (ya) y de optativas, fotos de los matemáticos y visor 3D, en segundo
+  // plano; luego el código de las páginas que no van en el arranque y los detalles de los
+  // matemáticos. El campus no se precarga: se descarga solo al abrirlo.
   useEffect(() => {
     preloadMaterias(); preloadMates();
-    const t = setTimeout(() => {
-      const ir = () => { cargarCampus().catch(() => {}); };
-      if ('requestIdleCallback' in window) requestIdleCallback(ir, { timeout: 4000 }); else ir();
-    }, 5000);
+    const t = setTimeout(() => { precargarPaginas(); cargarDetallesMates().catch(() => {}); }, 2500);
     return () => clearTimeout(t);
   }, []);
 
@@ -208,13 +247,22 @@ export default function App() {
 
   // De un matemático a otro (relaciones): scroll en que se dejó cada uno, para volver ahí
   const trailScroll = useRef<number[]>([]);
-  const openMate = (m: Mate, up = false) => { setMateTrail([]); trailScroll.current = []; setMate(m); setNow({ kind: 'mate', mate: m }); changeTab('mate', true, false, false, up); };
+  // Abrir una página con contenido (matemático, materia) cuyo código aún no llegó: se espera antes de
+  // tocar el estado. Si no, cambiar mate o materia ya movería el scroll de la página actual (efecto de
+  // arriba) antes de que empiece el cambio de pantalla.
+  const cuandoLista = (t: Tab, f: () => void) => {
+    const carga = PEREZOSAS[t];
+    if (!carga || carga.lista()) { f(); return; }
+    const k = ++turno.current;
+    carga.cargar().then(() => { if (k === turno.current) f(); }, (e) => console.warn(`No se pudo cargar «${t}»:`, e));
+  };
+  const openMate = (m: Mate, up = false) => cuandoLista('mate', () => { setMateTrail([]); trailScroll.current = []; setMate(m); setNow({ kind: 'mate', mate: m }); changeTab('mate', true, false, false, up); });
   // temaId: abrir la materia directamente en un tema de su temario (desde «temas recientes» o favoritos)
   const [temaId, setTemaId] = useState<string | undefined>();
   // PDF abierto en el visor (desde la bibliografía de una materia)
   const [pdf, setPdf] = useState<PdfFuente | null>(null);
   useEffect(() => setPdfOpener((f) => { setPdf(f); changeTab('pdf'); }));
-  const openMateria = (m: Materia, up = false, tema?: string) => { setTemaId(tema); setMateria(m); setNow({ kind: 'materia', materia: m }); changeTab('materia', true, false, false, up); };
+  const openMateria = (m: Materia, up = false, tema?: string) => cuandoLista('materia', () => { setTemaId(tema); setMateria(m); setNow({ kind: 'materia', materia: m }); changeTab('materia', true, false, false, up); });
   // Tocar el reproductor lleva a la página de lo que muestra (si ya estás en ella, no hace nada)
   const openNow = (n: Now) => {
     if (n.kind === 'mate' && !(tab === 'mate' && mate.id === n.mate.id)) openMate(n.mate, true);
@@ -281,22 +329,18 @@ export default function App() {
       case 'home': return <Home onSelect={cb.select} onNavigate={cb.navigate} onOpenMate={cb.openMate} onOpenMateria={cb.openMateriaTema} />;
       case 'search': return <Search active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} />;
       case 'library': return <Library active={!leave} onOpenMateria={cb.openMateria} />;
-      case 'lyrics': return <Lyrics onSelect={cb.select} />;
-      case 'profile': return <Profile onNavigate={cb.navigate} />;
-      case 'peliculas': return <Peliculas />;
-      case 'settings': return <Settings onOpenLegal={cb.openLegal} />;
-      case 'mate': return <MatePage mate={leavingMate ?? mate} onOpenMate={cb.openRelated} />;
-      case 'materia': return <MateriaPage materia={materia} temaId={temaId} desdePdf={desdePdf.current} />;
-      case 'pdf': return <PdfViewer fuente={pdf} active={!leave} />;
-      case 'social': return <Social active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} onNavigate={cb.navigate} />;
-      case 'legal': return <Legal />;
-      case 'calendario': return <Calendario active={!leave} onOpenMateria={cb.openMateria} />;
-      case 'campus': {
-        // La forma se decide al entrar y se mantiene mientras siga montada (cambiarla la remontaría)
-        campusModo.current ??= CampusListo ? 'directo' : 'lazy';
-        return campusModo.current === 'directo' && CampusListo ? <CampusListo active={!leave} />
-          : <Suspense fallback={null}><CampusLazy active={!leave} /></Suspense>;
-      }
+      case 'lyrics': return <Suspense fallback={null}><Lyrics.Diferida onSelect={cb.select} /></Suspense>;
+      case 'profile': return <Suspense fallback={null}><Profile.Diferida onNavigate={cb.navigate} /></Suspense>;
+      case 'peliculas': return <Suspense fallback={null}><Peliculas.Diferida /></Suspense>;
+      case 'settings': return <Suspense fallback={null}><Settings.Diferida onOpenLegal={cb.openLegal} /></Suspense>;
+      case 'mate': return <Suspense fallback={null}><MatePage.Diferida mate={leavingMate ?? mate} onOpenMate={cb.openRelated} /></Suspense>;
+      case 'materia': return <Suspense fallback={null}><MateriaPage.Diferida materia={materia} temaId={temaId} desdePdf={desdePdf.current} /></Suspense>;
+      case 'pdf': return <Suspense fallback={null}><PdfViewer.Diferida fuente={pdf} active={!leave} /></Suspense>;
+      case 'social': return <Suspense fallback={null}><Social.Diferida active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} onNavigate={cb.navigate} /></Suspense>;
+      case 'legal': return <Suspense fallback={null}><Legal.Diferida /></Suspense>;
+      case 'calendario': return <Suspense fallback={null}><Calendario.Diferida active={!leave} onOpenMateria={cb.openMateria} /></Suspense>;
+      // El campus se dibuja fuera de las páginas (ver abajo): aquí solo queda el hueco para la transición
+      case 'campus': return <div className="campus-hueco" />;
     }
   };
   // Elemento de cada página guardado mientras no cambien sus props: React reconoce el mismo objeto y no
@@ -305,7 +349,7 @@ export default function App() {
   // deslizamiento y rehacer ahí Inicio o Biblioteca enteras se comía ese fotograma. Las páginas
   // siguen actualizándose solas con sus almacenes (useSyncExternalStore / estado propio).
   const cache = useRef(new Map<string, { deps: unknown[]; el: ReactNode }>());
-  const campusModo = useRef<'directo' | 'lazy' | null>(null);
+  const campusVisto = useRef(false);
   const cached = (k: string, t: Tab, leave: boolean, leavingMate?: Mate) => {
     const deps: unknown[] = t === 'mate' ? [leave, leavingMate ?? mate]
       : t === 'materia' ? [leave, materia, temaId, desdePdf.current]
@@ -325,7 +369,9 @@ export default function App() {
   // Lo guardado de las páginas que ya no están se suelta
   const vivas = new Set(shown.map(({ t, leave }) => keyOf(t, leave ? leaving!.mate : mate)));
   for (const k of cache.current.keys()) if (!vivas.has(k)) cache.current.delete(k);
-  if (!vivas.has('campus')) campusModo.current = null;
+  // Campus: una vez abierto se queda montado y en pausa al salir, para no volver a cargar el 3D al regresar
+  if (tab === 'campus' && !campusVisto.current) campusVisto.current = true;
+  const campusActivo = tab === 'campus' && !(leaving && leaving.tab === 'campus');
 
   return (
     <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}`}>
@@ -340,7 +386,9 @@ export default function App() {
           <div key={keyOf(t)} ref={pageRef} className={`page-anim enter ${dir}${hold ? ' hold' : ''}`}>{cached(keyOf(t), t, false)}</div>
         ))}
       </main>
-      {now && tab !== 'pdf' && <MiniPlayer now={now} onOpen={openNow} />}
+      {/* Ya descargado al llegar aquí (changeTab espera a su código): se dibuja directo */}
+      {campusVisto.current && <Suspense fallback={null}><Campus.Diferida active={campusActivo} onOpenMate={cb.openMate} /></Suspense>}
+      {now && tab !== 'pdf' && tab !== 'campus' && <MiniPlayer now={now} onOpen={openNow} />}
       <BottomNav active={tab} onChange={(t) => changeTab(t)} />
       <SideMenu onNavigate={(t) => changeTab(t, true, false, true)} />
     </div>

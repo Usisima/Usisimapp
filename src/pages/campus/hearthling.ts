@@ -4,30 +4,30 @@
 // conversar…, que el pack reducido de los matemáticos no trae. Un módulo aparte evita mezclar los dos
 // packs en el mismo estado global. Si cambia core.ts, conviene traer aquí el mismo cambio.
 import * as THREE from "three";
+import { bytesDeBase64, leerPack } from "../../lib/hearthling/packBin";
 
-// Pack del campus (scripts de Ukishima99 → public/campus/pack.json, con la mitad de cuadros clave)
-export const PACK_URL = `${import.meta.env.BASE_URL}campus/pack.json`;
+// Pack del campus (scripts de Ukishima99, con la mitad de cuadros clave), pasado a binario con
+// scripts/pack-bin.mjs (fuente: extras/packs/campus-pack.json)
+export const PACK_URL = `${import.meta.env.BASE_URL}campus/pack.bin`;
 export const validPack = (p) => !!(p && p.format === 2 && p.sexes && p.models);
 
 export let pack = null;
 let loading = null;
 // Si falla la descarga (sin red, 404) se olvida la promesa: la próxima llamada lo vuelve a intentar
 export function loadPack() {
-  loading ??= fetch(PACK_URL)
-    .then((r) => { if (!r.ok) throw new Error(`pack.json: HTTP ${r.status}`); return r.json(); })
+  loading ??= leerPack(PACK_URL)
     .then((p) => (pack = validPack(p) ? p : null))
     .catch((e) => { console.warn("Pack de modelos:", e); loading = null; return null; });
   return loading;
 }
 
-// ───────────── Modelos: base64 → vóxeles ─────────────
+// ───────────── Modelos: vóxeles (ya en bytes en el pack binario; base64 en el JSON) ─────────────
 const decoded = new Map();
 export function modelMatrices(id) {
   if (!id) return [];
   if (!decoded.has(id)) {
     decoded.set(id, normalizePieces((pack.models[id] || []).map((m) => {
-      const bin = atob(m.v), v = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i);
+      const v = typeof m.v === "string" ? bytesDeBase64(m.v) : m.v;
       return { name: m.n, pos: m.p, v };
     })));
   }
@@ -410,9 +410,8 @@ const SWAP = new THREE.Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0
 const animCache = new Map();
 function decodeAnim(a) {
   if (animCache.has(a)) return animCache.get(a);
-  const bin = atob(a.d), u8 = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  const d = new Int16Array(u8.buffer);
+  // Pack binario: ya es un Int16Array; pack en JSON o animación suelta (extras/animlab): base64
+  const d = typeof a.d === "string" ? new Int16Array(bytesDeBase64(a.d).buffer) : a.d;
   const bones = {};
   let o = 0;
   for (const [name, constant] of a.bones) { bones[name] = { o, constant }; o += (constant ? 1 : a.frames) * a.per; }

@@ -1,9 +1,14 @@
-import data from './matematicos.json';
+import { useSyncExternalStore } from 'react';
+import data from 'virtual:mates/ligeros';
 import { DISC_COLORS, DISC_ORDER, discBlur, hueKey } from './discos';
 
 // Matemáticos traídos de Ukishima99: datos y biografía y el estado del modelo (piezas y colores)
 // para el visor 3D, con ropa acorde a su época. Las fotos están en public/mates/<id>.webp y se
 // generan con extras/fotos.
+// Los datos salen de matematicos.json en dos partes (plugin de vite.config.ts): lo ligero va en el
+// arranque y la biografía, obras, relaciones y teoremas (≈ 670 KB) se cargan aparte con
+// cargarDetallesMates(). Hasta entonces esos campos están vacíos ([]); App espera a que lleguen antes
+// de abrir la página de un matemático o el campus, y Buscar suma los teoremas cuando están.
 export interface Mate {
   id: string;
   name: string;
@@ -30,7 +35,7 @@ export interface Mate {
 }
 
 /** formula: texto Unicode (x^{2}, a_{n}); latex: la misma en LaTeX, para la pizarra (KaTeX);
- *  fuente: dirección de la página de donde sale (se enlaza al pie de su ficha). */
+ *  fuente: dirección de la página de donde sale (solo referencia: la ficha ya no la muestra). */
 export interface Teorema { nombre: string; año?: string; enunciado: string; formula?: string; latex?: string; importancia?: string; fuente?: string }
 
 export type TipoObra = 'libro' | 'articulo' | 'manuscrito' | 'carta' | 'conferencia';
@@ -55,8 +60,8 @@ export const TIPO_GRUPO: Record<TipoRelacion, string> = {
 
 // Orden alfabético (sin distinguir mayúsculas, acentos ni signos: «al-Juarismi» va con la A).
 // A cada uno le toca un disco por posición a lo largo de los discos ordenados por color (sin la caja
-// vacía, los grises ni los apagados: hay 89 vivos para 83 matemáticos): su pill lleva esa portada
-// desenfocada y el muro recorre el arcoíris seguido.
+// vacía, los grises ni los apagados: hay 89 vivos para 113 matemáticos, así que algunos se repiten
+// entre vecinos): su pill lleva esa portada desenfocada y el muro recorre el arcoíris seguido.
 function hslHex(h: number, s: number, l: number) {
   const k = (n: number) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
   const f = (n: number) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))));
@@ -83,8 +88,32 @@ export const MATES: Mate[] = (data as Mate[]).slice()
   .sort((a, b) => byName.compare(a.name, b.name))
   .map((m, i, all) => {
     const disc = COLORED[Math.round(all.length > 1 ? (i * (COLORED.length - 1)) / (all.length - 1) : 0)];
-    return { ...m, color: tame(DISC_COLORS[disc]), blur: discBlur(disc) };
+    return { ...m, bio: [], relaciones: [], obras: [], color: tame(DISC_COLORS[disc]), blur: discBlur(disc) };
   });
+
+/* ---------- Biografía, obras, relaciones y teoremas: aparte del arranque ---------- */
+
+type Detalle = Pick<Mate, 'bio' | 'obras' | 'relaciones' | 'teoremas'>;
+let detalles: Promise<void> | null = null;
+let detallesListos = false;
+const avisos = new Set<() => void>();
+/** Carga los detalles y los pone en cada Mate (los mismos objetos de MATES). Si falla, se puede volver a pedir. */
+export function cargarDetallesMates(): Promise<void> {
+  return detalles ??= import('virtual:mates/detalle').then(({ default: d }) => {
+    const todos = d as Record<string, Partial<Detalle>>;
+    for (const m of MATES) {
+      const x = todos[m.id];
+      if (!x) continue;
+      m.bio = x.bio ?? []; m.obras = x.obras ?? []; m.relaciones = x.relaciones ?? []; m.teoremas = x.teoremas;
+    }
+    detallesListos = true;
+    avisos.forEach((f) => f());
+  }, (e) => { detalles = null; throw e; });
+}
+export const hayDetallesMates = () => detallesListos;
+const suscribir = (f: () => void) => { avisos.add(f); return () => { avisos.delete(f); }; };
+/** true cuando ya están los detalles (vuelve a renderizar al llegar). */
+export const useDetallesMates = () => useSyncExternalStore(suscribir, hayDetallesMates);
 
 const BY_ID = new Map(MATES.map((m) => [m.id, m]));
 export const mateById = (id: string) => BY_ID.get(id);

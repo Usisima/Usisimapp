@@ -52,3 +52,16 @@ Se interrumpió por el límite de uso (se restablece a las 4:30 pm). Repartida p
 
 ## social
 - Terminar la parte social para que funcione en el APK (Google en el APK: ID de cliente web en .env.local + SHA-1 de android/app/debug.keystore en Firebase; cap sync; probar flujo).
+
+## Estado a las 17:30 (límite de uso hasta las 9:30 pm)
+Terminados: nucleo, diseno, biblioteca, materia, perfil, social, legal. tsc limpio.
+Cortados por el límite (retomar con SendMessage, su trabajo está guardado):
+- campus: portar el campus de Ukishima99; crear public/campus/portada.webp (800×330, ≤60 KB), rellenar campus.css, borrar src/pages/campus/_chk/.
+- pagina-mate: brillo de modelos, quitar fuentes, confirmación de favoritos, matemáticos nuevos (iba por la cabecera de MatePage y el CSS).
+- pagina-inicio: BuscadorMusica/BuscadorPeliculas arriba de HomeSongs/HomeMovies, onPin en SongDetail, BotonesCancion/BotonesArtista en FavMusicDetail.
+Pendientes menores: perfil → iconosMusica.tsx reexporta de Icons.tsx (ojo: allí llevan width/height 24);
+orquestador → npm install @capacitor/share@^9, npx cap sync android, npm run build; luego agente rendimiento.
+
+## Para rendimiento (decidido con el usuario)
+- NO precargar el campus de fondo: carga solo al abrirlo.
+- Pasar a binario public/campus/pack.json (4,7 MB) y public/mates/pack.json (6 MB); recortar el de mates a lo que usa (como hizo campus).

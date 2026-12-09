@@ -128,6 +128,12 @@ strong.hp-name { display: block; font-size: 19px; overflow: hidden; text-overflo
 .mv-detail-card.fm-detail img, .mv-detail-card.fm-detail > i { aspect-ratio: 1; }
 .mv-detail-card.fm-round img, .mv-detail-card.fm-round > i { border-radius: 50%; }
 .fm-detail .mv-detail-btns { margin-top: 12px; }
+/* ♥ / Seguir y ★ de MusicaGustos como chips con texto (.mu-btn es un círculo de 34 px en perfil.css) */
+.fm-detail .fm-gustos .chip.mu-btn { width: auto; height: auto; display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-pill); padding: 7px 14px; color: inherit; }
+.fm-detail .fm-gustos .chip.mu-btn svg { width: 16px; height: 16px; }
+.fm-detail .fm-gustos .chip.mu-like.on svg { color: #ff5a7a; }
+.fm-detail .fm-gustos .chip.mu-fav.on svg { color: #ffc93c; }
+.fm-detail .fm-gustos + .mv-detail-btns { margin-top: 4px; }
 
 /* Favoritos sin nada: aviso centrado (como los de Canciones y Películas) con la estrella en grande */
 .home-favs-empty .home-star { color: var(--accent); position: static; width: 52px; height: 52px; margin-bottom: 6px; box-shadow: none; background: color-mix(in srgb, var(--accent) 16%, transparent); }

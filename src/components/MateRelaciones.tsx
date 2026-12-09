@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { TIPO_GRUPO, TIPO_LABEL, mateById, mateImg, type Mate, type Relacion, type TipoRelacion } from '../data/mates';
 import { rich } from '../lib/rich';
+import { blurVar } from './mateTinte';
 
 // Relaciones de un matemático en su página: la fila «Conectado con» de la biografía y la pestaña
 // Relaciones, agrupada por tipo. Las de matemáticos de la lista abren su página.
@@ -19,7 +20,7 @@ function Face({ mate, name }: { mate?: Mate; name: string }) {
  *  lo da la clase (--d): rel-sq en las relaciones, stage-sq en el escenario sin modelo. */
 export function MiniCover({ mate, className = 'rel-sq' }: { mate: Mate; className?: string }) {
   return (
-    <span className={`mate-sq ${className}`} style={{ '--c': mate.color, '--blur': mate.blur ? `url("${mate.blur}")` : 'none' } as CSSProperties}>
+    <span className={`mate-sq ${className}`} style={{ '--c': mate.color, '--blur': blurVar(mate.blur) } as CSSProperties}>
       <span className="mate-sq-cover">
         <span className="mate-sq-fig"><img src={mateImg(mate)} alt="" decoding="async" /></span>
       </span>

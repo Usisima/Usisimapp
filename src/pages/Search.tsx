@@ -1,7 +1,7 @@
 import { Fragment, useDeferredValue, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject, type TouchEvent } from 'react';
 import { CloseIcon, SearchIcon } from '../components/Icons';
 import MateWall from '../components/MateWall';
-import { MATES, mateImg, type Mate, type Teorema } from '../data/mates';
+import { MATES, cargarDetallesMates, hayDetallesMates, mateImg, useDetallesMates, type Mate, type Teorema } from '../data/mates';
 import {
   BLOQUES, SEMESTRES, materiaColor, materiaImg, semestreOOptativa, useMaterias, type Materia,
 } from '../data/materias';
@@ -33,9 +33,14 @@ function titulo(s: string): Prepared {
   return n ? { text: p.text, words: [...p.words, n] } : p;
 }
 
-// Se arma la primera vez que se busca algo (no al abrir la app) y luego se reutiliza
+// Se arma la primera vez que se busca algo (no al abrir la app) y luego se reutiliza. Los teoremas
+// llegan con los detalles de los matemáticos (se cargan aparte): si aún no están, el índice se rehace
+// cuando lleguen.
 let index: Index | null = null;
+let indexConTemas = false;
 function getIndex(): Index {
+  if (index && !indexConTemas && hayDetallesMates()) index = null;
+  if (!index) { indexConTemas = hayDetallesMates(); if (!indexConTemas) cargarDetallesMates().catch(() => {}); }
   return index ??= {
     materias: [...SEMESTRES.flatMap((s) => s.materias), ...BLOQUES.flatMap((b) => b.materias)]
       .map((m) => ({ item: m, title: titulo(m.name), extra: m.clave ?? '' })),
@@ -164,6 +169,7 @@ export default function Search({ active = true, onOpenMate, onOpenMateria }: {
   const [open, setOpen] = useState<{ q: string; s: Set<Clave> }>({ q: '', s: new Set() });
   const { covers, custom } = useMaterias();
   const favs = useFavoritos();
+  const conTemas = useDetallesMates();
   const inputRef = useRef<HTMLInputElement>(null);
   const write = (v: string) => { lastQ = v; setQ(v); };
   const isFav = (m: Mate) => isFavMate(m.id, favs);
@@ -189,7 +195,8 @@ export default function Search({ active = true, onOpenMate, onOpenMateria }: {
     const idx = getIndex();
     const fav = (m: Mate) => isFavMate(m.id, favs);
     return { materias: buscar(idx.materias, sq), temas: buscar(idx.temas, sq), mates: buscar(idx.mates, sq, fav) };
-  }, [sq, favs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sq, favs, conTemas]);
 
   if (!fq) {
     // Los favoritos van primero (el resto conserva el orden alfabético)

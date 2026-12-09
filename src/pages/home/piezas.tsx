@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ChevronIcon, StarIcon } from '../../components/Icons';
 import MateSquare from '../../components/MateSquare';
 import MoviePoster from '../../components/MoviePoster';
+import { BotonesArtista, BotonesCancion } from '../../components/MusicaGustos';
 import { toggleFavArtista, toggleFavCancion, toggleFavMate, toggleFavMateria, useFavoritos, type FavArtista, type FavCancion } from '../../data/favoritos';
 import { materiaColor, materiaImg, useMaterias, type Materia } from '../../data/materias';
 import type { Mate } from '../../data/mates';
@@ -187,8 +188,9 @@ export function MovieRow({ list, porver, onOpen }: { list: Movie[]; porver?: boo
   );
 }
 
-// Vista pequeña de una canción o artista favorito: imagen, nombre y «Quitar de favoritos» (con el
-// globo de confirmación, como el reproductor); al artista se le puede pedir ver sus letras guardadas
+// Vista pequeña de una canción o artista favorito: imagen, nombre, sus marcas (♥ Me gusta / Seguir y
+// ★ favorito, de MusicaGustos) y «Quitar de favoritos». Quitar la ★ (con su botón o con el chip) pide
+// confirmar en el globo, como el reproductor; al artista se le puede pedir ver sus letras guardadas
 export function FavMusicDetail({ item, onClose, onLetras }: { item: FavCancion | FavArtista; onClose: () => void; onLetras?: () => void }) {
   const [shown, setShown] = useState(false);
   const closing = useRef<number>(0);
@@ -216,6 +218,15 @@ export function FavMusicDetail({ item, onClose, onLetras }: { item: FavCancion |
         {img ? <img src={img} alt="" /> : <i />}
         <b>{cancion ? item.title : item.name}</b>
         <small>{cancion ? item.artist : 'Artista favorito'}</small>
+        {/* La ★ encendida no se apaga directo: se intercepta su toque (fase de captura) y pide confirmar */}
+        <span className="mv-detail-btns fm-gustos" onClickCapture={(e) => {
+          const star = (e.target as Element).closest?.('.mu-fav.on');
+          if (!star) return;
+          e.stopPropagation();
+          pedir(star as HTMLElement, quitar);
+        }}>
+          {cancion ? <BotonesCancion c={item} etiquetas className="chip mu-btn" /> : <BotonesArtista a={item} etiquetas className="chip mu-btn" />}
+        </span>
         <span className="mv-detail-btns">
           {onLetras && <button type="button" className="chip" onClick={() => { onLetras(); close(); }}>Ver sus letras</button>}
           <button type="button" className="chip" onClick={(e) => pedir(e.currentTarget, quitar)}>Quitar de favoritos</button>
