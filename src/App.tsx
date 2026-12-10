@@ -392,9 +392,12 @@ export default function App() {
   // Campus: una vez abierto se queda montado y en pausa al salir, para no volver a cargar el 3D al regresar
   if (tab === 'campus' && !campusVisto.current) campusVisto.current = true;
   const campusActivo = tab === 'campus' && !(leaving && leaving.tab === 'campus');
+  // Visor de PDF a la vista (entrando, abierto o saliendo): clase en .app en vez de .app:has(.pdfv), que
+  // obligaba al navegador a revisar ese selector en cada cambio del DOM de toda la app
+  const conPdf = !!pdf && (tab === 'pdf' || leaving?.tab === 'pdf');
 
   return (
-    <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}`}>
+    <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}${conPdf ? ' con-pdf' : ''}`}>
       {fondo}
       <main className="content" ref={contentRef}>
         {shown.map(({ t, leave }) => leave ? (

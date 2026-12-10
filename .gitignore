@@ -37,3 +37,6 @@ scripts/discos-transparentes.py
 
 # Notas y PDFs personales (no se suben)
 /*.pdf
+
+# Grafo del proyecto (Graphify): se regenera en local
+graphify-out/

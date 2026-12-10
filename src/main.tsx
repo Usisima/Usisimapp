@@ -23,6 +23,16 @@ if (Capacitor.isNativePlatform()) {
   StatusBar.setBackgroundColor({ color: '#000000' }).catch(() => {});
 }
 
+// Fuentes de la interfaz pedidas ya, en un hueco libre entre fotogramas del dibujo del logo. Sin esto
+// se piden al montar la app (cuando el texto las usa por primera vez) y, al llegar, el navegador vuelve
+// a maquetar Inicio entero (font-display: swap) justo antes de quitar la pantalla de carga o durante
+// el fundido. load() con el texto por defecto solo baja el archivo latino de cada familia.
+if ('fonts' in document) {
+  const fuentes = () => ['1em "DM Sans"', '1em "Playfair Display"', '1em "DM Mono"']
+    .forEach((f) => { document.fonts.load(f).catch(() => {}); });
+  if ('requestIdleCallback' in window) requestIdleCallback(fuentes, { timeout: 600 }); else setTimeout(fuentes, 100);
+}
+
 
 // Pantalla de carga (index.html): se quita cuando terminan el dibujo del logo y el primer pintado de
 // la app (dos fotogramas tras montar), así no asoma una página a medio dibujar.
@@ -30,7 +40,11 @@ if (Capacitor.isNativePlatform()) {
 // en pausa. Antes de fundir, cada animación del fondo de la app se pone en el mismo instante que su
 // pareja de la pantalla de carga: al desvanecerse esta, el fondo no cambia ni un píxel y solo
 // aparecen los elementos de Inicio.
-declare global { interface Window { splashAnim?: Promise<void>; splashHueco?: Promise<void>; splashFin?: Promise<void>; hideSplash?: () => void } }
+declare global { interface Window { splashAnim?: Promise<void>; splashHueco?: Promise<void>; splashFin?: Promise<void>; hideSplash?: () => void; splashJs?: () => void; prepSplash?: () => void } }
+
+// El código de la app ya se evaluó (este módulo es el último del arranque): la pantalla de carga
+// empieza a dibujar el logo en el siguiente fotograma, sin competir con la evaluación
+window.splashJs?.();
 
 function alinearFondo() {
   const nombre = (a: Animation) => (a as CSSAnimation).animationName;
@@ -57,7 +71,41 @@ function Montada({ listo }: { listo: () => void }) {
   useLayoutEffect(listo, [listo]);
   return null;
 }
+// Imágenes de la primera pantalla de Inicio (las <img> y los fondos url(...) que llegan por estilo en
+// línea, como --blur) decodificadas antes del fundido: si no, aparecen de golpe a media salida o se
+// decodifican en su primer fotograma. Como mucho `max` ms: una que tarda no retiene la pantalla.
+function primeraPantalla(max: number): Promise<unknown> {
+  const root = document.getElementById('root');
+  if (!root) return Promise.resolve();
+  const vh = window.innerHeight, tareas: Promise<unknown>[] = [], vistas = new Set<string>();
+  const visible = (el: Element) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < vh && r.height > 0; };
+  const decodificar = (src: string) => {
+    if (!src || vistas.has(src) || tareas.length >= 32) return;
+    vistas.add(src);
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    tareas.push(img.decode().catch(() => {}));
+  };
+  for (const img of root.querySelectorAll('img')) {
+    if (img.getAttribute('src') && visible(img)) decodificar(img.currentSrc || img.src);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>('[style*="url("]')) {
+    if (!visible(el)) continue;
+    for (const m of (el.getAttribute('style') ?? '').matchAll(/url\(["']?([^"')]+)["']?\)/g)) decodificar(m[1]);
+  }
+  if (!tareas.length) return Promise.resolve();
+  return Promise.race([Promise.all(tareas), new Promise((r) => setTimeout(r, max))]);
+}
+const fotogramas = (n: number) => new Promise<void>((r) => {
+  const paso = () => (n-- > 0 ? requestAnimationFrame(paso) : r());
+  paso();
+});
+
 const pintada = (window.splashHueco ?? Promise.resolve()).then(() => new Promise<void>((listo) => {
+  // La pantalla de carga deja de tapar del todo (a la vista es igual): lo que se monte debajo se
+  // rasteriza y decodifica ya, no en el primer fotograma del fundido
+  window.prepSplash?.();
   const raiz = createRoot(document.getElementById('root')!);
   startTransition(() => {
     raiz.render(
@@ -67,11 +115,30 @@ const pintada = (window.splashHueco ?? Promise.resolve()).then(() => new Promise
       </StrictMode>,
     );
   });
-})).then(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
-// Antes del fundido, un momento libre del hilo principal (efectos de Inicio, imágenes que llegan): así
-// la salida empieza sin trabajo pendiente. Como mucho 200 ms, solo si la app aún estaba ocupada.
-const libre = () => new Promise<void>((r) => ('requestIdleCallback' in window ? requestIdleCallback(() => r(), { timeout: 200 }) : setTimeout(r, 0)));
+})).then(() => fotogramas(2))
+  // Inicio ya maquetado: sus imágenes visibles, decodificadas; luego dos fotogramas más para que la GPU
+  // termine de rasterizar la página con ellas (debajo del logo, que sigue encima)
+  .then(() => primeraPantalla(350)).then(() => fotogramas(2));
+// Antes del fundido, el hilo principal quieto de verdad: los efectos de Inicio, las tandas de sus
+// carruseles (IntersectionObserver → otro render) y las imágenes que llegan terminan antes de salir.
+// Se espera un hueco libre de al menos 10 ms (un fotograma sin trabajo); como mucho 400 ms en total.
+const libre = () => new Promise<void>((r) => {
+  if (!('requestIdleCallback' in window)) { setTimeout(r, 0); return; }
+  const fin = performance.now() + 400;
+  const mira = (d: IdleDeadline) => {
+    if (d.timeRemaining() >= 10 || performance.now() >= fin) r();
+    else requestIdleCallback(mira, { timeout: Math.max(1, fin - performance.now()) });
+  };
+  requestIdleCallback(mira, { timeout: 400 });
+});
+// El fondo de la app se reanuda (y se alinea con el de la pantalla de carga) dos fotogramas antes del
+// fundido, aún tapado: quitar html.splash-on recalcula los estilos de toda la app y, hecho en el mismo
+// fotograma que empieza la salida, se comía ese primer fotograma
 Promise.all([window.splashAnim ?? Promise.resolve(), pintada]).then(libre).then(() => {
+  document.documentElement.classList.remove('splash-on');
   try { alinearFondo(); } catch { /* sin Web Animations: el fundido sigue, con el fondo un poco distinto */ }
+  return fotogramas(2);
+}).then(() => {
+  try { alinearFondo(); } catch { /* ídem */ }
   window.hideSplash?.();
 });

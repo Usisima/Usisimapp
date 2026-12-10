@@ -1,0 +1,13 @@
+# Lo que Graphify no indexa: binarios, recursos pesados y código generado
+android/
+public/
+dist/
+extras/
+node_modules/
+scripts/campus/*.schem
+scripts/campus/*.zonas.json
+*.bin
+*.webp
+*.png
+*.jpg
+*.pdf

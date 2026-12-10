@@ -20,6 +20,12 @@ export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario 
     return tema ? grupoDe(tema) : null;
   };
   const [open, setOpen] = useState<Set<string>>(() => new Set());
+  // Grupos cuyo contenido ya se dibujó: cada uno se monta la primera vez que se abre (plegados no se
+  // ven y dibujar de golpe todas las piezas con sus fórmulas trababa la entrada de la pestaña). Ya
+  // montado se queda, para que plegar y desplegar después no rehaga nada.
+  const [montados, setMontados] = useState<Set<string>>(() => new Set());
+  const raf = useRef(new Set<number>()); // despliegues pendientes (uno por grupo tocado)
+  useEffect(() => { const pend = raf.current; return () => pend.forEach(cancelAnimationFrame); }, []);
   const [flash, setFlash] = useState(temaId);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -28,7 +34,7 @@ export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario 
   useEffect(() => {
     if (!temaId || !listo) return;
     const g = grupoDePieza(temaId);
-    if (g) setOpen((s) => new Set(s).add(g));
+    if (g) { setMontados((s) => (s.has(g) ? s : new Set(s).add(g))); setOpen((s) => new Set(s).add(g)); }
     setFlash(temaId);
     let raf = 0, espera = 0;
     const go = () => {
@@ -62,7 +68,18 @@ export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario 
     ...unidades.filter((u) => porGrupo.has(u.n)).map((u) => ({ k: u.n, num: u.n, titulo: u.t })),
     ...(porGrupo.has(MAS) ? [{ k: MAS, num: '+', titulo: 'Más material' }] : []),
   ];
-  const toggle = (k: string) => setOpen((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x; });
+  const alternar = (k: string) => setOpen((s) => { const x = new Set(s); if (x.has(k)) x.delete(k); else x.add(k); return x; });
+  // Primera vez: se monta el contenido (aún plegado) y se despliega dos fotogramas después, ya dibujado,
+  // así el despliegue anima desde el principio (igual que la solución de cada pieza)
+  const toggle = (k: string) => {
+    if (montados.has(k)) { alternar(k); return; }
+    setMontados((s) => new Set(s).add(k));
+    const r = requestAnimationFrame(() => {
+      const r2 = requestAnimationFrame(() => { raf.current.delete(r2); setOpen((s) => new Set(s).add(k)); });
+      raf.current.delete(r); raf.current.add(r2);
+    });
+    raf.current.add(r);
+  };
 
   return (
     <div className="tm-temario mp-clase" ref={ref}>
@@ -79,11 +96,13 @@ export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario 
             </div>
             <div className="tm-body" inert={!on}>
               <div>
-                <div className="tm-piezas">
-                  {temas.map((tema) => (
-                    <TemaPiezas key={tema.id} m={m} tema={tema} foco={flash} conTitulo={temas.length > 1 || tema.titulo !== titulo} />
-                  ))}
-                </div>
+                {montados.has(k) && (
+                  <div className="tm-piezas">
+                    {temas.map((tema) => (
+                      <TemaPiezas key={tema.id} m={m} tema={tema} foco={flash} conTitulo={temas.length > 1 || tema.titulo !== titulo} />
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </section>

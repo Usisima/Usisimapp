@@ -17,6 +17,12 @@
         position: fixed; inset: 0; z-index: 1000; background: #000; overflow: hidden;
         transition: opacity .6s cubic-bezier(.4, 0, .2, 1) .18s;
       }
+      /* Preparada para salir (main.tsx, al empezar a montar la app): casi opaca. Con opacidad 1 la capa
+         tapa del todo a la app y el navegador ni rasteriza ni decodifica las imágenes de lo que queda
+         debajo (está oculto): lo hacía todo en el primer fotograma del fundido, y ahí se trababa la
+         salida. Con .999 no se distingue a la vista, pero Inicio se rasteriza y decodifica antes, con el
+         logo encima. Sin transición: el cambio es inmediato. */
+      #splash.prep { opacity: .999; transition: none; }
       #splash.out { opacity: 0; pointer-events: none; }
       /* Capas ya listas antes del fundido: si se crearan al empezar, el primer fotograma de la salida
          tendría que volver a dibujar la pantalla entera (el tirón al pasar a Inicio) */
@@ -69,10 +75,11 @@
       #splash svg.sp-logo { display: block; width: 100%; overflow: visible; }
       #splash svg.sp-relleno { position: absolute; inset: 0; opacity: 0; will-change: opacity; }
       #splash svg.sp-relleno path { fill: #fff; }
-      #splash svg.sp-trazo { will-change: opacity; }
+      /* El brillo va en la capa entera de los trazos y no en cada trazo: así la GPU lo aplica una vez
+         por fotograma al componer, en vez de rasterizar cinco desenfoques cada vez que avanza el dibujo */
+      #splash svg.sp-trazo { will-change: opacity; filter: drop-shadow(0 0 5px rgba(255,255,255,.35)); }
       #splash .lp {
         fill: rgba(255,255,255,0); stroke: #fff; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round;
-        filter: drop-shadow(0 0 5px rgba(255,255,255,.35));
       }
       /* El nombre: quieto, sin animación (fuente del sistema: así no cambia de letra cuando carga DM Sans) */
       #splash .sp-name {
@@ -142,10 +149,14 @@
       paths.forEach(function (p, i) { trazos = Math.max(trazos, (DELAYS[i] || 0) + (DURS[i] || 1.2)); });
       end = trazos + FADE + 0.3;
       var trazo = document.querySelector("#splash .sp-trazo"), relleno = document.querySelector("#splash .sp-relleno");
-      // Empieza ya, en el primer fotograma: es lo primero que se pinta y no espera a que cargue la app.
-      // La app se descarga mientras tanto, pero no se monta hasta `splashHueco` (los trazos ya
-      // dibujados), y lo pesado de fondo (fotos, visor 3D, páginas) espera a `splashFin`.
-      var started = new Promise(function (go) { requestAnimationFrame(function () { go(); }); });
+      // Empieza en el primer fotograma después de que se ejecute el código de la app (main.tsx llama a
+      // splashJs al evaluarse): evaluar el paquete ocupa el hilo principal unas decenas de ms y el
+      // dibujo de los trazos (stroke-dashoffset) corre en ese mismo hilo, así que si coincidieran el
+      // trazo se frenaría. Si el código tarda (servidor de desarrollo), empieza igual a los 450 ms.
+      // La app no se monta hasta `splashHueco` (los trazos ya dibujados), y lo pesado de fondo (fotos,
+      // visor 3D, páginas) espera a `splashFin`.
+      var jsListo = new Promise(function (r) { window.splashJs = r; setTimeout(r, 450); });
+      var started = jsListo.then(function () { return new Promise(function (go) { requestAnimationFrame(function () { go(); }); }); });
       var quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (quieto) { relleno.style.opacity = 1; trazo.style.opacity = 0; end = 0.6; }
       started.then(function () { if (quieto) return;
@@ -166,11 +177,13 @@
       // aguanta mejor un fotograma largo). Sin animación, enseguida.
       window.splashHueco = quieto ? Promise.resolve() : tras(trazos);
       var finListo; window.splashFin = new Promise(function (r) { finListo = r; });
+      window.prepSplash = function () { if (s.isConnected && !s.classList.contains("out")) s.classList.add("prep"); };
       // Fundido: primero el logo y el nombre, y enseguida la capa entera, que deja ver la app debajo
       // (su fondo ya va en el mismo instante que este: solo aparecen los elementos de Inicio)
       window.hideSplash = function () {
         if (!s.isConnected || s.classList.contains("out")) return;
         document.documentElement.classList.remove("splash-on");
+        s.classList.remove("prep"); // el fundido parte de .999 con su transición de siempre
         s.classList.add("out");
         setTimeout(function () { s.remove(); finListo(); }, 900);
       };

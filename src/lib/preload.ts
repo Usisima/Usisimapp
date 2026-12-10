@@ -69,9 +69,19 @@ export function preloadMaterias() {
   const mine = () => misMaterias().forEach((m) => { warmCover(materiaImg(m)); const b = materiaBlur(m); if (b) warmCover(b); });
   mine();
   // Las fotos borrosas de todos los discos (fondo de las píldoras de matemáticos y materias en Inicio,
-  // Buscar, Biblioteca y el reproductor): son diminutas (~200 KB todas) y van antes que lo demás
-  for (const m of MATES) if (m.blur) warmCover(m.blur);
-  trasArranque(() => DISC_COLORS.forEach((_, i) => { const b = discBlur(i); if (b) warmCover(b); }));
+  // Buscar, Biblioteca y el reproductor): son diminutas (~200 KB todas) y van antes que lo demás de
+  // fondo, pero ya sin la pantalla de carga: pedir ~110 archivos a la vez mientras se monta Inicio
+  // le quitaba hilo principal al montaje y al fundido. Las que Inicio enseña ya las pide su CSS.
+  // En tandas de 24 por hueco libre: pedirlas todas de una vez era una tarea de ~50 ms (con el
+  // procesador de un teléfono medio) justo cuando Inicio queda a la vista
+  trasArranque(() => {
+    const blurs = [...MATES.map((m) => m.blur), ...DISC_COLORS.map((_, i) => discBlur(i))].filter((b): b is string => !!b);
+    const tanda = () => {
+      for (let n = 0; n < 24 && blurs.length; n++) warmCover(blurs.shift()!);
+      if (blurs.length) whenIdle(tanda, 500);
+    };
+    tanda();
+  });
   subscribeMaterias(mine);
 
   const queue = [...new Set(BLOQUES.flatMap((b) => b.materias.map((m) => materiaImg(m))))];

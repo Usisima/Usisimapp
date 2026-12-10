@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { BackIcon, StarIcon } from '../components/Icons';
 import MateriaTemario from '../components/MateriaTemario';
 import MateriaClase from '../components/MateriaClase';
@@ -40,8 +40,14 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const t = useTemario(m.id);
   const a = useAvance(m.id);
   const ORDEN = ordenDe(m.id);
-  const [tabPedida, setTab] = useState<Tab>(desdePdf ? 'biblio' : 'temario');
+  const [tabPedida, setTabPanel] = useState<Tab>(desdePdf ? 'biblio' : 'temario');
   const tab = ORDEN.includes(tabPedida) ? tabPedida : 'temario';
+  // La pestaña marcada (píldora y botón activo) cambia al instante al tocar; el panel, en una
+  // transición: si es la primera vez que se abre (portadas, KaTeX…), React lo dibuja en trozos y
+  // la píldora se desliza sin tirones mientras tanto
+  const [marcaPedida, setMarca] = useState<Tab>(tabPedida);
+  const marca = ORDEN.includes(marcaPedida) ? marcaPedida : 'temario';
+  const setTab = (k: Tab) => { setMarca(k); setTabPanel(k); };
   const visto = useRef(desdePdf ? `${m.id}|${temaId}` : ''); // al volver del PDF no se reinicia
   const [foco, setFoco] = useState(temaId); // tema pedido; se olvida al cambiar de pestaña
   const tabsMark = useRef<HTMLDivElement>(null);
@@ -100,8 +106,8 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
 
   // Con las pestañas ya pegadas arriba, la nueva empieza desde su inicio
   const go = (k: Tab) => {
-    setTab(k);
-    setFoco(undefined);
+    setMarca(k);
+    startTransition(() => { setTabPanel(k); setFoco(undefined); });
     const r = falta();
     if (!r) return;
     stopScroll(r.box);
@@ -144,11 +150,11 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
           <b className="mp-mini-name">{m.name}</b>
         </div>
         {/* Una píldora del color de la materia se desliza bajo la pestaña elegida */}
-        <nav className="mate-tabs mp-tabs" role="tablist" style={{ '--ti': ORDEN.indexOf(tab), '--tn': ORDEN.length } as CSSProperties}>
+        <nav className="mate-tabs mp-tabs" role="tablist" style={{ '--ti': ORDEN.indexOf(marca), '--tn': ORDEN.length } as CSSProperties}>
           <span className="mp-tab-ind" aria-hidden />
           {tabs.filter(([k]) => ORDEN.includes(k)).map(([k, label, n]) => (
-            <button key={k} id={`mp-tab-${k}`} role="tab" aria-selected={tab === k} aria-controls={`mp-panel-${k}`}
-              className={tab === k ? 'on' : ''} {...tapProps(() => go(k))}>
+            <button key={k} id={`mp-tab-${k}`} role="tab" aria-selected={marca === k} aria-controls={`mp-panel-${k}`}
+              className={marca === k ? 'on' : ''} {...tapProps(() => go(k))}>
               {label}{n != null && <small>{n}</small>}
             </button>
           ))}

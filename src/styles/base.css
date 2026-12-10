@@ -658,7 +658,7 @@ textarea.ss-q { padding: var(--field-pad); }
 /* Texto legible sobre los blur muy claros */
 .mc-name, .materia-pill small, .mini-open .mini-info, .mp-hero { text-shadow: 0 1px 3px rgba(0, 0, 0, .45); }
 /* La sombra del menú lateral escondido asoma por el borde izquierdo y se nota sobre las páginas blancas */
-.app:has(.pdfv) .side-menu:not(.open) .sm-panel { box-shadow: none; }
+.app.con-pdf .side-menu:not(.open) .sm-panel { box-shadow: none; } /* con-pdf: lo pone App.tsx */
 @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } } /* lo usan mate.css y materia.css */
 
 /* Contador de mensajes sin leer en «Amigos» del menú lateral */
