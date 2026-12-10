@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Motor del campus 3D (traído de Ukishima99: create() de www/js/campus.js y www/js/recorrido.js).
-// La Casa de la Unión con los matemáticos de Usisima como residentes que pasean, se sientan y conversan.
+// La Casa de la Unión con los matemáticos de UsisiMath como residentes que pasean, se sientan y conversan.
 // · Vista: órbita alrededor de la casa (1 dedo gira; 2 dedos desplazan o acercan), corte por pisos,
 //   tocar a un residente lo selecciona y la cámara lo sigue.
 // · Desde un residente: primera persona (detrás de su cabeza, se mira arrastrando) y, al alejar,

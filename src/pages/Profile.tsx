@@ -9,10 +9,10 @@ import MoviePoster from '../components/MoviePoster';
 import { BackIcon, GearIcon } from '../components/Icons';
 import { goBack } from '../lib/back';
 
-// «En Usisima desde marzo de 2026»; sin fecha válida (datos viejos o dañados) no se muestra
+// «En UsisiMath desde marzo de 2026»; sin fecha válida (datos viejos o dañados) no se muestra
 function desde(since: number) {
   const d = new Date(since);
-  return Number.isNaN(d.getTime()) ? '' : `En Usisima desde ${d.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}`;
+  return Number.isNaN(d.getTime()) ? '' : `En UsisiMath desde ${d.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}`;
 }
 
 // Perfil: foto y nombre (se editan en Ajustes), un resumen y tus muros de letras y películas.

@@ -4,7 +4,7 @@ import { CloseIcon } from '../../components/Icons';
 import { bloquear, mensajeDeError, type Persona } from '../../data/social';
 import { useSheet } from '../../lib/sheet';
 
-// Denunciar a alguien: se explica qué pasó y se abre un correo ya escrito al responsable de Usisima
+// Denunciar a alguien: se explica qué pasó y se abre un correo ya escrito al responsable de UsisiMath
 // con el uid denunciado y, si viene del chat, el id del chat. Después se ofrece bloquear.
 const CORREO = 'gmz_crz@outlook.com';
 
@@ -30,7 +30,7 @@ export default function Denunciar({ persona, chatId, onClose, onBloqueado }: {
       'Qué pasó:',
       texto.trim() || '(sin explicación)',
     ].filter((l) => l !== null).join('\n');
-    location.href = `mailto:${CORREO}?subject=${encodeURIComponent('Denuncia en Usisima')}&body=${encodeURIComponent(cuerpo)}`;
+    location.href = `mailto:${CORREO}?subject=${encodeURIComponent('Denuncia en UsisiMath')}&body=${encodeURIComponent(cuerpo)}`;
     setEnviada(true);
   };
   const bloquearla = async () => {
@@ -57,7 +57,7 @@ export default function Denunciar({ persona, chatId, onClose, onBloqueado }: {
           </>
         ) : (
           <>
-            <p className="muted">Si no se abrió tu correo, escribe a <b className="sc-correo">{CORREO}</b> con el asunto «Denuncia en Usisima» y este dato: {persona.uid}{chatId ? ` (chat ${chatId})` : ''}.</p>
+            <p className="muted">Si no se abrió tu correo, escribe a <b className="sc-correo">{CORREO}</b> con el asunto «Denuncia en UsisiMath» y este dato: {persona.uid}{chatId ? ` (chat ${chatId})` : ''}.</p>
             {bloqueado ? (
               <p className="sc-ok">Bloqueaste a {persona.nombre}: ya no son amigos y no podrá escribirte ni agregarte.</p>
             ) : (

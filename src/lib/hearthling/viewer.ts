@@ -300,9 +300,14 @@ export function warmViewer(sample: unknown) {
         if (faltan.length) console.warn(`Visor: faltan en el pack (${sex}):`, faltan.join(' '));
       }
     }
+    // Contexto WebGL, personaje de muestra y shaders, cada uno en su propio rato libre: juntos eran una
+    // sola tarea de ~400 ms (con el procesador de un teléfono medio) unos segundos después de abrir la
+    // app, que congelaba Inicio si se estaba usando
     await idle();
     const { r, scene, cam } = getStage();
+    await idle();
     const m = H.buildCharacter(sample);
+    await idle();
     scene.add(m);
     r.compile(scene, cam);
     scene.remove(m);

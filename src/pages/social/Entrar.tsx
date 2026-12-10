@@ -10,7 +10,7 @@ const SIN_NOMBRE = 'Usuario'; // el nombre que trae el perfil mientras no se pon
 const sinGoogle = () => faltaConfig().includes('VITE_GOOGLE_WEB_CLIENT_ID');
 
 // Entrar o crear la cuenta (correo y contraseña, o con Google) y recuperar la contraseña. La cuenta
-// solo sirve para lo social: lo demás de Usisima sigue guardado en el teléfono. Con Google, si la
+// solo sirve para lo social: lo demás de UsisiMath sigue guardado en el teléfono. Con Google, si la
 // cuenta es nueva, el nombre y la aceptación se piden después (AceptarTerminos).
 export default function Entrar() {
   const { name } = useProfile();
@@ -63,7 +63,7 @@ export default function Entrar() {
     <div className="sc-entrar">
       <p className="muted sc-intro">
         Con una cuenta tus amigos te encuentran por tu código, ven lo que decidas mostrar y pueden escribirte.
-        Lo demás de Usisima sigue guardado solo en tu teléfono.
+        Lo demás de UsisiMath sigue guardado solo en tu teléfono.
       </p>
       {modo !== 'recuperar' && (
         <div className="chips sc-modos" role="tablist">

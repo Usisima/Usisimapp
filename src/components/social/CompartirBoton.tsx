@@ -90,7 +90,7 @@ function HojaCompartir({ item, onClose, onAbrirSocial }: { item: Compartible; on
       )}
       {s.amigos.length === 0 ? (
         <div className="sc-vacio">
-          <p className="muted">Aún no tienes amigos en Usisima. Agrégalos con su código en «Amigos».</p>
+          <p className="muted">Aún no tienes amigos en UsisiMath. Agrégalos con su código en «Amigos».</p>
           {onAbrirSocial && <button type="button" className="ss-btn" onClick={() => { hoja.close(); onAbrirSocial(); }}>Ir a Amigos</button>}
         </div>
       ) : (

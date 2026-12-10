@@ -19,7 +19,7 @@ const EDADES: { id: Exclude<EdadElegida, null>; label: string }[] = [
   { id: 'menor-13', label: 'Menor de 13' },
 ];
 
-export const MENSAJE_MENOR_13 = 'Lo sentimos: para tener cuenta necesitas 13 años o más. Todo lo demás de Usisima (materias, letras, películas, matemáticos) funciona igual sin cuenta.';
+export const MENSAJE_MENOR_13 = 'Lo sentimos: para tener cuenta necesitas 13 años o más. Todo lo demás de UsisiMath (materias, letras, películas, matemáticos) funciona igual sin cuenta.';
 
 /** ¿Se puede crear la cuenta con lo elegido? Devuelve el error para mostrar, o null. */
 export function errorAceptacion(edad: EdadElegida, acepto: boolean): string | null {
@@ -70,7 +70,7 @@ export function HojaLegal({ id, onClose }: { id: DocLegal; onClose: () => void }
     <div ref={hoja.sheetRef} className={`${hoja.className} sc-hoja`}>
       <div ref={hoja.headRef} className="ss-head">
         <button className="ss-btn ss-close" type="button" aria-label="Cerrar" onClick={hoja.close}><CloseIcon /></button>
-        <b className="ss-title">Usisima</b>
+        <b className="ss-title">UsisiMath</b>
       </div>
       <div className="ss-body sc-legal"><DocumentoLegal id={actual} onAbrirDoc={setActual} /></div>
     </div>,

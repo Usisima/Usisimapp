@@ -1,0 +1,315 @@
+/* =====================================================================================
+   Bienvenida de la primera vez (src/pages/bienvenida/). Dueño: agente diseno.
+   Se importa en main.tsx después de campus.css y antes de tipografia.css.
+   Índice: 1. Capa y pantallas · 2. Cabecera · 3. Perfil · 4. Cuenta · 5. Pie · 6. Mapa
+           7. Hojas del mapa · 8. Hoja de cuenta · 9. Movimiento reducido
+   Android: las ~50 filas .bv-mat no llevan blur propio (tinte semitransparente) y la única
+   animación es transform/opacity de las dos pantallas.
+   ===================================================================================== */
+
+/* ---------- 1. Capa y pantallas ---------- */
+/* Encima de la app (contenido 1, barra 2) pero por debajo de las hojas con portal a .app
+   (.songs-sheet: 30), como HojaLegal. Sin transform ni filter: la hoja de cuenta vive dentro.
+   En escritorio se queda del ancho del teléfono, como .app. */
+.bv {
+  /* Colores de los estados del mapa (también los usa la leyenda) */
+  --bv-ok: var(--accent);
+  --bv-ok-rgb: 30, 215, 96;
+  --bv-cur: #ffc24a;
+  --bv-cur-rgb: 255, 194, 74;
+  --bv-fade: 32px;                       /* alto del desvanecido del pie */
+
+  position: fixed; top: 0; bottom: 0; left: 0; right: 0; z-index: 25;
+  max-width: 480px; margin-inline: auto; overflow: hidden;
+  background: rgba(0, 0, 0, .35);        /* velo suave: se sigue viendo el fondo animado */
+  color: var(--text);
+}
+
+.bv-pantalla {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  transition: transform .32s var(--ease), opacity .32s var(--ease), visibility 0s linear 0s;
+  will-change: transform;
+}
+/* La pantalla oculta deja de pintarse al terminar la salida (visibility con retraso) */
+.bv.paso-1 .bv-p2 { transform: translateX(40%); opacity: 0; pointer-events: none; }
+.bv.paso-2 .bv-p1 { transform: translateX(-25%); opacity: 0; pointer-events: none; }
+.bv.paso-1 .bv-p2, .bv.paso-2 .bv-p1 {
+  visibility: hidden;
+  transition: transform .32s var(--ease), opacity .32s var(--ease), visibility 0s linear .32s;
+}
+
+.bv-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  padding: calc(var(--safe-top) + 28px) var(--sp-page) calc(var(--bv-fade) + 16px);
+  scrollbar-width: none;
+}
+.bv-scroll::-webkit-scrollbar { display: none; }
+
+/* ---------- 2. Cabecera ---------- */
+.bv-head { display: flex; flex-direction: column; align-items: flex-start; }
+.bv-atras { margin: -6px 0 12px -2px; padding: 6px 2px; font-size: var(--fs-sm); }
+.bv-atras:active { opacity: .6; }
+.bv-paso {
+  font-size: var(--fs-xs); font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--muted);
+}
+.bv-titulo {
+  margin: 6px 0 8px; font-family: var(--font-serif); font-size: var(--fs-hero); font-weight: 700;
+  line-height: 1.15; letter-spacing: -.005em;
+}
+.bv .bv-sub { line-height: 1.45; }
+
+/* ---------- 3. Perfil ---------- */
+.bv-perfil.glass {
+  display: flex; align-items: center; gap: 14px; margin-top: 22px;
+  padding: var(--sp-card); border-radius: var(--r-xl);
+}
+.bv-foto { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; }
+.bv-foto:active { opacity: .8; }
+.bv-foto-cam {
+  position: absolute; right: -3px; bottom: -3px; width: 24px; height: 24px; border-radius: 50%;
+  display: grid; place-items: center; font-style: normal;
+  background: rgba(40, 40, 40, .92); border: 1px solid var(--glass-border); /* sin blur: es diminuta */
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
+}
+.bv-foto-cam svg { width: 14px; height: 14px; }
+.bv-perfil-datos { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.bv-nombre { display: flex; flex-direction: column; gap: 2px; }
+.bv-nombre > span { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.bv-nombre-in {
+  width: 100%; padding: 4px 0 6px; font: inherit; font-size: var(--fs-lg); font-weight: 600; color: var(--text);
+  background: transparent; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .18); border-radius: 0;
+  outline: none; transition: border-color .15s; user-select: text;
+}
+.bv-nombre-in:focus { border-bottom-color: var(--accent); }
+.bv-nombre-in::placeholder { color: var(--placeholder); font-weight: 400; }
+.bv-perfil-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.bv-perfil-btns .chip { padding: 5px 12px; font-size: 12.5px; backdrop-filter: none; }
+.bv-error { display: block; font-size: var(--fs-meta); line-height: 1.4; color: var(--danger-text); }
+
+/* ---------- 4. Cuenta ---------- */
+.bv-cuenta.glass { margin-top: 14px; padding: var(--sp-card); border-radius: var(--r-xl); }
+.bv-cuenta-t {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  font-size: var(--fs-sub); font-weight: 700;
+}
+.bv-opcional {
+  padding: 2px 8px; border: 1px solid rgba(255, 255, 255, .22); border-radius: var(--radius-pill);
+  font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 600; letter-spacing: .02em; color: var(--muted);
+}
+.bv-cuenta-txt { margin: 8px 0 10px; font-size: var(--fs-sm); line-height: 1.45; }
+.bv-cuenta-usos { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.bv-cuenta-usos li { display: flex; align-items: flex-start; gap: 8px; font-size: var(--fs-sm); line-height: 1.35; }
+.bv-cuenta-usos li::before {
+  content: ''; flex: none; width: 6px; height: 6px; margin-top: .5em; border-radius: 50%; background: var(--accent);
+}
+.bv-cuenta .bv-cuenta-nota { margin-top: 12px; font-size: var(--fs-meta); line-height: 1.45; }
+.bv-cuenta-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.bv-cuenta-btns .ss-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0;
+  min-height: var(--ctl-h-lg); padding: 0 12px; white-space: nowrap;
+}
+.bv-cuenta-btns .ss-btn:disabled { opacity: .6; }
+.bv-btn-google svg { flex: none; width: 18px; height: 18px; }
+.bv-cuenta-ok { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: var(--fs-sm); font-weight: 600; }
+.bv-cuenta-ok::before {
+  content: '✓'; flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 12px; font-weight: 800; color: var(--accent); background: rgba(var(--bv-ok-rgb), .16);
+}
+.bv-cuenta .bv-error { margin: 10px 2px 0; }
+
+/* ---------- 5. Pie ---------- */
+/* Se monta sobre el final de lo que se desplaza: la franja de arriba es un desvanecido que no
+   roba toques (pointer-events solo en sus botones) */
+.bv-pie {
+  position: relative; flex: none; margin-top: calc(-1 * var(--bv-fade));
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: var(--bv-fade) var(--sp-page) calc(var(--safe-bottom) + 12px);
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, .82) var(--bv-fade));
+  pointer-events: none;
+}
+.bv-pie > * { pointer-events: auto; }
+.bv-seguir { width: 100%; min-height: var(--ctl-h-lg); font-size: var(--fs-body); }
+.bv-omitir { align-self: center; padding: 10px 16px; font-size: var(--fs-sm); text-align: center; }
+.bv-omitir:active { opacity: .6; }
+.bv-pie .bv-nota { font-size: var(--fs-xs); line-height: 1.4; text-align: center; }
+
+/* ---------- 6. Mapa ---------- */
+/* Leyenda: la muestra repite la marca de cada estado (vacía, llena, anillo con punto) */
+.bv-leyenda { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
+.bv-leyenda li { display: flex; align-items: center; gap: 6px; font-size: var(--fs-meta); color: var(--muted); }
+.bv-leyenda li::before {
+  content: ''; flex: none; width: 12px; height: 12px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, .35); background-clip: padding-box;
+}
+.bv-leyenda li[data-estado="cursada"]::before { background-color: var(--bv-ok); border-color: var(--bv-ok); }
+.bv-leyenda li[data-estado="cursando"]::before {
+  border-color: var(--bv-cur); background-image: radial-gradient(circle, var(--bv-cur) 0 2px, transparent 2.5px);
+}
+
+/* Atajo «¿En qué semestre vas?»: una sola tarjeta de vidrio; sus chips sin blur propio */
+.bv-voy.glass { display: block; margin-top: 20px; padding: 14px var(--sp-card) 12px; border-radius: var(--r-lg); }
+.bv-voy-t { display: block; font-size: var(--fs-h3); font-weight: 700; }
+.bv-voy-chips.chips {
+  margin: 0 calc(-1 * var(--sp-card)); padding: 10px var(--sp-card); scroll-padding-inline: var(--sp-card);
+  overscroll-behavior-x: contain;
+}
+.bv-voy-chips .chip { flex: none; backdrop-filter: none; }
+.bv-voy .bv-voy-nota { display: block; font-size: var(--fs-meta); line-height: 1.4; }
+
+/* Bloques de semestre. Son 8 bloques altos dentro de una lista que se desplaza: en Android un
+   backdrop-filter de ese tamaño cuesta en cada cuadro del scroll, así que van SIN blur, con un tinte
+   claro y el borde del vidrio (se ven igual de «vidrio» sobre el fondo animado). */
+.bv-mapa { display: flex; flex-direction: column; gap: var(--sp-card); margin-top: 20px; }
+.bv-sem.glass {
+  padding: var(--sp-card); border-radius: var(--r-xl);
+  background: rgba(255, 255, 255, .06); backdrop-filter: none; box-shadow: none;
+}
+.bv-sem-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.bv-sem-num {
+  flex: none; min-width: 34px; font-family: var(--font-serif); font-size: 36px; font-weight: 800; line-height: 1;
+  color: rgba(var(--bv-ok-rgb), .7); font-variant-numeric: lining-nums tabular-nums; text-align: center;
+}
+.bv-sem-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bv-sem-t { margin: 0; font-size: var(--fs-sub); font-weight: 700; line-height: 1.2; }
+.bv .bv-sem-n { font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bv-sem-todo.chip { flex: none; padding: 5px 12px; font-size: 12.5px; backdrop-filter: none; }
+
+/* Cuadrícula: una columna en móvil estrecho, dos desde ~380 px */
+.bv-mats { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+
+/* Tarjeta de materia (el li trae --c-rgb, color del disco) */
+.bv-mat-w { position: relative; min-width: 0; }
+.bv-mat {
+  width: 100%; height: 100%; min-height: 72px; display: flex; align-items: center; gap: 10px;
+  padding: 10px 34px 10px 10px; /* a la derecha, sitio para el «⋯» */
+  border-radius: var(--r-md);
+  background-color: rgba(var(--c-rgb, 128, 128, 128), .12); border: 1px solid rgba(var(--c-rgb, 128, 128, 128), .25);
+  transition: background-color .15s, border-color .15s, transform .15s var(--ease);
+}
+.bv-mat:active { transform: scale(.98); }
+.bv-mat[data-estado="cursada"] { background-color: rgba(var(--bv-ok-rgb), .16); border-color: rgba(var(--bv-ok-rgb), .55); }
+.bv-mat[data-estado="cursando"] {
+  background-color: rgba(var(--bv-cur-rgb), .13); border: 1.5px dashed rgba(var(--bv-cur-rgb), .7);
+}
+.bv-mat-disco { width: 52px; height: 52px; border-radius: var(--r-xs); }
+
+.bv-mat-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bv-mat-nombre {
+  font-size: var(--fs-row); font-weight: 600; line-height: 1.25;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.bv-mat-nota {
+  font-size: var(--fs-xs); color: var(--muted); line-height: 1.3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.bv-mat-estado { font-size: var(--fs-xs); font-weight: 600; color: rgba(255, 255, 255, .45); }
+.bv-mat[data-estado="cursada"] .bv-mat-estado { color: var(--bv-ok); }
+.bv-mat[data-estado="cursando"] .bv-mat-estado { color: var(--bv-cur); }
+
+/* Marca: vacía (sin marcar), llena con check (llevada) o anillo con punto lleno (en curso).
+   Sin animación continua. */
+.bv-mat-marca {
+  flex: none; align-self: flex-end; width: 22px; height: 22px; border-radius: 50%;
+  display: grid; place-items: center; font-style: normal;
+  border: 2px solid rgba(255, 255, 255, .35); background-clip: padding-box; color: var(--on-accent);
+  transition: background-color .15s, border-color .15s;
+}
+.bv-mat-marca svg { width: 14px; height: 14px; stroke-width: 3; }
+.bv-mat[data-estado="cursada"] .bv-mat-marca { background-color: var(--bv-ok); border-color: var(--bv-ok); }
+.bv-mat[data-estado="cursando"] .bv-mat-marca {
+  border-color: var(--bv-cur); background-image: radial-gradient(circle, var(--bv-cur) 0 4px, transparent 4.5px);
+}
+
+/* «⋯»: área de toque de 40 px (icon-btn), arriba a la derecha y tenue */
+.icon-btn.bv-mat-mas {
+  position: absolute; top: 0; right: 0; width: 36px; height: 40px;
+  font-size: 18px; font-weight: 700; line-height: 1; letter-spacing: 1px; color: rgba(255, 255, 255, .55);
+}
+
+/* Casilla vacía de optativa: mismo tamaño que la tarjeta, punteada y transparente */
+.bv-ranura-w { min-width: 0; }
+.bv-ranura {
+  width: 100%; height: 100%; min-height: 72px; display: flex; align-items: center; gap: 10px; padding: 10px;
+  border-radius: var(--r-md); background-color: transparent; border: 1.5px dashed rgba(255, 255, 255, .28);
+  transition: background-color .15s, border-color .15s, transform .15s var(--ease);
+}
+.bv-ranura:active { transform: scale(.98); background-color: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .45); }
+.bv-ranura-plus {
+  flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .06); font-size: 30px; font-weight: 300; line-height: 1; color: rgba(255, 255, 255, .75);
+}
+.bv-ranura-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bv-ranura-txt b { font-size: var(--fs-row); font-weight: 600; }
+.bv-ranura-txt small.muted { font-size: var(--fs-xs); line-height: 1.3; }
+
+/* «+ Agregar otra»: secundario, centrado en su celda */
+.bv-mas-w { display: grid; place-items: center; min-height: 72px; }
+.bv-mas {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 12px;
+  background: none; transition: opacity .15s;
+}
+.bv-mas:active { opacity: .6; }
+.bv-mas-c {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  border: 1.5px dashed rgba(255, 255, 255, .3); font-size: 28px; font-weight: 300; line-height: 1; color: rgba(255, 255, 255, .7);
+}
+.bv .bv-mas-txt { font-size: var(--fs-xs); }
+
+/* ---------- 7. Hojas del mapa (con portal a .bv: quedan encima de las pantallas y su pie) ---------- */
+/* Texto de arriba de las dos hojas: a la izquierda y sin el relleno grande de la hoja de cuenta */
+.bv-hoja-opt .bv-hoja-msg, .bv-hoja-mover .bv-hoja-msg { align-items: flex-start; padding: 0 2px; text-align: left; }
+
+/* Elegir optativa (como AddOptativaSheet de Biblioteca) */
+.bv-opt-bloques.chips { flex-wrap: nowrap; padding: 0; overscroll-behavior-x: contain; }
+.bv-opt-bloques .chip { flex: none; backdrop-filter: none; }
+.bv-hoja-opt .bv-opt-nota { margin-top: -4px; font-size: var(--fs-meta); }
+.bv-hoja-opt .bv-opt-buscar { margin: 10px 0; }
+.bv-hoja-opt .bv-opt-lista { margin-bottom: 40vh; } /* el teclado tapa la parte de abajo */
+.bv-hoja-opt .bv-opt-item { width: 100%; min-height: 60px; text-align: left; }
+.bv-hoja-opt .bv-opt-item > span:not(.bv-opt-disco) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bv-hoja-opt .bv-opt-disco { display: block; flex: 0 0 44px; width: 44px; height: 44px; border-radius: var(--r-xs); }
+.bv-hoja-opt .bv-opt-disco img { width: 100%; height: 100%; flex: none; border-radius: 0; object-fit: contain; }
+.bv-hoja-opt .bv-opt-item.in-sem { opacity: .55; }
+/* Aquí .on es «Ya está» (no «quitar» como en Biblioteca): verde suave en vez de rojo */
+.bv-hoja-opt .ao-tag.on { background: rgba(var(--bv-ok-rgb), .16); color: var(--bv-ok); }
+.bv-hoja-opt .bv-opt-vacio { padding: 24px 8px; text-align: center; line-height: 1.45; }
+
+/* Opciones de una materia: estado, mover de semestre, volver al plan, cambiar o quitar */
+.bv-op-t {
+  margin: 14px 0 0; font-family: var(--font-sans); font-size: var(--fs-xs); font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+}
+.bv-hoja-mover .bv-op-nota { margin-top: -6px; font-size: var(--fs-meta); }
+.bv-op-estados.chips, .bv-op-sems.chips { flex-wrap: wrap; overflow: visible; padding: 0; }
+.bv-op-estados .chip, .bv-op-sems .chip { backdrop-filter: none; }
+.bv-op-estados .chip.active[data-estado="cursando"] { background: var(--bv-cur); color: #1a1200; }
+.bv-op-estados .chip.active[data-estado="no"] { background: rgba(255, 255, 255, .85); color: #000; }
+.bv-op-sems .chip.bv-op-plan { border-style: dashed; border-color: rgba(var(--bv-ok-rgb), .6); }
+.bv-op-volver { width: 100%; min-height: var(--ctl-h-lg); }
+.bv-op-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.bv-op-btns .ss-btn { min-height: var(--ctl-h-lg); }
+.bv-op-quitar { color: var(--danger-text); border-color: rgba(255, 138, 128, .35); background: rgba(220, 60, 60, .12); }
+
+/* ---------- 8. Hoja de cuenta (reutiliza .songs-sheet, .ss-* y las .sc-* de social.css) ---------- */
+.bv-hoja-msg {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 24px 8px; text-align: center; line-height: 1.45;
+}
+.bv-hoja-msg.sc-cargando { flex-direction: row; justify-content: center; }
+.bv-hoja-msg .ss-btn { width: 100%; }
+.bv-hoja-listo {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 28px 8px; text-align: center; line-height: 1.45;
+}
+.bv-hoja-listo b { font-size: var(--fs-lg); }
+.bv-hoja-listo .ss-btn { width: 100%; min-height: var(--ctl-h-lg); margin-top: 10px; font-size: var(--fs-body); }
+
+/* ---------- 9. Movimiento reducido: solo fundido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .bv-pantalla { transition: opacity .2s ease, visibility 0s linear 0s; will-change: auto; }
+  .bv.paso-1 .bv-p2, .bv.paso-2 .bv-p1 { transform: none; transition: opacity .2s ease, visibility 0s linear .2s; }
+  .bv-mat, .bv-mat:active { transition: background-color .15s, border-color .15s; transform: none; }
+  .bv-ranura, .bv-ranura:active { transition: background-color .15s, border-color .15s; transform: none; }
+}

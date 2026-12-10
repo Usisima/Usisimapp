@@ -1,4 +1,4 @@
-# Usisima
+# UsisiMath
 
 App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora, sigue el estilo de Spotify (inicio, buscar, biblioteca, mini‑reproductor), con contenido de ejemplo en `src/data/mock.ts`.
 
@@ -11,7 +11,7 @@ App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora
 │   ├── data/         datos de ejemplo
 │   └── styles/       base.css + un .css por página
 ├── android/          proyecto nativo generado por Capacitor
-├── scripts/          dev-device.mjs (live reload en el teléfono)
+├── scripts/          dev-device.mjs (live reload en el teléfono), dev-ambos.mjs (dev normal + limpio)
 ├── capacitor.config.ts
 └── .github/workflows/android.yml   (compila y publica el APK)
 ```
@@ -22,6 +22,11 @@ App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora
 |---|---|
 | `npm run dev` | Servidor en `http://localhost:5173` y en la IP local (ábrelo en el navegador del celular, misma Wi‑Fi). Recarga al guardar. |
 | `npm run dev:device` | Igual, pero además apunta la app nativa a ese servidor: instala la app una vez (`npx cap run android` o Android Studio) y cada cambio se ve al instante en el teléfono. |
+
+| `npm run dev:limpio` | Segunda instancia en `http://localhost:5174` (y la IP local) para probar como instalación nueva: en **cada carga** de la página borra todo lo guardado en ese origen (localStorage, sessionStorage, cookies, IndexedDB —incluida la sesión de Firebase—, Cache Storage y service workers) antes de arrancar la app, y sirve todo con `Cache-Control: no-store`. Así se ve siempre la bienvenida de la primera vez. También al recargar por un cambio guardado. |
+| `npm run dev:ambos` | Levanta los dos a la vez (5173 normal y 5174 limpio) con la salida marcada `[normal]`/`[limpio]`; Ctrl+C cierra los dos. |
+
+> El modo limpio solo existe en el servidor de desarrollo (`vite --mode limpio`): `npm run dev`, el build y el APK no cambian. Como cada origen (puerto) tiene su propio almacenamiento, borrar en 5174 no toca lo guardado en 5173.
 
 > Después de usar `dev:device`, ejecuta `npm run cap:sync` antes de generar una versión normal, para que la app vuelva a usar los archivos empaquetados.
 
@@ -35,5 +40,5 @@ App móvil con **Vite + React + TypeScript + Capacitor**. La interfaz, por ahora
 
 Cada push a `main` ejecuta GitHub Actions y publica en **Releases** dos APK (*debug*, se instalan activando "apps de origen desconocido"):
 
-- **Usisima.apk**: la app con la web empaquetada.
-- **Usisima-dev.apk** ("Usisima Dev", se instala junto a la otra): al abrirla pide la IP de tu PC. Con `npm run dev` corriendo en el PC (misma Wi‑Fi), carga ese servidor y se recarga en vivo al guardar cambios, sin Android Studio. Recuerda la última IP; para cambiarla o reconectar, cierra la app por completo y vuelve a abrirla. La pantalla de conexión está en `dev-connect/index.html`.
+- **UsisiMath.apk**: la app con la web empaquetada.
+- **UsisiMath-dev.apk** ("UsisiMath Dev", se instala junto a la otra): al abrirla pide la IP de tu PC. Con `npm run dev` corriendo en el PC (misma Wi‑Fi), carga ese servidor y se recarga en vivo al guardar cambios, sin Android Studio. Recuerda la última IP; para cambiarla o reconectar, cierra la app por completo y vuelve a abrirla. La pantalla de conexión está en `dev-connect/index.html`.

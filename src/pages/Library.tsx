@@ -36,7 +36,10 @@ function notaBloque(b: Bloque, llevas: number) {
 // Sin filtro: obligatorias + las optativas que metiste en cada semestre.
 // «Obligatorias» quita esas optativas (las portadas se recorren a su nuevo sitio).
 // «Optativas» cambia a otra sección: el catálogo de optativas por bloque.
-function armarGrupos(filtro: Filtro, orden: Orden, agrupar: boolean, added: { id: string; semestre: number }[], fq: string): Group[] {
+// Las obligatorias van en el semestre en que las llevas (movidas: las que adelantaste o atrasaste).
+function armarGrupos(
+  filtro: Filtro, orden: Orden, agrupar: boolean, added: { id: string; semestre: number }[], movidas: Record<string, number>, fq: string,
+): Group[] {
   const q = fq.trim();
   const where = new Map(added.map((a) => [a.id, a.semestre]));
   const bloqueGroups = (): Group[] => BLOQUES.map((b) => ({
@@ -49,11 +52,12 @@ function armarGrupos(filtro: Filtro, orden: Orden, agrupar: boolean, added: { id
   }));
   // withExtra: las optativas que metiste aparecen también en su semestre (y los semestres vacíos
   // muestran el hueco para añadir una)
+  const obligatorias = SEMESTRES.flatMap((s) => s.materias.map((m) => ({ m, sem: movidas[m.id] ?? s.semestre })));
   const semGroups = (withExtra: boolean): Group[] => SEMESTRES.map((s) => {
     const extra = !withExtra ? [] : added
       .filter((a) => a.semestre === s.semestre && optativa(a.id))
       .map((a) => ({ m: optativa(a.id).m, tag: 'Optativa' }));
-    const all: Item[] = [...s.materias.map((m) => ({ m })), ...extra];
+    const all: Item[] = [...obligatorias.filter((o) => o.sem === s.semestre).map(({ m }) => ({ m })), ...extra];
     const creditos = creditosDe(all);
     return {
       key: `S${s.semestre}`, title: s.titulo, note: creditos ? `${creditos} créditos` : undefined,
@@ -175,7 +179,7 @@ function MateriaCard({ item: { m, tag }, lista, editing, fav, lazy, covers, cust
 }
 
 export default function Library({ active = true, onOpenMateria }: { active?: boolean; onOpenMateria?: (m: Materia) => void }) {
-  const { filtro, orden, agrupar, vista, added, covers, custom } = useMaterias();
+  const { filtro, orden, agrupar, vista, added, movidas, covers, custom } = useMaterias();
   const favs = useFavoritos().materias;
   const lista = vista === 'lista';
   const opt = filtro === 'optativas';
@@ -201,7 +205,7 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
   const gridRef = useRef<HTMLDivElement>(null);
   // Las portadas se reacomodan animadas al cambiar filtro, orden, seccionado u optativas; al buscar
   // la lista cambia al instante (cambiar de vista no se anima con FLIP: la lista entra con un fundido)
-  useFlip(gridRef, `${filtro}|${orden}|${agrupar}|${added.map((a) => a.id + a.semestre).join()}`, `${opt}|${vista}`);
+  useFlip(gridRef, `${filtro}|${orden}|${agrupar}|${added.map((a) => a.id + a.semestre).join()}|${Object.entries(movidas).join()}`, `${opt}|${vista}`);
 
   // Al irse de la pestaña la búsqueda deja de atender «atrás». Si se regresa mientras la página aún
   // sale deslizándose, App reutiliza esta misma instancia: la búsqueda se cierra al volver (no al
@@ -216,7 +220,7 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
 
   const toggle = (f: Exclude<Filtro, null>) => setMaterias({ filtro: filtro === f ? null : f });
   const ordenIdx = Math.max(0, ORDENES.findIndex((o) => o.id === orden));
-  const groups = armarGrupos(filtro, orden, agrupar, added, fq);
+  const groups = armarGrupos(filtro, orden, agrupar, added, movidas, fq);
   const vacio = groups.length === 0;
 
   // En tus materias no hay resultados pero sí optativas que coinciden: se ofrece verlas

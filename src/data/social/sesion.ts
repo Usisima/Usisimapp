@@ -87,6 +87,17 @@ if (typeof window !== 'undefined') {
 
 // ---------- Arranque ----------
 let arrancado = false;
+
+// Marca en el teléfono de que hubo sesión abierta: así el menú lateral sabe sin cargar Firebase si
+// vale la pena arrancar lo social para mostrar los chats o basta con invitar a entrar.
+const MARCA_SESION = 'usisima.social.sesion';
+function anotarSesion(hay: boolean) {
+  try { if (hay) localStorage.setItem(MARCA_SESION, '1'); else localStorage.removeItem(MARCA_SESION); } catch { /* sin almacenamiento */ }
+}
+/** ¿Hubo sesión abierta en este teléfono la última vez? (sin cargar Firebase). */
+export function huboSesion(): boolean {
+  try { return localStorage.getItem(MARCA_SESION) === '1'; } catch { return false; }
+}
 let fbActual: Fb | null = null;
 
 /** Entra en lo social: carga Firebase (una vez) y sigue la sesión. Se puede llamar las veces que sea. */
@@ -99,6 +110,7 @@ export function arrancarSocial() {
     fbActual = fb;
     fb.A.onAuthStateChanged(fb.auth, (u) => {
       pararEscuchas();
+      anotarSesion(!!u);
       if (!u) { set({ ...VACIO, fase: 'fuera' }); return; }
       const proveedores = u.providerData.map((p) => p.providerId);
       const metodo = proveedores.includes('password') || !proveedores.includes('google.com') ? 'correo' : 'google';

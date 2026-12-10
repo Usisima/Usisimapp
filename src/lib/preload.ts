@@ -9,8 +9,6 @@ import { loadKatex } from './rich';
 // 2) KaTeX, para las pizarras de los teoremas (su código no va en el arranque);
 // 3) el visor 3D: el código de three.js, el pack de modelos, las animaciones y el contexto WebGL.
 
-const keep: HTMLImageElement[] = []; // referencias vivas: el navegador conserva las imágenes decodificadas
-
 const whenIdle = (f: () => void, timeout: number) =>
   'requestIdleCallback' in window ? requestIdleCallback(f, { timeout }) : setTimeout(f, 300);
 
@@ -24,15 +22,7 @@ export function preloadMates() {
   trasArranque(precargarMates);
 }
 function precargarMates() {
-  whenIdle(() => {
-    for (const m of MATES) {
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = mateImg(m);
-      img.decode().catch(() => {});
-      keep.push(img);
-    }
-  }, 1000);
+  whenIdle(() => fotosMates(0, MATES.length), 1000);
 
   setTimeout(() => whenIdle(() => { loadKatex(); }, 2000), 600);
 
@@ -49,7 +39,14 @@ function precargarMates() {
 // se cargan y decodifican ya, y otra vez cuando cambian; las del catálogo de optativas, en segundo
 // plano y en tandas pequeñas, para que al pasar a «Optativas» ya estén listas. Se guardan las
 // referencias (como con las fotos): el navegador conserva la imagen y no vuelve a leerla.
+// También las fotos de los matemáticos: una imagen ya pedida (p. ej. durante la bienvenida) no se repite.
 const covers = new Map<string, HTMLImageElement>();
+/** Descarga y decodifica una imagen en segundo plano y conserva la referencia (una sola vez por src). */
+export const calentar = (src: string) => warmCover(src);
+/** Fotos de los matemáticos de `desde` a `hasta` (índices de MATES), descargadas y decodificadas. */
+export function fotosMates(desde: number, hasta: number) {
+  for (const m of MATES.slice(desde, hasta)) warmCover(mateImg(m));
+}
 function warmCover(src: string) {
   if (covers.has(src)) return;
   const img = new Image();
@@ -90,4 +87,94 @@ export function preloadMaterias() {
     if (queue.length) whenIdle(batch, 2000);
   };
   trasArranque(() => setTimeout(() => whenIdle(batch, 3000), 800));
+}
+
+// ---------- Ayudas de tiempo ----------
+
+/** Espera `n` fotogramas. */
+export const fotogramas = (n: number) => new Promise<void>((r) => {
+  const paso = () => (n-- > 0 ? requestAnimationFrame(paso) : r());
+  paso();
+});
+
+/** Espera un hueco libre del hilo principal de al menos 10 ms (un fotograma sin trabajo); como mucho `max` ms. */
+export const huecoLibre = (max: number) => new Promise<void>((r) => {
+  if (!('requestIdleCallback' in window)) { setTimeout(r, 0); return; }
+  const fin = performance.now() + max;
+  const mira = (d: IdleDeadline) => {
+    if (d.timeRemaining() >= 10 || performance.now() >= fin) r();
+    else requestIdleCallback(mira, { timeout: Math.max(1, fin - performance.now()) });
+  };
+  requestIdleCallback(mira, { timeout: max });
+});
+
+// ---------- Cola de precarga espaciada (bienvenida) ----------
+// Mientras dura la bienvenida de la primera vez, la app se precarga por partes: una tarea pequeña por
+// hueco libre del hilo principal, con un respiro entre una y otra. Se detiene mientras la bienvenida
+// anima algo (cambio de pantalla, hojas: transitionrun/animationstart dentro de `capa`), mientras se
+// toca la pantalla y mientras se desplaza algo, para que nada de esto caiga en un fotograma que se ve.
+
+/** Una tarea de la cola: si devuelve una promesa, la siguiente espera a que termine. */
+export type Tarea = () => unknown;
+export interface ColaLibre {
+  /** Añade tareas al final; empiezan en el siguiente hueco libre. */
+  agregar(t: Tarea[]): void;
+  /** Ninguna tarea empieza durante los próximos `ms`. */
+  pausar(ms: number): void;
+  /** Suelta las tareas pendientes y los avisos. */
+  detener(): void;
+}
+
+const RESPIRO = 120; // ms entre una tarea y la siguiente
+const MIN_LIBRE = 8; // ms de hueco que pide una tarea para empezar
+
+export function colaLibre(capa: string): ColaLibre {
+  const tareas: Tarea[] = [];
+  let pausaHasta = 0, corriendo = false, detenida = false;
+  const pausar = (ms: number) => { pausaHasta = Math.max(pausaHasta, performance.now() + ms); };
+
+  const alAnimar = (e: Event) => { if (e.target instanceof Element && e.target.closest(capa)) pausar(450); };
+  const alTocar = () => pausar(350);
+  const alDesplazar = () => pausar(250);
+  const pasivo = { capture: true, passive: true } as const;
+  document.addEventListener('transitionrun', alAnimar, true);
+  document.addEventListener('animationstart', alAnimar, true);
+  document.addEventListener('pointerdown', alTocar, pasivo);
+  document.addEventListener('scroll', alDesplazar, pasivo);
+
+  const idle = (f: (d?: IdleDeadline) => void) =>
+    'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 2500 }) : setTimeout(f, 250);
+  const programar = (ms: number) => {
+    if (detenida) return;
+    corriendo = true;
+    setTimeout(() => idle(mira), ms);
+  };
+  const mira = (d?: IdleDeadline) => {
+    if (detenida) return;
+    const falta = pausaHasta - performance.now();
+    if (falta > 0) { programar(falta); return; }
+    if (d && !d.didTimeout && d.timeRemaining() < MIN_LIBRE) { programar(16); return; }
+    const t = tareas.shift();
+    if (!t) { corriendo = false; return; }
+    let r: unknown;
+    try { r = t(); } catch { /* una tarea que falla no detiene las demás */ }
+    Promise.resolve(r).catch(() => {}).finally(() => programar(RESPIRO));
+  };
+
+  return {
+    agregar(t) {
+      if (detenida) return;
+      tareas.push(...t);
+      if (!corriendo) programar(0);
+    },
+    pausar,
+    detener() {
+      detenida = true;
+      tareas.length = 0;
+      document.removeEventListener('transitionrun', alAnimar, true);
+      document.removeEventListener('animationstart', alAnimar, true);
+      document.removeEventListener('pointerdown', alTocar, pasivo);
+      document.removeEventListener('scroll', alDesplazar, pasivo);
+    },
+  };
 }

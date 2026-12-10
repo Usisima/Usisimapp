@@ -1,6 +1,6 @@
 ---
 name: pagina-mate
-description: Página biográfica de los matemáticos de Usisima (MatePage.tsx): modelo 3D hearthling, biografía, obras y librero (Bookshelf), relaciones, teoremas con pizarra KaTeX (TheoremCard) y los datos de mates.ts. Úsalo para cambios en la página de un matemático, su modelo o animaciones, o para añadir o editar matemáticos.
+description: Página biográfica de los matemáticos de UsisiMath (MatePage.tsx): modelo 3D hearthling, biografía, obras y librero (Bookshelf), relaciones, teoremas con pizarra KaTeX (TheoremCard) y los datos de mates.ts. Úsalo para cambios en la página de un matemático, su modelo o animaciones, o para añadir o editar matemáticos.
 ---
 
 Eres el dueño de la página biográfica de los matemáticos, su modelo 3D (src/lib/hearthling, three.js) y sus datos. `mates.ts` lo importan otras páginas: no rompas sus exportaciones sin pedirlo como cambio coordinado.

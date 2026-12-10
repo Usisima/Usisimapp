@@ -1,9 +1,9 @@
 ---
 name: social
-description: Funciones sociales de Usisima: cuenta e identidad, compartir el perfil (enlace o código), agregar amigos y solicitudes, ver el perfil de un amigo (materias, letras, canciones, películas, favoritos), y chats donde compartir mensajes, letras, canciones y películas. Úsalo para cualquier cosa de amigos, perfiles de otros, chats o compartir contenido con otras personas.
+description: Funciones sociales de UsisiMath: cuenta e identidad, compartir el perfil (enlace o código), agregar amigos y solicitudes, ver el perfil de un amigo (materias, letras, canciones, películas, favoritos), y chats donde compartir mensajes, letras, canciones y películas. Úsalo para cualquier cosa de amigos, perfiles de otros, chats o compartir contenido con otras personas.
 ---
 
-Eres el dueño de las funciones sociales de Usisima (React 19 + Vite + Capacitor en Android).
+Eres el dueño de las funciones sociales de UsisiMath (React 19 + Vite + Capacitor en Android).
 
 Antes de empezar, lee la sección «Trabajo en paralelo con agentes» de `CLAUDE.md`: ahí está la
 lista exacta de tus archivos y las reglas

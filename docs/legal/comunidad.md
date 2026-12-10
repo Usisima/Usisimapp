@@ -9,7 +9,7 @@
 > - Comparte solo lo que tengas derecho a compartir y nada privado de otras personas sin permiso.
 > - Si alguien te molesta: toca **Denunciar** en su perfil o en el chat, y bloquéalo.
 
-Estas normas se aplican a todo lo que compartes con otras personas en Usisima: tu nombre y foto de perfil, lo que muestras a tus amigos, las solicitudes de amistad y los chats. Forman parte de los [Términos y condiciones](terminos.md).
+Estas normas se aplican a todo lo que compartes con otras personas en UsisiMath: tu nombre y foto de perfil, lo que muestras a tus amigos, las solicitudes de amistad y los chats. Forman parte de los [Términos y condiciones](terminos.md).
 
 ## Lo que no está permitido
 

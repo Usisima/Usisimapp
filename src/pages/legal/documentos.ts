@@ -5,7 +5,7 @@ export type DocLegal = 'privacidad' | 'terminos' | 'comunidad' | 'terceros' | 'e
 
 export const DOCUMENTOS: { id: DocLegal; titulo: string; detalle: string }[] = [
   { id: 'privacidad', titulo: 'Aviso de privacidad', detalle: 'Qué datos se guardan, dónde y tus derechos' },
-  { id: 'terminos', titulo: 'Términos y condiciones', detalle: 'Las reglas para usar Usisima' },
+  { id: 'terminos', titulo: 'Términos y condiciones', detalle: 'Las reglas para usar UsisiMath' },
   { id: 'comunidad', titulo: 'Normas de la comunidad', detalle: 'Amigos y chats: qué está permitido' },
   { id: 'terceros', titulo: 'Contenido de terceros', detalle: 'Derechos de autor, créditos y retiradas' },
   { id: 'eliminar-cuenta', titulo: 'Eliminar tu cuenta y tus datos', detalle: 'Desde la app o por correo' },

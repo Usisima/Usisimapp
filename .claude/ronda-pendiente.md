@@ -12,7 +12,7 @@ Se interrumpió por el límite de uso (se restablece a las 4:30 pm). Repartida p
 - Quitar parpadeos de imágenes y texto al cambiar de pestaña; mejorar la fluidez de las transiciones.
 - Permisos: pedir acceso a fotos y los demás que haga falta (AndroidManifest + petición en tiempo de uso).
 - Ruta nueva `calendario` y ruta `campus` (App.tsx).
-- Hecho: CI ya no publica Usisima Dev salvo a mano (Run workflow → «dev»), y pasa los secretos VITE_* al build.
+- Hecho: CI ya no publica UsisiMath Dev salvo a mano (Run workflow → «dev»), y pasa los secretos VITE_* al build.
 - `npx cap sync android` por el plugin de Google.
 
 ## diseno
@@ -20,7 +20,7 @@ Se interrumpió por el límite de uso (se restablece a las 4:30 pm). Repartida p
 
 ## pagina-inicio
 - Calendario colapsado en Inicio: avance del semestre y fecha de hoy; la pill lleva a la página Calendario (tareas, exámenes pendientes, días restantes, horario…). Página nueva = archivos nuevos de inicio (o agente nuevo `calendario`).
-- Al final de Inicio: pill ancha con foto del campus/la casa de portada y «Campus →» en una esquina; abre el campus de Ukishima99 (`C:\Users\aramg\Desktop\Ukishima99`), mismas funciones, al estilo Usisima.
+- Al final de Inicio: pill ancha con foto del campus/la casa de portada y «Campus →» en una esquina; abre el campus de Ukishima99 (`C:\Users\aramg\Desktop\Ukishima99`), mismas funciones, al estilo UsisiMath.
 - Carrusel de matemáticos populares: no reordenar al elegir uno; mantener los del principio.
 - Pills de matemáticos: sombra desde la versión blur de la foto (sin tirón de brillante a oscuro); cargar solo la foto blur.
 - «Seguir leyendo»: actualizar el nombre si el teorema cambia en resultados; añadir libros abiertos recientemente con la página donde se quedó (dato de pdfStore → pedir a pagina-materia).

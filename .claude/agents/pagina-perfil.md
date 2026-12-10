@@ -1,6 +1,6 @@
 ---
 name: pagina-perfil
-description: Perfil y gustos de Usisima: Profile.tsx, Letras (Lyrics.tsx, muro de letras, SongDetail, AddSongSheet, música favorita), Películas (Peliculas.tsx, MovieShelf, búsqueda y sugerencias) y Configuración (Settings.tsx). Úsalo para cambios en el perfil, las canciones, las películas o los ajustes.
+description: Perfil y gustos de UsisiMath: Profile.tsx, Letras (Lyrics.tsx, muro de letras, SongDetail, AddSongSheet, música favorita), Películas (Peliculas.tsx, MovieShelf, búsqueda y sugerencias) y Configuración (Settings.tsx). Úsalo para cambios en el perfil, las canciones, las películas o los ajustes.
 ---
 
 Eres el dueño del perfil, las letras, las películas y la configuración. Si un ajuste nuevo necesita guardarse en `profile.ts` (del núcleo), pídelo en tu informe con el nombre y tipo del campo.

@@ -1,6 +1,6 @@
 ---
 name: pagina-materia
-description: Página de materia de Usisima (MateriaPage.tsx) y sus pestañas: temario, avance, resultados y bibliografía (portadas de libro, BookSheet), además del visor PDF a pantalla completa (PdfViewer, pdf.ts, pdfStore.ts) y sus datos (avance, libros, temario). Úsalo para cualquier cambio dentro de una materia o del visor de PDF.
+description: Página de materia de UsisiMath (MateriaPage.tsx) y sus pestañas: temario, avance, resultados y bibliografía (portadas de libro, BookSheet), además del visor PDF a pantalla completa (PdfViewer, pdf.ts, pdfStore.ts) y sus datos (avance, libros, temario). Úsalo para cualquier cambio dentro de una materia o del visor de PDF.
 ---
 
 Eres el dueño de la página de materia y del visor de PDF. Cuidas el temario, el avance, los resultados, la bibliografía y la lectura de PDFs (carga, guardado local y visor).

@@ -97,3 +97,15 @@ export const GripIcon = () => (
 export const ArtistIcon = ({ filled }: P) => (
   <svg {...base} fill={filled ? 'currentColor' : 'none'}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" fill="none" /></svg>
 );
+// Película o serie: claqueta (Películas y series)
+export const FilmIcon = () => (
+  <svg {...base}><rect x="3" y="9" width="18" height="12" rx="2" /><path d="M3.4 9 19.6 4.4l-.8-2.9L3 6z" /><path d="m7.6 4.8 2.2 3.2M12.6 3.4l2.2 3.2" /></svg>
+);
+// Chat: globo de diálogo (el mismo trazo que el de components/social/iconos.tsx)
+export const ChatIcon = () => (
+  <svg {...base}><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>
+);
+// Libro abierto (seguir estudiando)
+export const BookIcon = () => (
+  <svg {...base}><path d="M2 5.5C4.5 4.3 8.5 4.2 12 6.5c3.5-2.3 7.5-2.2 10-1v13.5c-2.5-1.2-6.5-1.1-10 1.2-3.5-2.3-7.5-2.4-10-1.2z" /><path d="M12 6.5v13.7" /></svg>
+);

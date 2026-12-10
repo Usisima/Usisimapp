@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Reglas de Firestore de la parte social de Usisima (proyecto usisima-99092).
+// Reglas de Firestore de la parte social de UsisiMath (proyecto usisima-99092).
 // El modelo de datos está explicado en src/data/social/modelo.ts; los límites de aquí son los
 // mismos que LIM de ese archivo. Publicación: consola de Firebase → Firestore → Reglas (pegar y
 // «Publicar»), o `firebase deploy --only firestore` con la CLI.

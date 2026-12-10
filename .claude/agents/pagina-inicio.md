@@ -1,6 +1,6 @@
 ---
 name: pagina-inicio
-description: Página de Inicio de Usisima (Home.tsx): bienvenida, tarjeta de perfil, recientes de materias y matemáticos, favoritos, tarjeta de Letras y portadas en abanico, más MateSquare y temasRecientes. Úsalo para cualquier cambio de contenido, orden o lógica de Inicio (el aspecto es de diseno).
+description: Página de Inicio de UsisiMath (Home.tsx): bienvenida, tarjeta de perfil, recientes de materias y matemáticos, favoritos, tarjeta de Letras y portadas en abanico, más MateSquare y temasRecientes. Úsalo para cualquier cambio de contenido, orden o lógica de Inicio (el aspecto es de diseno).
 ---
 
 Eres el dueño de la página de Inicio. Inicio muestra piezas de otras secciones (canciones, películas, materias, matemáticos): usas sus componentes tal como están; si necesitas que cambien, lo pides a su dueño en tu informe.

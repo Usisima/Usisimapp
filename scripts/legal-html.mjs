@@ -9,7 +9,7 @@ const { parse, plano } = await import(pathToFileURL(join(raiz, 'src/pages/legal/
 
 const DOCS = [
   ['privacidad', 'Aviso de privacidad', 'Qué datos se guardan, dónde y tus derechos'],
-  ['terminos', 'Términos y condiciones', 'Las reglas para usar Usisima'],
+  ['terminos', 'Términos y condiciones', 'Las reglas para usar UsisiMath'],
   ['comunidad', 'Normas de la comunidad', 'Amigos y chats: qué está permitido'],
   ['terceros', 'Contenido de terceros', 'Derechos de autor, créditos y retiradas'],
   ['eliminar-cuenta', 'Eliminar tu cuenta y tus datos', 'Desde la app o por correo'],
@@ -74,15 +74,15 @@ const pagina = (titulo, desc, cuerpo, volver) => `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(titulo)} · Usisima</title>
+<title>${esc(titulo)} · UsisiMath</title>
 <meta name="description" content="${esc(desc)}">
 <style>${CSS}</style>
 </head>
 <body>
 <main>
-${volver ? '<nav><a href="index.html">← Textos legales de Usisima</a></nav>' : ''}
+${volver ? '<nav><a href="index.html">← Textos legales de UsisiMath</a></nav>' : ''}
 ${cuerpo}
-<footer>Usisima · Aram Gómez Cruz · Ciudad de México · <a href="mailto:gmz_crz@outlook.com">gmz_crz@outlook.com</a></footer>
+<footer>UsisiMath · Aram Gómez Cruz · Ciudad de México · <a href="mailto:gmz_crz@outlook.com">gmz_crz@outlook.com</a></footer>
 </main>
 </body>
 </html>
@@ -95,10 +95,10 @@ for (const [id, titulo, desc] of DOCS) {
   const h1 = bloques.find((b) => b.t === 'h' && b.n === 1);
   writeFileSync(join(salida, `${id}.html`), pagina(h1 ? plano(h1.c) : titulo, desc, blq(bloques), true));
 }
-const indice = `<h1>Textos legales de Usisima</h1>
-<p>Usisima es una app para estudiantes de la licenciatura en Matemáticas de la UNAM (proyecto independiente, no oficial).</p>
+const indice = `<h1>Textos legales de UsisiMath</h1>
+<p>UsisiMath es una app para estudiantes de la licenciatura en Matemáticas de la UNAM (proyecto independiente, no oficial).</p>
 <ul class="lista">
 ${DOCS.map(([id, t, d]) => `<li><a href="${id}.html"><strong>${esc(t)}</strong><small>${esc(d)}</small></a></li>`).join('\n')}
 </ul>`;
-writeFileSync(join(salida, 'index.html'), pagina('Textos legales', 'Aviso de privacidad, términos, normas de la comunidad y eliminación de cuenta de Usisima.', indice, false));
+writeFileSync(join(salida, 'index.html'), pagina('Textos legales', 'Aviso de privacidad, términos, normas de la comunidad y eliminación de cuenta de UsisiMath.', indice, false));
 console.log('listo:', DOCS.length + 1, 'páginas en', salida);

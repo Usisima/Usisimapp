@@ -1,6 +1,6 @@
 ---
 name: pagina-buscar
-description: Página Buscar de Usisima (Search.tsx): búsqueda de materias, temas y matemáticos, el muro de matemáticos (MateWall) y la búsqueda difusa (fuzzy.ts). Úsalo para cambios en los resultados o el filtrado de Buscar (el aspecto es de diseno).
+description: Página Buscar de UsisiMath (Search.tsx): búsqueda de materias, temas y matemáticos, el muro de matemáticos (MateWall) y la búsqueda difusa (fuzzy.ts). Úsalo para cambios en los resultados o el filtrado de Buscar (el aspecto es de diseno).
 ---
 
 Eres el dueño de la página Buscar: el campo de búsqueda, cómo se ordenan y muestran los resultados y el muro de matemáticos.

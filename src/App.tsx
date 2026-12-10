@@ -1,4 +1,4 @@
-import { Suspense, use, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, lazy, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import Background from './components/Background';
 import BottomNav, { type Tab } from './components/BottomNav';
 import MiniPlayer, { loadNow, saveNow, type Now } from './components/MiniPlayer';
@@ -13,7 +13,8 @@ import { type Item } from './data/mock';
 import { pushRecent, settingsStore, useSettings } from './data/profile';
 import { setBackFallback, useBackHandler } from './lib/back';
 import { escucharEnlaces } from './data/social/enlaces';
-import { preloadMates, preloadMaterias, trasArranque } from './lib/preload';
+import { calentar, colaLibre, fotogramas, fotosMates, huecoLibre, preloadMates, preloadMaterias, trasArranque, type ColaLibre, type Tarea } from './lib/preload';
+import { bienvenidaLista, cargarBienvenida } from './lib/bienvenidaCarga';
 import { stopScroll } from './lib/tap';
 import { alTope } from './lib/arriba';
 
@@ -77,6 +78,11 @@ const PEREZOSAS: Partial<Record<Tab, { cargar: () => Promise<void>; lista: () =>
 };
 // Orden de la precarga en segundo plano: lo que más se abre primero. El campus no va.
 const PRECARGA: Tab[] = ['mate', 'materia', 'calendario', 'lyrics', 'profile', 'peliculas', 'settings', 'pdf', 'social', 'legal'];
+// Bienvenida: la ya cargada (main.tsx la trae antes de montar) se dibuja directo; si no, con Suspense
+function Bienvenida(props: { onTerminar: () => void; onPaso: (paso: 1 | 2) => void }) {
+  const Lista = bienvenidaLista();
+  return Lista ? <Lista {...props} /> : <Suspense fallback={null}><BienvenidaDiferida {...props} /></Suspense>;
+}
 function precargarPaginas() {
   const idle = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 200));
   const cola = [...PRECARGA];
@@ -123,7 +129,33 @@ function imagenesListas(root: HTMLElement | null, max: number): Promise<unknown>
   return Promise.race([Promise.all(tareas), new Promise((r) => setTimeout(r, max))]);
 }
 
-export default function App() {
+// Bienvenida de la primera vez (src/pages/bienvenida/): main.tsx ya trajo su trozo antes de montar
+// (bienvenidaLista); BienvenidaDiferida solo actúa si no hubiera llegado
+const BienvenidaDiferida = lazy(() => cargarBienvenida().then((c) => ({ default: c })));
+// Fases: bv, solo la bienvenida (ni Inicio ni la barra detrás: su velo deja ver lo de abajo y no debe
+// costar nada); saliendo, Inicio se monta oculto debajo y se decodifican sus imágenes; revelando,
+// Inicio y la barra a la vista y la bienvenida se desvanece encima; app, lo normal.
+// previa: con la bienvenida aún en el mapa, Inicio ya se montó debajo, oculto (visibility: hidden: ni
+// se pinta ni se compone mientras se usa el mapa), como última tarea de la precarga espaciada; así al
+// terminar no hay que montarlo (era una tarea de ~350 ms con CPU 4x justo después de tocar «Terminar»).
+type Fase = 'bv' | 'previa' | 'saliendo' | 'revelando' | 'app';
+const PREVIA: CSSProperties = { visibility: 'hidden', pointerEvents: 'none' };
+// Inicio montado bajo la bienvenida mientras sale: casi transparente en vez de visibility: hidden. Con
+// hidden el navegador no lo pinta ni lo rasteriza, y todo ese trabajo (pintar Inicio entero, ~100 ms
+// en un teléfono medio) caía en el primer fotograma de la revelación. Con opacidad .002 (bajo el velo
+// de la bienvenida no se distingue) se pinta y rasteriza antes; revelarlo es solo un cambio de
+// opacidad que hace la GPU. Sin toques mientras tanto (la bienvenida inerte no los detiene).
+const OCULTO: CSSProperties = { opacity: 0.002, pointerEvents: 'none' };
+const PORTADA_CAMPUS = `${import.meta.env.BASE_URL}campus/portada.webp`;
+
+export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
+  const [fase, setFase] = useState<Fase>(bienvenida ? 'bv' : 'app');
+  const enApp = fase === 'app';
+  const conInicio = fase !== 'bv'; // Inicio (o la pantalla actual) montado
+  const conBarra = fase === 'revelando' || enApp;
+  // La barra se monta ya al salir, casi transparente bajo la bienvenida (clase bv-saliendo en .app, como
+  // OCULTO): montarla en el primer fotograma de la revelación costaba ~50-100 ms con CPU 4x
+  const conNav = fase === 'saliendo' || conBarra;
   const [tab, setTab] = useState<Tab>('home');
   // La dirección se decide al navegar (no con el ajuste), así cambiarlo no reinicia la página actual
   const [dir, setDir] = useState<Dir>('static');
@@ -227,13 +259,101 @@ export default function App() {
   // Portadas de tus materias (ya) y de optativas, fotos de los matemáticos y visor 3D, en segundo
   // plano; luego el código de las páginas que no van en el arranque y los detalles de los
   // matemáticos. El campus no se precarga: se descarga solo al abrirlo.
+  // Con bienvenida empieza al terminarla (lo que ya se precargó durante ella no se repite).
   useEffect(() => {
+    if (!enApp) return;
     preloadMaterias(); preloadMates();
     // Cuenta desde que se fue la pantalla de carga, para no competir con su animación
     let t = 0, vivo = true;
     trasArranque(() => { if (vivo) t = window.setTimeout(() => { precargarPaginas(); cargarDetallesMates().catch(() => {}); }, 1500); });
     return () => { vivo = false; clearTimeout(t); };
+  }, [enApp]);
+
+  // ---------- Bienvenida de la primera vez ----------
+  // Mientras dura, la app se precarga por partes y espaciada (colaLibre: una tarea por hueco libre, en
+  // pausa durante las animaciones de la bienvenida, los toques y el desplazamiento). Paso 1 (perfil):
+  // lo que enseña la primera pantalla de Inicio (portadas de tus materias y sus fotos borrosas, las
+  // primeras fotos de matemáticos). Paso 2 (mapa): el código de las páginas, los detalles de los
+  // matemáticos, el resto de sus fotos y la portada del campus. El visor 3D y KaTeX no: van después,
+  // como siempre (preloadMates, arriba), porque leer el pack de modelos ocupa el hilo principal.
+  const cola = useRef<ColaLibre | null>(null);
+  const tandas = useRef({ uno: false, dos: false });
+  useEffect(() => {
+    if (!bienvenida) return;
+    const c = colaLibre('.bv');
+    cola.current = c;
+    tandas.current = { uno: false, dos: false };
+    let t = 0, vivo = true;
+    // Tras el fundido de la pantalla de carga y un respiro (la bienvenida acaba de aparecer)
+    trasArranque(() => { if (vivo) t = window.setTimeout(() => agregarTanda(1), 600); });
+    return () => { vivo = false; clearTimeout(t); c.detener(); if (cola.current === c) cola.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  const agregarTanda = (n: 1 | 2) => {
+    const c = cola.current, hecho = tandas.current;
+    if (!c) return;
+    if (n === 2 && !hecho.uno) agregarTanda(1); // se llegó al mapa antes de empezar: primero lo de Inicio
+    if (n === 1 ? hecho.uno : hecho.dos) return;
+    if (n === 1) hecho.uno = true; else hecho.dos = true;
+    const tareas: Tarea[] = n === 1
+      ? [() => preloadMaterias(), () => fotosMates(0, 6), () => fotosMates(6, 12)]
+      : [
+        ...PRECARGA.map((p): Tarea => () => PEREZOSAS[p]!.cargar()),
+        // Inicio oculto debajo, ya con su código y sus imágenes (tanda 1): montarlo pronto en el mapa
+        // hace más probable que al tocar «Terminar» ya esté listo (ver la fase previa)
+        () => startTransition(() => setFase((f) => (f === 'bv' ? 'previa' : f))),
+        () => cargarDetallesMates(),
+        ...Array.from({ length: Math.ceil(Math.max(0, MATES.length - 12) / 8) }, (_, i): Tarea => () => fotosMates(12 + i * 8, 20 + i * 8)),
+        () => calentar(PORTADA_CAMPUS),
+      ];
+    c.agregar(tareas);
+  };
+  // onPaso: 1 al montarse (perfil) y al volver a él, 2 al entrar al mapa. El cambio de pantalla empieza
+  // ahora: nada de la cola durante su transición
+  const alPaso = useCallback((p: 1 | 2) => {
+    cola.current?.pausar(450);
+    if (p === 2) agregarTanda(2);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Al terminar: la cola se suelta (lo que falte lo hace la precarga normal) y se monta Inicio debajo,
+  // oculto, en una transición (React lo reparte en trozos y deja pasar los fotogramas). Sus datos, código
+  // e imágenes ya están precargados: montarlo es solo React.
+  const terminarBienvenida = useCallback(() => {
+    cola.current?.detener();
+    cola.current = null;
+    startTransition(() => setFase((f) => (f === 'bv' || f === 'previa' ? 'saliendo' : f)));
+  }, []);
+  // Inicio ya montado (oculto): dos fotogramas, sus imágenes visibles decodificadas, otros dos y un hueco
+  // libre (efectos de Inicio y tandas de sus carruseles terminados), como antes del fundido del logo.
+  // Mientras tanto la bienvenida sigue encima, sin responder a toques.
+  useLayoutEffect(() => {
+    if (fase !== 'saliendo') return;
+    const bv = document.querySelector<HTMLElement>('.app .bv');
+    if (bv) bv.inert = true;
+    let vivo = true;
+    fotogramas(2).then(() => imagenesListas(contentRef.current, 350)).then(() => fotogramas(2)).then(() => huecoLibre(400))
+      .then(() => { if (vivo) setFase('revelando'); });
+    return () => { vivo = false; };
+  }, [fase]);
+  // Inicio y la barra a la vista en el mismo fotograma en que empieza a irse la bienvenida (solo
+  // opacity y transform: lo anima la GPU, aunque el primer fotograma rasterice Inicio). Al terminar se
+  // desmonta.
+  useLayoutEffect(() => {
+    if (fase !== 'revelando') return;
+    const bv = document.querySelector<HTMLElement>('.app .bv');
+    if (!bv || typeof bv.animate !== 'function') { setFase('app'); return; }
+    const quieto = still();
+    const anim = bv.animate(
+      quieto ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.98)' }],
+      { duration: quieto ? 200 : 480, easing: 'cubic-bezier(.4, 0, .2, 1)', fill: 'forwards' },
+    );
+    let vivo = true;
+    anim.finished.then(() => { if (vivo) setFase('app'); }, () => { if (vivo) setFase('app'); });
+    return () => { vivo = false; };
+  }, [fase]);
+  // «Atrás» mientras sale la bienvenida: no hace nada (en el paso 1 sale de la app, como en Inicio, y en
+  // el paso 2 la propia bienvenida regresa al perfil)
+  useBackHandler(fase === 'saliendo' || fase === 'revelando', () => {});
 
   // «Atrás» sin capas abiertas: a la pantalla anterior; en Inicio sin historial, sale
   useEffect(() => setBackFallback(() => {
@@ -311,6 +431,8 @@ export default function App() {
 
   // Las páginas reciben funciones estables que llaman a la versión más reciente de cada acción: así
   // su elemento puede guardarse (abajo) sin quedarse con un cierre viejo.
+  // Chat que pidió abrir el menú lateral (uid del amigo): Social lo abre directo y avisa para limpiarlo
+  const [chatPendiente, setChatPendiente] = useState<string | null>(null);
   const acciones = useRef({ changeTab, openMate, openMateria, openRelated, setCurrent, openNow });
   acciones.current = { changeTab, openMate, openMateria, openRelated, setCurrent, openNow };
   const cb = useMemo(() => {
@@ -327,19 +449,32 @@ export default function App() {
       // Tocar la pestaña en la que ya estás sube al principio de esa pantalla, animado
       tabBar: (t: Tab) => (t === tabRef.current ? alTope() : a.current.changeTab(t)),
       tabMenu: (t: Tab) => a.current.changeTab(t, true, false, true),
+      // Desde el menú lateral: guarda el chat y va a Social (si ya está ahí, solo cambia la prop)
+      openChat: (uid: string) => { setChatPendiente(uid); a.current.changeTab('social', true, false, true); },
+      chatAbierto: () => setChatPendiente(null),
     };
   }, []);
   // Fondo, menú lateral, reproductor y barra: elementos guardados mientras no cambien sus props. App se
   // renderiza tres veces en cada cambio de pantalla (una de ellas en el primer cuadro del deslizamiento)
   // y así no se rehacen; se siguen actualizando solos con sus almacenes.
   const fondo = useMemo(() => <Background />, []);
-  const menu = useMemo(() => <SideMenu onNavigate={cb.tabMenu} />, [cb]);
+  const menu = useMemo(() => <SideMenu onNavigate={cb.tabMenu} onOpenMateria={cb.openMateria} onOpenChat={cb.openChat} />, [cb]);
   const barra = useMemo(() => <BottomNav active={tab} onChange={cb.tabBar} />, [tab, cb]);
   const reproductor = useMemo(() => (now ? <MiniPlayer now={now} onOpen={cb.openNow} /> : null), [now, cb]);
 
   // Enlaces para agregar amigos (https://usisima-99092.web.app/agregar… o usisima://agregar…): abren
   // la parte social, que toma el código pendiente (enlaces.ts no carga Firebase)
-  useEffect(() => escucharEnlaces(() => acciones.current.changeTab('social')), []);
+  // Durante la bienvenida se guarda para cuando termine
+  const socialPendiente = useRef(false);
+  const faseRef = useRef(fase);
+  faseRef.current = fase;
+  useEffect(() => escucharEnlaces(() => {
+    if (faseRef.current === 'app') acciones.current.changeTab('social');
+    else socialPendiente.current = true;
+  }), []);
+  useEffect(() => {
+    if (enApp && socialPendiente.current) { socialPendiente.current = false; acciones.current.changeTab('social'); }
+  }, [enApp]);
 
   const page = (t: Tab, leave = false, leavingMate?: Mate) => {
     switch (t) {
@@ -353,7 +488,8 @@ export default function App() {
       case 'mate': return <Suspense fallback={null}><MatePage.Diferida mate={leavingMate ?? mate} onOpenMate={cb.openRelated} /></Suspense>;
       case 'materia': return <Suspense fallback={null}><MateriaPage.Diferida materia={materia} temaId={temaId} desdePdf={desdePdf.current} /></Suspense>;
       case 'pdf': return <Suspense fallback={null}><PdfViewer.Diferida fuente={pdf} active={!leave} /></Suspense>;
-      case 'social': return <Suspense fallback={null}><Social.Diferida active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} onNavigate={cb.navigate} /></Suspense>;
+      case 'social': return <Suspense fallback={null}><Social.Diferida active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} onNavigate={cb.navigate}
+        abrirChat={chatPendiente} onChatAbierto={cb.chatAbierto} /></Suspense>;
       case 'legal': return <Suspense fallback={null}><Legal.Diferida /></Suspense>;
       case 'calendario': return <Suspense fallback={null}><Calendario.Diferida active={!leave} onOpenMateria={cb.openMateria} /></Suspense>;
       // El campus se dibuja fuera de las páginas (ver abajo): aquí solo queda el hueco para la transición
@@ -374,6 +510,7 @@ export default function App() {
     const deps: unknown[] = t === 'mate' ? [leavingMate ?? mate]
       : t === 'materia' ? [materia, temaId, desdePdf.current]
       : t === 'pdf' ? [leave, pdf]
+      : t === 'social' ? [sale, chatPendiente]
       : [sale];
     const prev = cache.current.get(k);
     if (prev && prev.deps.length === deps.length && prev.deps.every((d, i) => Object.is(d, deps[i]))) return prev.el;
@@ -397,9 +534,10 @@ export default function App() {
   const conPdf = !!pdf && (tab === 'pdf' || leaving?.tab === 'pdf');
 
   return (
-    <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}${conPdf ? ' con-pdf' : ''}`}>
+    <div className={`app${now ? '' : ' no-player'}${animatedBg ? '' : ' still-bg'}${leaving || hold ? ' switching' : ''}${conPdf ? ' con-pdf' : ''}${fase === 'saliendo' ? ' bv-saliendo' : ''}`}>
       {fondo}
-      <main className="content" ref={contentRef}>
+      {conInicio && <main className="content" ref={contentRef} style={fase === 'saliendo' ? OCULTO : fase === 'previa' ? PREVIA : undefined}
+        aria-hidden={fase === 'saliendo' || fase === 'previa' || undefined}>
         {shown.map(({ t, leave }) => leave ? (
           <div key={keyOf(t, leaving!.mate)} className={`page-anim leave ${leaving!.dir}${hold ? ' hold' : ''}`} style={leaving!.style} aria-hidden
             onAnimationEnd={(e) => { if (e.target === e.currentTarget) setLeaving(null); }}>
@@ -408,12 +546,13 @@ export default function App() {
         ) : (
           <div key={keyOf(t)} ref={pageRef} className={`page-anim enter ${dir}${hold ? ' hold' : ''}`}>{cached(keyOf(t), t, false)}</div>
         ))}
-      </main>
+      </main>}
       {/* Ya descargado al llegar aquí (changeTab espera a su código): se dibuja directo */}
-      {campusVisto.current && <Suspense fallback={null}><Campus.Diferida active={campusActivo} onOpenMate={cb.openMate} /></Suspense>}
-      {tab !== 'pdf' && tab !== 'campus' && reproductor}
-      {barra}
-      {menu}
+      {conInicio && campusVisto.current && <Suspense fallback={null}><Campus.Diferida active={campusActivo} onOpenMate={cb.openMate} /></Suspense>}
+      {conBarra && tab !== 'pdf' && tab !== 'campus' && reproductor}
+      {conNav && barra}
+      {conInicio && fase !== 'previa' && menu /* el menú lateral (y su gesto desde el borde) no, mientras sigue la bienvenida */}
+      {!enApp && <Bienvenida onTerminar={terminarBienvenida} onPaso={alPaso} />}
     </div>
   );
 }

@@ -4,7 +4,7 @@
 
 > **En pocas palabras**
 >
-> - Usisima es gratis, independiente y hecha para estudiantes de Matemáticas. No es una app oficial de la UNAM.
+> - UsisiMath es gratis, independiente y hecha para estudiantes de Matemáticas. No es una app oficial de la UNAM.
 > - Úsala como apoyo para estudiar: el temario, los datos y los resultados pueden tener errores; lo que vale es lo que digan tu plan de estudios y tus profesores.
 > - Lo que escribes y compartes es tuyo y es tu responsabilidad. Respeta a los demás y los derechos de autor.
 > - Si incumples estas reglas o las [Normas de la comunidad](comunidad.md), podemos quitarte el acceso a las funciones sociales.
@@ -12,11 +12,11 @@
 
 ## 1. Quién ofrece la app y aceptación
 
-Usisima la desarrolla y ofrece **Aram Gómez Cruz**, persona física, en Ciudad de México, México (contacto: **gmz_crz@outlook.com**).
+UsisiMath la desarrolla y ofrece **Aram Gómez Cruz**, persona física, en Ciudad de México, México (contacto: **gmz_crz@outlook.com**).
 
-Al instalar o usar Usisima aceptas estos términos, el [Aviso de privacidad](privacidad.md) y, si usas las funciones sociales, las [Normas de la comunidad](comunidad.md). Si no estás de acuerdo, no uses la app. Al crear una cuenta debes aceptarlos de forma expresa marcando una casilla; se guarda la versión aceptada y la fecha. Si estos textos cambian de forma importante, se te pedirá aceptar la nueva versión.
+Al instalar o usar UsisiMath aceptas estos términos, el [Aviso de privacidad](privacidad.md) y, si usas las funciones sociales, las [Normas de la comunidad](comunidad.md). Si no estás de acuerdo, no uses la app. Al crear una cuenta debes aceptarlos de forma expresa marcando una casilla; se guarda la versión aceptada y la fecha. Si estos textos cambian de forma importante, se te pedirá aceptar la nueva versión.
 
-## 2. Qué es Usisima
+## 2. Qué es UsisiMath
 
 Una app para organizar la licenciatura en Matemáticas: materias y temario, avance y calificaciones, bibliografía y visor de PDF, fichas de matemáticos, un muro de letras de canciones, una lista de películas y, de forma opcional, funciones sociales para agregar amigos, ver lo que comparten y chatear.
 
@@ -28,7 +28,7 @@ Puedes usar las funciones que solo guardan datos en tu teléfono a cualquier eda
 
 ## 4. Tu cuenta
 
-- Puedes crear tu cuenta con un correo y una contraseña o entrando con tu cuenta de Google. Si usas correo, da uno válido y elige una contraseña segura que no uses en otros sitios; si usas Google, protege tu cuenta de Google, porque quien entre en ella podrá entrar en tu cuenta de Usisima. El uso de tu cuenta de Google se rige además por las condiciones de Google. Eres responsable de lo que se haga con tu cuenta.
+- Puedes crear tu cuenta con un correo y una contraseña o entrando con tu cuenta de Google. Si usas correo, da uno válido y elige una contraseña segura que no uses en otros sitios; si usas Google, protege tu cuenta de Google, porque quien entre en ella podrá entrar en tu cuenta de UsisiMath. El uso de tu cuenta de Google se rige además por las condiciones de Google. Eres responsable de lo que se haga con tu cuenta.
 - Una cuenta es de una sola persona. No te hagas pasar por otra persona ni uses un nombre o foto que no tengas derecho a usar.
 - Avísanos a gmz_crz@outlook.com si crees que alguien entró a tu cuenta.
 - Puedes eliminar tu cuenta cuando quieras: ver [Cómo eliminar tu cuenta y tus datos](eliminar-cuenta.md).
@@ -39,7 +39,7 @@ El temario, los planes de estudio, los créditos, las fichas de matemáticos, lo
 
 ## 6. Contenido de terceros
 
-La app muestra información de servicios externos (Apple iTunes, LRCLIB, Deezer, IMDb, Wikipedia, Wikidata y, si vinculas una carpeta, Google Drive). Usisima no aloja ni distribuye libros: si vinculas una carpeta de Drive que alguien te comparte, su contenido es responsabilidad de quien la comparte y tú eres responsable de usarlo legalmente. Ese contenido pertenece a sus autores o titulares, puede cambiar o dejar de estar disponible, y su uso se rige también por las condiciones de cada servicio. Más detalles y cómo pedir que retiremos algo en [Contenido de terceros y derechos de autor](terceros.md).
+La app muestra información de servicios externos (Apple iTunes, LRCLIB, Deezer, IMDb, Wikipedia, Wikidata y, si vinculas una carpeta, Google Drive). UsisiMath no aloja ni distribuye libros: si vinculas una carpeta de Drive que alguien te comparte, su contenido es responsabilidad de quien la comparte y tú eres responsable de usarlo legalmente. Ese contenido pertenece a sus autores o titulares, puede cambiar o dejar de estar disponible, y su uso se rige también por las condiciones de cada servicio. Más detalles y cómo pedir que retiremos algo en [Contenido de terceros y derechos de autor](terceros.md).
 
 ## 7. Tu contenido
 
@@ -62,7 +62,7 @@ Si incumples estos términos o las normas de la comunidad, podemos, según la gr
 
 ## 10. Disponibilidad y cambios
 
-Usisima es un proyecto gratuito. Las funciones sociales usan un plan gratuito de Firebase con límites diarios: algunas acciones pueden fallar temporalmente si se alcanzan. Podemos cambiar, pausar o retirar funciones, o terminar el servicio; si cerramos las funciones sociales, avisaremos con tiempo razonable para que puedas guardar lo que necesites.
+UsisiMath es un proyecto gratuito. Las funciones sociales usan un plan gratuito de Firebase con límites diarios: algunas acciones pueden fallar temporalmente si se alcanzan. Podemos cambiar, pausar o retirar funciones, o terminar el servicio; si cerramos las funciones sociales, avisaremos con tiempo razonable para que puedas guardar lo que necesites.
 
 ## 11. Garantía y responsabilidad
 

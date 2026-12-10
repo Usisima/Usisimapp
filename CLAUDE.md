@@ -1,4 +1,4 @@
-# Usisima
+# UsisiMath
 
 App de React 19 + Vite + TypeScript, empaquetada para Android con Capacitor. Todo el texto de la
 app, los comentarios y los mensajes de commit van en español.
@@ -22,6 +22,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 | `legal` | Textos legales: aviso de privacidad, términos, normas de la comunidad, derechos de autor |
 | `campus` | Campus: el recorrido por el campus (la casa de portada) y sus funciones |
 | `contenido-materias` | Contenido fijo de las materias: transcripciones y ejercicios resueltos |
+| `bienvenida` | Bienvenida de la primera vez: perfil, cuenta opcional y mapa curricular |
 | `rendimiento` | Optimización de toda la app. Puede editar cualquier archivo, pero solo cuando no hay otros agentes trabajando (al final de una ronda) |
 
 ### Mapa de dueños
@@ -29,21 +30,26 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 **nucleo**
 - `src/App.tsx`, `src/main.tsx`, `src/vite-env.d.ts`, `src/components/MiniPlayer.tsx`
 - `index.html` (incluye la pantalla de carga con el logo que se dibuja; `main.tsx` la quita).
-  Ganchos del arranque: `window.splashJs()` (el paquete ya se evaluó: empieza el trazo) y
+  Ganchos del arranque: `window.splashJs(fuentes)` (el paquete ya se evaluó; recibe la promesa de las fuentes: el trazo
+  empieza cuando llegan, tras un hueco libre, para que nada caiga a mitad del dibujo) y
   `window.prepSplash()` (opacidad .999 para que Inicio se rasterice debajo antes del fundido). Las
   imágenes de la primera pantalla se decodifican antes de salir; lo demás se precarga después, por tandas
 - `src/lib/back.ts`, `tap.ts`, `drag.ts`, `preload.ts`, `safeArea.ts`, `rich.tsx`,
   `permisos.ts` (`pedirPermisoFotos()`: llámalo antes de abrir un selector de fotos),
   `arriba.ts` (`alTope()`: sube al principio de la pantalla, animado; al tocar la pestaña activa),
+  `bienvenidaCarga.ts` (`cargarBienvenida()`: trozo de la bienvenida con su CSS; solo se pide la primera vez),
   `sheet.ts` (`useSheet`: entrada, cierre, «atrás» y arrastre de las hojas; lo usan biblioteca y perfil)
 - `src/data/profile.ts`, `favoritos.ts`, `mock.ts` (almacenes compartidos)
 - `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `capacitor.config.ts`,
   `android/`, `.github/`, `scripts/`, `dev-connect/`, `README.md`, `CLAUDE.md`, `.claude/`
+- `npm run dev:limpio` (puerto 5174, plugin `modoLimpio` de `vite.config.ts`): la misma app, pero cada carga
+  borra todo el estado del navegador (localStorage, IndexedDB, cachés, service workers) antes de arrancar,
+  como una instalación nueva (para ver la bienvenida). `npm run dev:ambos` (`scripts/dev-ambos.mjs`) levanta 5173 y 5174
 
 **diseno** (dueño único de todo el CSS)
 - **Todos los archivos de `src/styles/`**: `base.css`, `inicio.css`, `calendario.css`, `buscar.css`,
   `biblioteca.css`, `materia.css`, `mate.css`, `perfil.css`, `social.css`, `legal.css`, `campus.css`,
-  `tipografia.css`. Cada archivo sigue siendo el de su página (no se mezclan), pero solo `diseno` los edita
+  `bienvenida.css`, `tipografia.css`. Cada archivo sigue siendo el de su página (no se mezclan), pero solo `diseno` los edita
 - `src/assets/fonts/`
 - `src/components/SearchField.tsx` (barra de búsqueda común: úsala en toda barra; cada página busca
   solo en su propio contenido, la pestaña Buscar es la única general)
@@ -123,6 +129,9 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   flores y pasto como objetos; los dibuja `src/pages/campus/plantas.ts` con modelos low-poly instanciados):
   `node --max-old-space-size=6144 scripts/campus/convertir-casa.mjs` (~1 min)
 
+**bienvenida**
+- `src/pages/bienvenida/` (pantallas de la primera vez), `src/data/bienvenida.ts` (si ya se vio)
+
 **contenido-materias**
 - `src/data/contenido/materias/` (un archivo `<idMateria>.ts` por materia; el formato y el cargador,
   `src/data/contenido/tipos.ts` e `index.ts`, son de `pagina-materia`)
@@ -138,7 +147,7 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    cambio exacto y por qué.
 2. **Estilos: solo `diseno` escribe CSS.** Todos los archivos de `src/styles/` son suyos (importados
    en `main.tsx` en este orden: base, inicio, calendario, buscar, biblioteca, materia, mate, perfil,
-   social, legal, campus, tipografía; cada página conserva su archivo). Los demás agentes se encargan
+   social, legal, campus, bienvenida, tipografía; cada página conserva su archivo). Los demás agentes se encargan
    de la lógica y la estructura (TSX, datos, estado): ponen `className` con nombres claros y con el
    prefijo de su página (`mp-`, `cal-`, `home-`…), reutilizan las clases que ya existen, y piden lo que
    falte en su informe bajo «Estilos pedidos a `diseno`»: clase, elemento y cómo debe verse. Nada de

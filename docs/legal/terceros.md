@@ -4,8 +4,8 @@
 
 > **En pocas palabras**
 >
-> - Mucho de lo que ves en Usisima (letras, portadas, pósters, textos de Wikipedia) es de otras personas y pertenece a sus autores.
-> - **Usisima no aloja ni distribuye libros.** Si vinculas una carpeta de Google Drive, su contenido es responsabilidad de quien la comparte.
+> - Mucho de lo que ves en UsisiMath (letras, portadas, pósters, textos de Wikipedia) es de otras personas y pertenece a sus autores.
+> - **UsisiMath no aloja ni distribuye libros.** Si vinculas una carpeta de Google Drive, su contenido es responsabilidad de quien la comparte.
 > - La app lo muestra para uso personal y de estudio, siempre con su fuente.
 > - Si eres titular de algo que aparece en la app y no estás de acuerdo, escríbenos a gmz_crz@outlook.com y lo retiramos.
 
@@ -20,13 +20,13 @@
 | Descripciones e imágenes de películas | Wikipedia y Wikidata | Textos de Wikipedia bajo licencia CC BY-SA 4.0; datos de Wikidata bajo CC0; imágenes bajo la licencia de cada una |
 | PDF y portadas de los libros de una carpeta de Drive que tú vinculas | La carpeta pública de Google Drive cuyo enlace pegas en tu teléfono | Autores y editoriales de cada libro; la carpeta la administra quien la comparte |
 
-Usisima no es parte de esos servicios ni está asociada con ellos. Las marcas que se mencionan pertenecen a sus dueños y se usan solo para indicar de dónde viene la información.
+UsisiMath no es parte de esos servicios ni está asociada con ellos. Las marcas que se mencionan pertenecen a sus dueños y se usan solo para indicar de dónde viene la información.
 
 **Letras de canciones.** La app no ofrece letras completas: en tu muro guardas como máximo 8 versos que tú eliges, en tu teléfono, y a tus amigos solo se les muestran hasta 4. Es una cita breve de uso personal, con su título y artista. No uses la app para reproducir o difundir letras completas.
 
 **Libros de la bibliografía.** La app **no trae ningún libro ni enlace a libros**: solo muestra la lista de la bibliografía de cada materia. Si alguien te comparte una carpeta pública de Google Drive, puedes pegar su enlace en tu teléfono; la app lee la lista de archivos de esa carpeta, empareja los PDF con la bibliografía y descarga cada uno a tu teléfono cuando lo abres. El enlace y los vínculos se quedan solo en tu teléfono.
 
-- **Quien comparte una carpeta es responsable de su contenido** y de tener derecho a compartirlo, incluido el responsable de Usisima cuando comparte una carpeta a título personal.
+- **Quien comparte una carpeta es responsable de su contenido** y de tener derecho a compartirlo, incluido el responsable de UsisiMath cuando comparte una carpeta a título personal.
 - **Tú eres responsable** de vincular solo carpetas cuyo contenido puedas usar legalmente, y de no redistribuir los PDF que descargues. Lo mismo para los PDF que vinculas desde tu teléfono.
 - Si prefieres, consigue los libros en la biblioteca de tu facultad o en la Dirección General de Bibliotecas de la UNAM.
 
@@ -39,7 +39,7 @@ Usisima no es parte de esos servicios ni está asociada con ellos. Las marcas qu
 
 ## 3. Software de código abierto
 
-Usisima usa, entre otros, estos componentes, a cuyos autores agradecemos:
+UsisiMath usa, entre otros, estos componentes, a cuyos autores agradecemos:
 
 | Componente | Licencia |
 |---|---|
@@ -53,7 +53,7 @@ Usisima usa, entre otros, estos componentes, a cuyos autores agradecemos:
 
 ## 4. Cómo pedir que retiremos algo
 
-Si eres titular de derechos (o su representante) y crees que algo en Usisima infringe tus derechos, escribe a **gmz_crz@outlook.com** con:
+Si eres titular de derechos (o su representante) y crees que algo en UsisiMath infringe tus derechos, escribe a **gmz_crz@outlook.com** con:
 
 1. Tu nombre y forma de contacto, y en nombre de quién actúas.
 2. Qué obra es la tuya.

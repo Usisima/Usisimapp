@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dev:
-        description: 'Compilar también Usisima Dev (solo cuando haga falta actualizarla)'
+        description: 'Compilar también UsisiMath Dev (solo cuando haga falta actualizarla)'
         type: boolean
         default: false
 
@@ -60,38 +60,38 @@ jobs:
           ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }}
 
       - name: Renombrar APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk Usisima.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk UsisiMath.apk
 
-      # Usisima Dev solo se compila a mano (Run workflow → marcar «dev»)
-      - name: Compilar APK de desarrollo (Usisima Dev)
+      # UsisiMath Dev solo se compila a mano (Run workflow → marcar «dev»)
+      - name: Compilar APK de desarrollo (UsisiMath Dev)
         if: ${{ inputs.dev }}
         env:
           CAP_DEV_APP: '1'
         run: |
           npx cap sync android
           sed -i 's/applicationId "com.usisima.app"/applicationId "com.usisima.app.dev"/' android/app/build.gradle
-          sed -i 's/>Usisima</>Usisima Dev</g' android/app/src/main/res/values/strings.xml
+          sed -i 's/>UsisiMath</>UsisiMath Dev</g' android/app/src/main/res/values/strings.xml
           cd android && ./gradlew assembleDebug --no-daemon -PversionCode=${{ github.run_number }}
-          cp app/build/outputs/apk/debug/app-debug.apk ../Usisima-dev.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../UsisiMath-dev.apk
 
       - name: Subir artefactos
         uses: actions/upload-artifact@v4
         with:
-          name: Usisima-apk
+          name: UsisiMath-apk
           path: |
-            Usisima.apk
-            Usisima-dev.apk
+            UsisiMath.apk
+            UsisiMath-dev.apk
           if-no-files-found: ignore
 
       - name: Publicar en Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Usisima build ${{ github.run_number }}
+          name: UsisiMath build ${{ github.run_number }}
           body: |
             APKs generados automáticamente desde ${{ github.sha }}
-            - **Usisima.apk**: la app.
+            - **UsisiMath.apk**: la app.
           files: |
-            Usisima.apk
-            ${{ inputs.dev && 'Usisima-dev.apk' || '' }}
+            UsisiMath.apk
+            ${{ inputs.dev && 'UsisiMath-dev.apk' || '' }}
           make_latest: true

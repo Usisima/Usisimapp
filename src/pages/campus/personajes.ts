@@ -2,7 +2,7 @@
 // Personajes del campus (traído de Ukishima99, www/js/campus.js): animaciones con cola y fundido y los
 // residentes que pasean, se sientan y duermen por la casa. Quién charla con quién, las clases, las
 // comidas y las discusiones las decide la vida social (social.ts), que llega por `crowd.social`.
-// Los residentes son los matemáticos de Usisima (su `state` de hearthling viene en matematicos.json)
+// Los residentes son los matemáticos de UsisiMath (su `state` de hearthling viene en matematicos.json)
 // y cada uno tiene su carácter (caracter.ts): cuánto pasea, cómo respira, qué gestos le salen.
 import * as THREE from "three";
 import * as H from "./hearthling";

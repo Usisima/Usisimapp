@@ -22,7 +22,7 @@
 //    tipo de hoja alrededor de las ramas (CONFIG.completarCopas). Solo se rellena aire: no se quita ningún bloque.
 //  - Suelo transitable, casa/jardín, pisos, zonas y asientos: igual que el conversor de Ukishima99.
 //
-// Uso (desde la raíz de Usisima): node scripts/campus/convertir-casa.mjs [archivo.schem]
+// Uso (desde la raíz de UsisiMath): node scripts/campus/convertir-casa.mjs [archivo.schem]
 //   CASA_OUT=carpeta  → escribe en otra carpeta (pruebas)
 import fs from "node:fs";
 import path from "node:path";

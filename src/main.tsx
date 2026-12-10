@@ -3,6 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import App from './App';
+import { bienvenidaPendiente } from './data/bienvenida';
+import { cargarBienvenida } from './lib/bienvenidaCarga';
 // Estilos: base primero (compartidos) y luego uno por página, cada uno con su agente dueño
 import './styles/base.css';
 import './styles/inicio.css';
@@ -15,6 +17,8 @@ import './styles/perfil.css';
 import './styles/social.css';
 import './styles/legal.css';
 import './styles/campus.css';
+// bienvenida.css (después de campus.css) no va aquí: llega con el trozo de la bienvenida, solo la
+// primera vez (ver lib/bienvenidaCarga.ts)
 import './styles/tipografia.css';
 import './lib/safeArea';
 
@@ -23,16 +27,15 @@ if (Capacitor.isNativePlatform()) {
   StatusBar.setBackgroundColor({ color: '#000000' }).catch(() => {});
 }
 
-// Fuentes de la interfaz pedidas ya, en un hueco libre entre fotogramas del dibujo del logo. Sin esto
-// se piden al montar la app (cuando el texto las usa por primera vez) y, al llegar, el navegador vuelve
-// a maquetar Inicio entero (font-display: swap) justo antes de quitar la pantalla de carga o durante
-// el fundido. load() con el texto por defecto solo baja el archivo latino de cada familia.
-if ('fonts' in document) {
-  const fuentes = () => ['1em "DM Sans"', '1em "Playfair Display"', '1em "DM Mono"']
-    .forEach((f) => { document.fonts.load(f).catch(() => {}); });
-  if ('requestIdleCallback' in window) requestIdleCallback(fuentes, { timeout: 600 }); else setTimeout(fuentes, 100);
-}
-
+// Fuentes de la interfaz pedidas ya, al evaluar el código y ANTES de que empiece el dibujo del logo
+// (index.html lo arranca cuando llegan, como mucho 350 ms después; ver splashJs abajo): decodificar
+// una fuente ocupa el hilo principal y, si caía a mitad del trazo, lo trababa. Sin pedirlas aquí se
+// pedirían al montar la app y, al llegar, el navegador volvería a maquetar Inicio entero
+// (font-display: swap) justo antes de la salida. load() con el texto por defecto solo baja el
+// archivo latino de cada familia.
+const fuentes: Promise<unknown> = 'fonts' in document
+  ? Promise.all(['1em "DM Sans"', '1em "Playfair Display"', '1em "DM Mono"'].map((f) => document.fonts.load(f).catch(() => {})))
+  : Promise.resolve();
 
 // Pantalla de carga (index.html): se quita cuando terminan el dibujo del logo y el primer pintado de
 // la app (dos fotogramas tras montar), así no asoma una página a medio dibujar.
@@ -40,11 +43,11 @@ if ('fonts' in document) {
 // en pausa. Antes de fundir, cada animación del fondo de la app se pone en el mismo instante que su
 // pareja de la pantalla de carga: al desvanecerse esta, el fondo no cambia ni un píxel y solo
 // aparecen los elementos de Inicio.
-declare global { interface Window { splashAnim?: Promise<void>; splashHueco?: Promise<void>; splashFin?: Promise<void>; hideSplash?: () => void; splashJs?: () => void; prepSplash?: () => void } }
+declare global { interface Window { splashAnim?: Promise<void>; splashHueco?: Promise<void>; splashFin?: Promise<void>; hideSplash?: () => void; splashJs?: (fuentes?: Promise<unknown>) => void; prepSplash?: () => void } }
 
 // El código de la app ya se evaluó (este módulo es el último del arranque): la pantalla de carga
-// empieza a dibujar el logo en el siguiente fotograma, sin competir con la evaluación
-window.splashJs?.();
+// empieza a dibujar el logo cuando lleguen las fuentes y el hilo principal quede libre
+window.splashJs?.(fuentes);
 
 function alinearFondo() {
   const nombre = (a: Animation) => (a as CSSAnimation).animationName;
@@ -102,7 +105,16 @@ const fotogramas = (n: number) => new Promise<void>((r) => {
   paso();
 });
 
-const pintada = (window.splashHueco ?? Promise.resolve()).then(() => new Promise<void>((listo) => {
+// Primera vez: en lugar de Inicio se monta solo la bienvenida (App no monta Inicio ni la barra detrás).
+// Su trozo se pide en el hueco (los trazos ya dibujados: su evaluación no traba el dibujo) y la app
+// se monta cuando llegó; si no llegara, arranca como siempre. Todo lo demás es igual en los dos
+// casos: prep, decodificar lo visible, hueco libre y fundido.
+let conBienvenida = bienvenidaPendiente();
+const hueco = window.splashHueco ?? Promise.resolve();
+const pintada = (conBienvenida
+  ? hueco.then(() => cargarBienvenida().then(() => {}, () => { conBienvenida = false; }))
+  : hueco
+).then(() => new Promise<void>((listo) => {
   // La pantalla de carga deja de tapar del todo (a la vista es igual): lo que se monte debajo se
   // rasteriza y decodifica ya, no en el primer fotograma del fundido
   window.prepSplash?.();
@@ -110,7 +122,7 @@ const pintada = (window.splashHueco ?? Promise.resolve()).then(() => new Promise
   startTransition(() => {
     raiz.render(
       <StrictMode>
-        <App />
+        <App bienvenida={conBienvenida} />
         <Montada listo={listo} />
       </StrictMode>,
     );

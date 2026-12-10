@@ -18,7 +18,7 @@ import { AceptarTerminos } from './Aceptacion';
 import { desde, horaCorta } from './formato';
 import PerfilAmigo from './PerfilAmigo';
 import Privacidad from './Privacidad';
-import { abrirAmigo, abrirChat, abrirPrivacidad, cerrarAmigo, cerrarChat, cerrarPrivacidad, cerrarTodo, useVista } from './vista';
+import { abrirAmigo, abrirChat, abrirPrivacidad, cerrarAmigo, cerrarChat, cerrarPrivacidad, cerrarTodo, useVista, vistaSocial } from './vista';
 
 export interface SocialProps {
   /** Abrir la página de un matemático (tarjeta de un chat o favorito de un amigo). */
@@ -29,6 +29,10 @@ export interface SocialProps {
   onNavigate: (t: Tab) => void;
   /** false mientras la página sale deslizándose: sus capas (chat, perfil) no se dibujan encima. */
   active?: boolean;
+  /** Uid de un amigo: al montarse o cuando cambia, abre directo su chat (p. ej. desde el menú lateral). */
+  abrirChat?: string | null;
+  /** Avisa que ya se atendió `abrirChat` (se haya abierto o no): App limpia el valor. */
+  onChatAbierto?: () => void;
 }
 
 // Amigos: tu código para compartir, agregar por código, solicitudes, chats y amigos. Encima se
@@ -49,6 +53,20 @@ export default function Social(props: SocialProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.fase]);
   useEffect(() => { if (s.fase === 'fuera') cerrarTodo(); }, [s.fase]);
+
+  // Chat pedido desde fuera: se espera a tener amigos (aunque sea de la caché) y se abre como si se
+  // tocara en la lista, así «atrás» vuelve aquí. Si no es amigo o no hay sesión, se queda en Amigos.
+  const pedido = props.abrirChat ?? null;
+  useEffect(() => {
+    if (!pedido) return;
+    const esperando = s.fase === 'apagado' || s.fase === 'cargando' || s.fase === 'creando' || (s.fase === 'dentro' && !s.cargado);
+    if (esperando && !s.error) return;
+    if (s.fase === 'dentro' && s.amigos.some((a) => a.uid === pedido)) {
+      vistaSocial.set({ amigo: null, privacidad: false, chat: pedido });
+    }
+    props.onChatAbierto?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pedido, s.fase, s.cargado, s.amigos, s.error]);
 
   const dentro = s.fase === 'dentro' && !!s.yo;
   return (
@@ -276,7 +294,7 @@ function Agregar() {
     if (!c && t.length <= CODIGO_LARGO + 4) return; // un código a medias: se pega tal cual
     e.preventDefault();
     if (c) { setQ(c); setMsg(null); setEncontrado(null); buscarCon(c); }
-    else setMsg({ t: 'Lo que pegaste no trae un código de Usisima.' });
+    else setMsg({ t: 'Lo que pegaste no trae un código de UsisiMath.' });
   };
   // Botón «Pegar»: lee el portapapeles si el sistema lo deja (en el APK casi nunca); si no, enseña
   // cómo pegar a mano
@@ -286,7 +304,7 @@ function Agregar() {
     const c = codigoDeTexto(t);
     if (c) { setQ(c); setMsg(null); setEncontrado(null); buscarCon(c); return; }
     campo.current?.focus();
-    setMsg({ t: t ? 'Lo que copiaste no trae un código de Usisima.' : 'Mantén presionado el campo y elige «Pegar».' });
+    setMsg({ t: t ? 'Lo que copiaste no trae un código de UsisiMath.' : 'Mantén presionado el campo y elige «Pegar».' });
   };
   const enviar = async (p: Persona) => {
     setEstado('enviando');
@@ -316,7 +334,7 @@ function Agregar() {
             if (t.length <= CODIGO_LARGO + 4) { setQ(t.toUpperCase()); return; }
             const c = codigoDeTexto(t);
             setQ(c ?? '');
-            if (c) buscarCon(c); else setMsg({ t: 'Lo que pegaste no trae un código de Usisima.' });
+            if (c) buscarCon(c); else setMsg({ t: 'Lo que pegaste no trae un código de UsisiMath.' });
           }} />
         {!q && <button type="button" className="ss-btn sc-pegar" onClick={pegar}>Pegar</button>}
         <button type="submit" className="ss-btn ss-primary" disabled={limpio.length !== CODIGO_LARGO || estado !== 'idle'}>

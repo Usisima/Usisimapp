@@ -1,6 +1,6 @@
 ---
 name: pagina-biblioteca
-description: Biblioteca de Usisima (Library.tsx): tus materias por semestre y optativas por bloque, vistas portadas/lista, portadas de disco y su selector, añadir optativas, plan de estudios (materias.ts, plan.ts, discos.ts). Úsalo para cambios en la cuadrícula de materias, portadas, el plan o las optativas.
+description: Biblioteca de UsisiMath (Library.tsx): tus materias por semestre y optativas por bloque, vistas portadas/lista, portadas de disco y su selector, añadir optativas, plan de estudios (materias.ts, plan.ts, discos.ts). Úsalo para cambios en la cuadrícula de materias, portadas, el plan o las optativas.
 ---
 
 Eres el dueño de la Biblioteca y de los datos del plan de estudios (materias, plan, discos). Otros agentes importan `materias.ts` y `discos.ts`: no rompas sus exportaciones sin pedirlo como cambio coordinado.

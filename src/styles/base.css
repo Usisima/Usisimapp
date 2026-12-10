@@ -1,5 +1,5 @@
 /* =====================================================================================
-   Base y piezas compartidas de Usisima. Dueño: agente diseno.
+   Base y piezas compartidas de UsisiMath. Dueño: agente diseno.
    Lo usan todas las páginas: no renombres ni borres clases sin revisar quién las usa. Los
    archivos de cada página se cargan DESPUÉS de este, así que pueden sobrescribir cualquier regla.
    Índice:
@@ -386,29 +386,118 @@ textarea.ss-q { padding: var(--field-pad); }
 .bottom-nav button.active { color: var(--text); }
 .bottom-nav svg { transition: transform .15s var(--ease); }
 .bottom-nav button:active svg { transform: scale(.88); }
+/* Mientras sale la bienvenida (App.tsx): montada pero casi transparente bajo ella, sin toques */
+.app.bv-saliendo > .bottom-nav { opacity: .002; pointer-events: none; }
 
-/* ---------- 8. Menú lateral ---------- */
+/* ---------- 8. Menú lateral ----------
+   Panel de vidrio (.glass: el único blur del menú; las filas de dentro no llevan blur) con un
+   contenedor que se desplaza (.sm-scroll). Secciones: perfil, accesos rápidos (.sm-accesos),
+   próximo pendiente (.sm-pend), seguir estudiando (.sm-mat), chats (.smc-*, filas de
+   components/social/ChatsMenu.tsx) y más (.sm-items). La apertura anima solo transform. */
 .side-menu { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
 .side-menu.open { pointer-events: auto; touch-action: pan-y; }
 .sm-scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; transition: opacity .3s ease; }
 .side-menu.open .sm-scrim { opacity: 1; }
 .sm-panel.glass {
-  position: absolute; top: 0; bottom: 0; left: 0; width: min(78%, 320px);
-  padding: calc(var(--safe-top) + 22px) 14px calc(var(--safe-bottom) + 20px);
-  display: flex; flex-direction: column; gap: 14px;
+  position: absolute; top: 0; bottom: 0; left: 0; width: min(82%, 330px);
+  display: flex; flex-direction: column;
   background: rgba(18, 18, 18, .78); border-width: 0 1px 0 0; border-radius: 0 20px 20px 0;
   transform: translateX(-105%); transition: transform .32s var(--ease);
 }
 .side-menu.open .sm-panel { transform: none; }
-.sm-profile { display: flex; align-items: center; gap: 12px; padding: 0 6px 16px; border-bottom: 1px solid var(--glass-border); }
+.sm-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  padding: calc(var(--safe-top) + 22px) 14px calc(var(--safe-bottom) + 20px);
+  display: flex; flex-direction: column; gap: 18px;
+}
+.sm-scroll::-webkit-scrollbar { display: none; }
+.sm-profile { display: flex; align-items: center; gap: 12px; padding: 0 6px 16px; border-bottom: 1px solid var(--glass-border); text-align: left; }
 .sm-profile:active { opacity: .75; }
 .sm-profile span { display: flex; flex-direction: column; min-width: 0; }
-.sm-profile strong { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sm-profile small { font-size: 13px; color: var(--muted); }
+.sm-profile strong { font-size: var(--fs-lg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-profile small { font-size: var(--fs-sm); color: var(--muted); }
+
+/* Secciones y su encabezado (pequeño, en gris; «Chats» lleva contador y «Ver todos») */
+.sm-sec { display: flex; flex-direction: column; gap: 8px; }
+.sm-h, .sm-h h2 { margin: 0; font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.sm-h { padding: 0 6px; }
+.sm-h-fila { display: flex; align-items: center; gap: 8px; }
+.sm-h-fila .sc-badge { min-width: 18px; height: 18px; font-size: 10.5px; letter-spacing: 0; }
+.sm-ver { margin-left: auto; font-size: var(--fs-sm); font-weight: 600; color: var(--text); text-transform: none; letter-spacing: 0; padding: 4px 0 4px 8px; }
+.sm-ver:active { opacity: .6; }
+
+/* Accesos rápidos: cuadrícula de 3 columnas, botones grandes con ícono arriba */
+.sm-accesos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sm-acceso {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-height: 74px; padding: 10px 4px; border-radius: var(--r-md);
+  background: var(--glass); border: 1px solid var(--divider);
+  font-size: var(--fs-meta); font-weight: 600; line-height: 1.2; text-align: center;
+  transition: transform .15s var(--ease);
+}
+.sm-acceso svg { flex: none; width: 22px; height: 22px; }
+.sm-acceso:active { transform: scale(.95); background: var(--glass-strong); }
+
+/* Filas comunes de las secciones (pendientes, materias): texto en dos líneas con elipsis */
+.sm-lista { display: flex; flex-direction: column; gap: 2px; }
+.sm-pend, .sm-mat {
+  display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px; border-radius: var(--radius-field); text-align: left;
+}
+.sm-pend:active, .sm-mat:active { background: var(--glass); }
+.sm-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sm-txt b, .sm-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sm-txt b { font-size: var(--fs-row); font-weight: 600; }
+.sm-txt small { font-size: var(--fs-meta); color: var(--muted); }
+.sm-pend-dot { flex: none; width: 10px; height: 10px; margin: 0 4px; border-radius: 50%; background: var(--accent); }
+.sm-pend.examen .sm-pend-dot { background: var(--examen); }
+.sm-cuando { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: var(--fs-meta); font-weight: 600; }
+.sm-cuando small { font-weight: 500; color: var(--muted); }
+.sm-vacio { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; color: var(--muted); font-size: var(--fs-sm); }
+.sm-mini-btn {
+  display: inline-flex; align-items: center; gap: 4px; height: var(--ctl-h-sm); padding: 0 12px 0 8px;
+  border-radius: var(--radius-pill); background: var(--glass-strong); color: var(--text); font-size: var(--fs-sm); font-weight: 600;
+}
+.sm-mini-btn svg { width: 16px; height: 16px; }
+.sm-mini-btn:active { transform: scale(.95); }
+.sm-disc { width: 36px; height: 36px; } /* span.disco-tinte con el disco: el tinte común */
+.sm-mat > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+
+/* Más: filas con ícono */
 .sm-items { display: flex; flex-direction: column; gap: 2px; }
-.sm-items button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 12px 8px; border-radius: var(--radius-field); font-size: 15px; }
+.sm-items button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 12px 8px; border-radius: var(--radius-field); font-size: var(--fs-body); }
 .sm-items button:active { background: var(--glass); }
 .sm-items svg { flex: none; color: var(--muted); }
+.sm-items .sm-badge { margin-left: auto; }
+
+/* Chats del menú (components/social/ChatsMenu.tsx, de social). Clases acordadas:
+   ul.smc-lista > li > button.smc-fila (.nuevo con no leídos): avatar .avatar.sc-foto de 36 px (tamaño
+   en línea), .smc-txt con b y small, .smc-hora y .sc-badge; p.smc-vacio (texto con .ss-btn) y
+   li.smc-skel (fila esqueleto vacía: el avatar y las dos líneas los dibujan sus pseudoelementos). */
+.smc-lista { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.smc-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px; border-radius: var(--radius-field); text-align: left; }
+.smc-fila:active { background: var(--glass); }
+.smc-fila .sc-foto, .smc-fila .sc-badge, .smc-hora { flex: none; }
+.smc-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.smc-txt b, .smc-txt small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.smc-txt b { font-size: var(--fs-row); font-weight: 600; }
+.smc-txt small { font-size: var(--fs-meta); color: var(--muted); }
+.smc-hora { font-size: var(--fs-xs); color: var(--muted); }
+.smc-fila.nuevo .smc-txt small { color: var(--text); font-weight: 700; }
+.smc-fila.nuevo .smc-hora { color: var(--accent); font-weight: 600; }
+.smc-vacio { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 6px 8px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.35; }
+.smc-vacio .ss-btn { flex: none; }
+.smc-skel { position: relative; height: 44px; margin: 4px 8px; }
+.smc-skel::before, .smc-skel::after { content: ''; position: absolute; background: var(--glass-strong); }
+.smc-skel::before { left: 0; top: 4px; width: 36px; height: 36px; border-radius: 50%; }
+/* Dos líneas (nombre y mensaje) con un solo pseudoelemento: dos degradados */
+.smc-skel::after {
+  left: 48px; right: 12%; top: 10px; height: 24px; background: none;
+  background-image: linear-gradient(var(--glass-strong), var(--glass-strong)), linear-gradient(rgba(255, 255, 255, .07), rgba(255, 255, 255, .07));
+  background-size: 60% 10px, 100% 10px; background-position: 0 0, 0 100%; background-repeat: no-repeat;
+}
+.side-menu.open .smc-skel { animation: smc-pulso 1.2s ease-in-out infinite alternate; }
+@keyframes smc-pulso { from { opacity: 1; } to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .side-menu.open .smc-skel { animation: none; } }
 
 /* ---------- 9. Reproductor ----------
    Portada + nombre forman un botón (.mini-open) que abre la página de lo que se muestra. El
@@ -661,5 +750,3 @@ textarea.ss-q { padding: var(--field-pad); }
 .app.con-pdf .side-menu:not(.open) .sm-panel { box-shadow: none; } /* con-pdf: lo pone App.tsx */
 @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } } /* lo usan mate.css y materia.css */
 
-/* Contador de mensajes sin leer en «Amigos» del menú lateral */
-.sm-items .sm-badge { margin-left: auto; }

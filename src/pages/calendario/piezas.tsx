@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon } from '../../components/Icons';
-import { SEMESTRES, materiaById, materiaColor, materiaImg, ordinal, useMaterias, type Materia } from '../../data/materias';
+import { SEMESTRES, materiaById, materiaColor, materiaImg, ordinal, semestreDe, useMaterias, useMovidas, type Materia } from '../../data/materias';
 import { diasEntre, hoyIso } from '../../data/calendario';
 import { useSheet } from '../../lib/sheet';
 import { rgb } from '../home/piezas';
@@ -41,6 +41,10 @@ export const Campo = ({ label, children }: { label: string; children: ReactNode 
 /** Tus materias (obligatorias por semestre y tus optativas) para elegir una; «» = ninguna. */
 export function MateriaSelect({ value, onChange, vacio = 'Sin materia' }: { value: string; onChange: (id: string) => void; vacio?: string }) {
   const { added } = useMaterias();
+  useMovidas(); // se vuelve a pintar cuando el usuario mueve una obligatoria de semestre
+  // Obligatorias en el orden del plan; cada una va en el semestre donde la lleva el usuario
+  const obligatorias = SEMESTRES.flatMap((s) => s.materias);
+  const oblig = (s: number) => obligatorias.filter((m) => semestreDe(m.id) === s);
   const opt = (s: number) => added.filter((a) => a.semestre === s).map((a) => materiaById(a.id)).filter((m): m is Materia => !!m);
   // Una optativa añadida y luego quitada sigue saliendo si ya estaba elegida
   const huerfana = value && !SEMESTRES.some((s) => s.materias.some((m) => m.id === value)) && !added.some((a) => a.id === value)
@@ -51,7 +55,7 @@ export function MateriaSelect({ value, onChange, vacio = 'Sin materia' }: { valu
       {huerfana && <option value={huerfana.id}>{huerfana.name}</option>}
       {SEMESTRES.map((s) => (
         <optgroup key={s.semestre} label={`${ordinal(s.semestre)} semestre`}>
-          {[...s.materias, ...opt(s.semestre)].map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+          {[...oblig(s.semestre), ...opt(s.semestre)].map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </optgroup>
       ))}
     </select>

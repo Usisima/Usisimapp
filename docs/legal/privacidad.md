@@ -4,7 +4,7 @@
 
 > **En pocas palabras**
 >
-> - Casi todo lo que haces en Usisima (tus materias, avance, calificaciones, apuntes, libros, letras, películas y favoritos) se guarda **solo en tu teléfono**. Nadie más lo ve y no se manda a ningún servidor nuestro.
+> - Casi todo lo que haces en UsisiMath (tus materias, avance, calificaciones, apuntes, libros, letras, películas y favoritos) se guarda **solo en tu teléfono**. Nadie más lo ve y no se manda a ningún servidor nuestro.
 > - Para buscar canciones, letras y películas, y para descargar libros de una carpeta de Google Drive que alguien te comparta, la app consulta servicios públicos de terceros (Apple iTunes, LRCLIB, Deezer, IMDb, Wikipedia, Wikidata y Google Drive). Ellos reciben lo que buscas y la dirección IP de tu teléfono, pero no tu nombre ni tu cuenta.
 > - Solo si **creas una cuenta** para las funciones sociales (amigos y chats) se guardan en los servidores de Google Firebase tu correo, tu nombre, tu foto, tus amigos, tus mensajes y las partes de tu perfil que decidas compartir. Por defecto no compartes nada más que tu nombre y tu foto. Puedes entrar con correo y contraseña o con Google; de Google solo se toman tu correo y tu foto (que puedes cambiar o quitar), no tu nombre.
 > - No hay anuncios, no vendemos tus datos y no usamos herramientas de analítica ni de rastreo.
@@ -20,7 +20,7 @@ Este aviso se emite conforme a la Ley Federal de Protección de Datos Personales
 
 ## 2. A qué se aplica
 
-Se aplica a la app para Android **Usisima** (identificador `com.usisima.app`), una herramienta para estudiantes de la licenciatura en Matemáticas de la UNAM. Usisima es un proyecto independiente: **no es una app oficial de la UNAM** ni está respaldada por ella.
+Se aplica a la app para Android **UsisiMath** (identificador `com.usisima.app`), una herramienta para estudiantes de la licenciatura en Matemáticas de la UNAM. UsisiMath es un proyecto independiente: **no es una app oficial de la UNAM** ni está respaldada por ella.
 
 ## 3. Datos que se guardan solo en tu teléfono
 
@@ -58,7 +58,7 @@ Algunas funciones necesitan internet. Cuando las usas, tu teléfono se conecta *
 | Wikidata (Fundación Wikimedia) | Sugerencias de películas parecidas | Los identificadores de IMDb de hasta 12 de tus películas mejor calificadas |
 | Google Drive (Google) | Solo si pegas el enlace de una carpeta pública de Drive: leer la lista de sus archivos (con la vista pública de carpetas de Drive), ver la portada de cada libro y descargar el PDF cuando lo abres | El identificador de la carpeta y de los archivos que pides. Para Drive, la app no inicia sesión en Google ni usa tu cuenta de Google, aunque hayas entrado a la parte social con Google |
 | Google Firebase (Google) | Solo si usas las funciones sociales (sección 5) | Lo descrito en la sección 5 |
-| Inicio de sesión con Google (Google) | Solo si eliges «Entrar con Google» para la parte social | Google sabe que entraste a Usisima con tu cuenta de Google (sección 5) |
+| Inicio de sesión con Google (Google) | Solo si eliges «Entrar con Google» para la parte social | Google sabe que entraste a UsisiMath con tu cuenta de Google (sección 5) |
 
 Estos servicios pueden estar fuera de México (principalmente en Estados Unidos). Las imágenes que muestra la app (portadas, pósters, fotos) se cargan desde los servidores de esos mismos servicios.
 
@@ -70,7 +70,7 @@ Si creas una cuenta, usamos **Firebase**, un servicio de Google LLC (Authenticat
 
 | Dato | Para qué | Quién lo ve |
 |---|---|---|
-| Correo electrónico y contraseña, o tu cuenta de Google | Crear tu cuenta e iniciar sesión. Puedes entrar con correo y contraseña o con Google; si entras con Google no hay contraseña de Usisima | La contraseña la guarda Firebase cifrada: nadie, ni el responsable, puede leerla. El correo no se muestra a otros usuarios |
+| Correo electrónico y contraseña, o tu cuenta de Google | Crear tu cuenta e iniciar sesión. Puedes entrar con correo y contraseña o con Google; si entras con Google no hay contraseña de UsisiMath | La contraseña la guarda Firebase cifrada: nadie, ni el responsable, puede leerla. El correo no se muestra a otros usuarios |
 | Identificador interno de tu cuenta | Relacionar tus datos | Nadie lo ve en la app. Si alguien te denuncia, su correo de denuncia incluye tu identificador y el del chat (ver las [Normas de la comunidad](comunidad.md)) |
 | Aceptación de los Términos, este Aviso y las Normas: versión aceptada, fecha y la edad que declaras (18 o más, o menor de 18 con permiso) | Dejar constancia de tu aceptación y de la edad declarada | Solo tú y, de forma técnica, el responsable |
 | Nombre (hasta 40 caracteres) y foto de perfil reducida | Que tus amigos te reconozcan | Tus amigos, quien te mande o reciba una solicitud de amistad y quien conozca tu código |
@@ -81,7 +81,7 @@ Si creas una cuenta, usamos **Firebase**, un servicio de Google LLC (Authenticat
 | Fechas (alta de la cuenta, de cada mensaje, de cada solicitud) y contador de mensajes sin leer | Ordenar y avisar de lo nuevo | Tú y, en los chats, la otra persona |
 | Datos técnicos que registra Firebase (dirección IP, tipo de dispositivo, fechas de inicio de sesión) | Seguridad y prevención de abusos | Google y, de forma técnica, el responsable |
 
-**Si entras con Google:** en el teléfono Android se usa el administrador de credenciales del sistema (Credential Manager) y en la versión web una ventana de Google; tú eliges la cuenta y Google confirma tu identidad a Firebase. De tu cuenta de Google **solo se toman el correo**, para identificar tu cuenta, **y la foto de perfil**, que se baja una vez, se reduce y se guarda en Firestore como tu foto de Usisima; puedes cambiarla o quitarla cuando quieras. **Tu nombre no se toma de Google**: lo eliges tú al crear la cuenta. No pedimos acceso a tus contactos, tu Drive, tu Gmail ni ningún otro servicio de Google. Google trata ese inicio de sesión conforme a su propia política de privacidad, y puedes quitar el acceso de Usisima desde la configuración de tu cuenta de Google (Seguridad → Apps y servicios de terceros); eso no borra tu cuenta de Usisima (para eso, ver [Cómo eliminar tu cuenta y tus datos](eliminar-cuenta.md)).
+**Si entras con Google:** en el teléfono Android se usa el administrador de credenciales del sistema (Credential Manager) y en la versión web una ventana de Google; tú eliges la cuenta y Google confirma tu identidad a Firebase. De tu cuenta de Google **solo se toman el correo**, para identificar tu cuenta, **y la foto de perfil**, que se baja una vez, se reduce y se guarda en Firestore como tu foto de UsisiMath; puedes cambiarla o quitarla cuando quieras. **Tu nombre no se toma de Google**: lo eliges tú al crear la cuenta. No pedimos acceso a tus contactos, tu Drive, tu Gmail ni ningún otro servicio de Google. Google trata ese inicio de sesión conforme a su propia política de privacidad, y puedes quitar el acceso de UsisiMath desde la configuración de tu cuenta de Google (Seguridad → Apps y servicios de terceros); eso no borra tu cuenta de UsisiMath (para eso, ver [Cómo eliminar tu cuenta y tus datos](eliminar-cuenta.md)).
 
 Tu teléfono también guarda una copia local de estos datos (tu sesión y una caché de lo último cargado) para que la app funcione sin conexión. Esa caché se vacía al cerrar sesión o al borrar la cuenta.
 
@@ -111,7 +111,7 @@ Tu teléfono también guarda una copia local de estos datos (tu sesión y una ca
 
 ## 7. Datos sensibles y menores de edad
 
-Usisima no te pide datos sensibles. Te pedimos que no compartas en los chats información sensible tuya ni de otras personas (salud, religión, vida sexual, origen, opiniones políticas, etc.).
+UsisiMath no te pide datos sensibles. Te pedimos que no compartas en los chats información sensible tuya ni de otras personas (salud, religión, vida sexual, origen, opiniones políticas, etc.).
 
 Las funciones que solo guardan datos en el teléfono se pueden usar a cualquier edad. **Para crear una cuenta y usar las funciones sociales**, si eres menor de 18 años necesitas el consentimiento de tu madre, padre o tutor, como exige la ley mexicana para tratar datos personales de menores. Al crear la cuenta debes marcar una casilla en la que declaras tener 18 años o más, o ser menor de 18 y contar con ese consentimiento; esa declaración se guarda con tu cuenta. **Los menores de 13 años no pueden crear una cuenta** (sí pueden usar el resto de la app). Si sabemos que una cuenta de un menor se creó sin él, la eliminaremos. Madres, padres y tutores pueden escribirnos a gmz_crz@outlook.com para revisar o eliminar la cuenta de su hija o hijo.
 
@@ -119,7 +119,7 @@ Las funciones que solo guardan datos en el teléfono se pueden usar a cualquier 
 
 - **Con tus amigos**, lo que tú decides mostrar (sección 5).
 - **Con Google (Firebase)**, como encargado que guarda los datos de la cuenta por cuenta del responsable.
-- **Con Google, como proveedor de identidad**, si eliges entrar con Google: Google confirma quién eres y, por su parte, sabe que usas Usisima.
+- **Con Google, como proveedor de identidad**, si eliges entrar con Google: Google confirma quién eres y, por su parte, sabe que usas UsisiMath.
 - **Con los servicios de la sección 4**, solo lo necesario para la búsqueda o descarga que pides.
 - **Con autoridades**, cuando una ley o una orden de autoridad competente lo exija.
 

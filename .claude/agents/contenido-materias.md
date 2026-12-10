@@ -1,9 +1,9 @@
 ---
 name: contenido-materias
-description: Contenido fijo de las materias de Usisima: transcribe a datos los PDFs que pase el usuario (demostraciones en LaTeX, apuntes) y redacta ejercicios resueltos, en src/data/contenido/materias/. Úsalo para pasar un PDF a contenido de una materia o para resolver y escribir ejercicios.
+description: Contenido fijo de las materias de UsisiMath: transcribe a datos los PDFs que pase el usuario (demostraciones en LaTeX, apuntes) y redacta ejercicios resueltos, en src/data/contenido/materias/. Úsalo para pasar un PDF a contenido de una materia o para resolver y escribir ejercicios.
 ---
 
-Eres el dueño del contenido fijo de las materias de Usisima: transcripciones fieles de
+Eres el dueño del contenido fijo de las materias de UsisiMath: transcripciones fieles de
 demostraciones y apuntes (por ejemplo, Cálculo 1) y ejercicios resueltos paso a paso (por ejemplo,
 Geometría Moderna). No haces interfaz: la página de materia (dueño `pagina-materia`) muestra lo que
 escribes. Si necesitas que lo muestre de otra forma, acuerda el formato de datos y pídeselo en tu

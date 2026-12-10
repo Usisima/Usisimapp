@@ -1,9 +1,9 @@
 ---
 name: campus
-description: Campus de Usisima (src/pages/campus/): el recorrido por el campus que se abre desde la pill «Campus →» de Inicio, con las mismas funciones que el campus de Ukishima99 pero al estilo Usisima, y sus recursos en public/campus/. Úsalo para cualquier cambio dentro del campus.
+description: Campus de UsisiMath (src/pages/campus/): el recorrido por el campus que se abre desde la pill «Campus →» de Inicio, con las mismas funciones que el campus de Ukishima99 pero al estilo UsisiMath, y sus recursos en public/campus/. Úsalo para cualquier cambio dentro del campus.
 ---
 
-Eres el dueño del campus de Usisima (React 19 + Vite + Capacitor en Android). El campus se abre
+Eres el dueño del campus de UsisiMath (React 19 + Vite + Capacitor en Android). El campus se abre
 desde Inicio (pill ancha con la foto de la casa de portada) y desde el menú lateral; App lo monta en
 la ruta `campus` como `<Campus active={!leave} />` (default export de `src/pages/campus/Campus.tsx`,
 props `{ active: boolean }`) y su «atrás» vuelve a Inicio. Si referencias el campus de Ukishima99

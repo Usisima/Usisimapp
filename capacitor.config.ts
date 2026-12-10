@@ -4,13 +4,13 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // servidor de desarrollo de tu PC y se recarga al guardar cambios.
 const liveUrl = process.env.CAP_LIVE_URL;
 
-// CAP_DEV_APP=1 (lo usa el workflow): genera "Usisima Dev", una app que pide
+// CAP_DEV_APP=1 (lo usa el workflow): genera "UsisiMath Dev", una app que pide
 // la IP del PC al abrirse y se conecta a su servidor de desarrollo.
 const devApp = process.env.CAP_DEV_APP === '1';
 
 const config: CapacitorConfig = {
   appId: 'com.usisima.app',
-  appName: 'Usisima',
+  appName: 'UsisiMath',
   webDir: 'dist',
   backgroundColor: '#000000',
   plugins: {
@@ -24,7 +24,7 @@ const config: CapacitorConfig = {
   }),
   ...(devApp && {
     appId: 'com.usisima.app.dev',
-    appName: 'Usisima Dev',
+    appName: 'UsisiMath Dev',
     webDir: 'dev-connect',
     server: { cleartext: true, allowNavigation: ['*'] },
     android: { allowMixedContent: true },

@@ -6,7 +6,7 @@ export * from './modelo';
 export { socialConfigurado, faltaConfig } from './firebase';
 export { SocialError, mensajeDeError, esCancelacion } from './errores';
 export {
-  useSocial, useNoLeidos, arrancarSocial, reintentarSocial, esperarSesion, socialStore, nombreLocal, aceptarTerminos,
+  useSocial, useNoLeidos, arrancarSocial, reintentarSocial, esperarSesion, huboSesion, socialStore, nombreLocal, aceptarTerminos,
   type EstadoSocial, type Fase,
 } from './sesion';
 export { entrar, entrarConGoogle, fotoDeGoogle, completarAlta, crearCuenta, recuperarClave, salir, borrarCuenta } from './cuenta';

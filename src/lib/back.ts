@@ -45,10 +45,10 @@ export function goBack() {
 if (native) {
   CapApp.addListener('backButton', goBack).catch(() => {});
 } else {
-  // Sin puente nativo (navegador, o «Usisima Dev», que abre la página del servidor del PC):
+  // Sin puente nativo (navegador, o «UsisiMath Dev», que abre la página del servidor del PC):
   // el gesto/botón atrás de Android navega el historial. Se deja siempre una entrada de reserva;
   // al consumirla se hace «atrás» dentro de la app y se repone. Si no había nada que hacer,
-  // se deja salir (en Usisima Dev, a la pantalla de conexión).
+  // se deja salir (en UsisiMath Dev, a la pantalla de conexión).
   const KEY = { usisimaBack: true };
   history.pushState(KEY, '');
   addEventListener('popstate', () => {

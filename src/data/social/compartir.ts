@@ -17,9 +17,9 @@ export type ResultadoCompartir = 'compartido' | 'copiado' | 'cancelado' | 'error
 export function textoInvitacion(codigo: string): string {
   const enlace = enlaceDe(codigo);
   return enlace
-    ? `¡Agrégame en Usisima! Toca este enlace: ${enlace}
+    ? `¡Agrégame en UsisiMath! Toca este enlace: ${enlace}
 O abre «Amigos» y escribe mi código: ${codigo}`
-    : `¡Agrégame en Usisima! Abre «Amigos», toca «Agregar» y escribe mi código: ${codigo}`;
+    : `¡Agrégame en UsisiMath! Abre «Amigos», toca «Agregar» y escribe mi código: ${codigo}`;
 }
 
 const cancelado = (e: unknown) => /cancel|abort/i.test(e instanceof Error ? `${e.name} ${e.message}` : String(e));
@@ -31,10 +31,10 @@ export const puedeCompartir = () =>
 export async function compartirCodigo(codigo: string): Promise<ResultadoCompartir> {
   const text = textoInvitacion(codigo);
   if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('Share')) {
-    try { await Share.share({ title: 'Usisima', text, dialogTitle: 'Compartir tu código' }); return 'compartido'; } catch (e) { if (cancelado(e)) return 'cancelado'; }
+    try { await Share.share({ title: 'UsisiMath', text, dialogTitle: 'Compartir tu código' }); return 'compartido'; } catch (e) { if (cancelado(e)) return 'cancelado'; }
   }
   if (typeof navigator.share === 'function') {
-    try { await navigator.share({ title: 'Usisima', text }); return 'compartido'; } catch (e) { if (cancelado(e)) return 'cancelado'; }
+    try { await navigator.share({ title: 'UsisiMath', text }); return 'compartido'; } catch (e) { if (cancelado(e)) return 'cancelado'; }
   }
   return (await copiar(text)) ? 'copiado' : 'error';
 }

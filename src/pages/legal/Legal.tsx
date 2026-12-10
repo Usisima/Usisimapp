@@ -111,7 +111,7 @@ export default function Legal({ inicial }: { inicial?: DocLegal }) {
       {doc ? <DocumentoLegal id={doc} onAbrirDoc={abrir} /> : (
         <>
           <p className="legal-intro">
-            Qué hace Usisima con tus datos, las reglas para usarla y cómo eliminar tu cuenta.
+            Qué hace UsisiMath con tus datos, las reglas para usarla y cómo eliminar tu cuenta.
             Si tienes dudas, escribe a <a className="legal-link" href="mailto:gmz_crz@outlook.com">gmz_crz@outlook.com</a>.
           </p>
           <div className="legal-lista glass">
