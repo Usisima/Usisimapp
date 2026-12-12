@@ -123,6 +123,10 @@
 .mp-panel { padding: 4px 0 28px; will-change: auto; }
 .mp-panel[hidden] { display: none; }
 .mp-none { padding: 32px 12px; line-height: 1.5; }
+/* Aviso sin conexión de la pestaña Clase: el texto apagado de .mp-none y «Reintentar» centrado debajo */
+.mp-clase-error { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.mp-clase-error p { margin: 0; }
+.mp-clase-reintentar { padding: 0 22px; }
 
 /* Títulos de sección dentro de las pestañas: serif, con su contador en mono */
 .mp-h3 {

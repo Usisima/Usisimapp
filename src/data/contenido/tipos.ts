@@ -1,7 +1,8 @@
 // Contenido fijo de las materias: demostraciones y ejercicios resueltos, escritos a mano o transcritos
 // de apuntes. Cada materia con contenido tiene un archivo en src/data/contenido/materias/ cuyo nombre
 // es el id de la materia (el de plan.ts, p. ej. «calculo_1.ts») y que exporta por defecto un
-// ContenidoMateria. Se carga aparte (import dinámico), solo al abrir esa materia.
+// ContenidoMateria. Esos .ts son la fuente (tsc los revisa), pero la app no los importa: se publican
+// como JSON en Firebase Hosting (materias/<id>.json) y se bajan al abrir la materia (ver index.ts).
 //
 // Textos (enunciado, solucion, nota): markdown sencillo con LaTeX, que dibuja MateriaContenido.tsx:
 //   · párrafos separados por una línea en blanco; un salto de línea simple se respeta

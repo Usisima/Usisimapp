@@ -5,6 +5,7 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import App from './App';
 import { bienvenidaPendiente } from './data/bienvenida';
 import { cargarBienvenida } from './lib/bienvenidaCarga';
+import { refrescarIndice } from './lib/remoto';
 // Estilos: base primero (compartidos) y luego uno por página, cada uno con su agente dueño
 import './styles/base.css';
 import './styles/inicio.css';
@@ -155,4 +156,14 @@ Promise.all([window.splashAnim ?? Promise.resolve(), pintada]).then(libre).then(
 }).then(() => {
   try { alinearFondo(); } catch { /* ídem */ }
   window.hideSplash?.();
+});
+
+// Índice del contenido remoto (clases y libros, src/lib/remoto.ts): se pide tras el primer pintado,
+// sin retener la pantalla de carga, y otra vez al volver a primer plano (como mucho cada 30 s). Mientras
+// llega, las páginas usan el guardado de la sesión anterior.
+let ultimoIndice = 0;
+const pedirIndice = () => { ultimoIndice = Date.now(); void refrescarIndice(); };
+pintada.then(pedirIndice, pedirIndice);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && Date.now() - ultimoIndice > 30_000) pedirIndice();
 });

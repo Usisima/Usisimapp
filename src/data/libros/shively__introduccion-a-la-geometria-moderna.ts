@@ -1,7 +1,7 @@
 // Shively, L.S. — Introducción a la Geometría Moderna. CECSA, 1968.
 // Id del libro: «shively:introduccion-a-la-geometria-moderna» (libro(r).id de src/data/libros.ts).
-// Cada capítulo vive en ./shively/capNN.ts; aquí solo se juntan. El glob de index.ts es de primer
-// nivel, así que la carpeta shively/ no se carga sola: entra en el trozo de este archivo.
+// Cada capítulo vive en ./shively/capNN.ts; aquí solo se juntan. La app no importa este archivo:
+// el generador de `nucleo` lo publica como libros/shively__introduccion-a-la-geometria-moderna.json.
 import type { LibroContenido } from './tipos';
 import cap01 from './shively/cap01';
 import cap02 from './shively/cap02';

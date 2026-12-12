@@ -6,7 +6,7 @@
 // nada de clase simulada (sin profesor, alumnos ni diálogos).
 
 /** Figura de la explicación: un redibujo en SVG pensado para fondo oscuro (tipo «dibujo»).
- *  src es relativo a public/ (p. ej. «libros/shively/c1-f1.svg»). En el texto, una línea sola
+ *  src es la ruta en el servidor de contenido (p. ej. «libros/shively/c1-f1.svg»). En el texto, una línea sola
  *  «[[figura:<id>]]» la coloca ahí; las que no se citan van al final de su texto. */
 export interface Figura { id: string; src: string; tipo: 'escaneo' | 'dibujo'; alt: string; pie?: string; pagina?: number }
 

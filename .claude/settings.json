@@ -9,26 +9,6 @@
             "command": "C:/Users/aramg/AppData/Local/Microsoft/WinGet/Packages/rtk-ai.rtk_Microsoft.Winget.Source_8wekyb3d8bbwe/rtk.exe hook claude"
           }
         ]
-      },
-      {
-        "matcher": "Bash|Grep",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "C:/Users/aramg/.local/bin/graphify.EXE hook-guard search",
-            "timeout": 10
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Glob",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "C:/Users/aramg/.local/bin/graphify.EXE hook-guard read",
-            "timeout": 10
-          }
-        ]
       }
     ],
     "SessionStart": [
@@ -38,7 +18,7 @@
           {
             "type": "command",
             "command": "C:/Users/aramg/.local/bin/graphify.EXE hook-guard compact",
-            "timeout": 10
+            "timeout": 30
           }
         ]
       }

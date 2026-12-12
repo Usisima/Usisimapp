@@ -12,7 +12,8 @@ import { libro as parsearLibro, verEnDrive, type Libro } from '../data/libros';
 import { fuenteLibro, useLibrosDrive, vincularPdfLibro } from '../data/librosDrive';
 import { materiaById, materiaColor, useMaterias } from '../data/materias';
 import type { Materia } from '../data/plan';
-import { cargarContenido, contenidoListo, tieneContenido, type Capitulo, type LibroContenido } from '../data/libros/index';
+import { cargarContenido, contenidoListo, versionLista, type Capitulo, type LibroContenido } from '../data/libros/index';
+import { refrescarIndice, useIndice } from '../lib/remoto';
 import { libroExtra, materiasExtra } from '../data/libros/extra';
 import { Explicacion } from './libro/Explicacion';
 
@@ -90,21 +91,33 @@ function useFicha(l: LibroAbierto | null) {
   return { ficha: l ? fichas.get(k) : undefined, error };
 }
 
-/** Explicación del libro: undefined mientras carga, null si aún no hay. */
+/** Explicación del libro (se baja del servidor de contenido y queda guardada para leerla sin red):
+ *  undefined mientras carga, null si aún no hay. error: no se pudo bajar y no hay nada guardado. */
 function useContenido(libroId: string | undefined) {
+  const idx = useIndice(); // se repinta si llega un índice nuevo (explicación nueva o corregida)
+  const v = libroId ? idx?.libros[libroId]?.v : undefined;
   const [, tick] = useState(0);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
   useEffect(() => {
-    if (!libroId || !tieneContenido(libroId) || contenidoListo(libroId)) return;
+    if (!libroId) return;
+    // Ya está la versión que dice el índice: nada que bajar
+    if (contenidoListo(libroId) && (v == null || versionLista(libroId) === v)) return;
+    // Con índice y sin el libro en él: aún no hay explicación (no se pide nada)
+    if (idx && !v) return;
     let dead = false;
     setError(false);
     cargarContenido(libroId).then(() => { if (!dead) tick((n) => n + 1); }, () => { if (!dead) setError(true); });
     return () => { dead = true; };
-  }, [libroId, intento]);
+  }, [libroId, v, !!idx, intento]); // eslint-disable-line react-hooks/exhaustive-deps
+  const listo = libroId ? contenidoListo(libroId) : undefined;
   const c: LibroContenido | null | undefined = !libroId ? undefined
-    : !tieneContenido(libroId) ? null : contenidoListo(libroId);
-  return { contenido: c, error, reintentar: () => setIntento((n) => n + 1) };
+    : listo ?? (idx && !v ? null : undefined);
+  return {
+    contenido: c,
+    error: error && !listo,
+    reintentar: () => { setError(false); refrescarIndice().catch(() => null).finally(() => setIntento((n) => n + 1)); },
+  };
 }
 
 export default function LibroPage({ libro, active }: { libro: LibroAbierto | null; active: boolean }) {
@@ -247,7 +260,11 @@ export default function LibroPage({ libro, active }: { libro: LibroAbierto | nul
             <h2>Explicación</h2>
             {contenido === undefined ? (
               errorContenido ? (
-                <p className="lb-vacio">No se pudo cargar la explicación. <button type="button" className="lb-btn" onClick={reintentar}>Reintentar</button></p>
+                <div className="lb-vacio lb-sinred">
+                  <b>Sin conexión</b>
+                  <p>La explicación de este libro aún no se ha descargado. Conéctate a internet y vuelve a intentarlo; después se podrá leer sin conexión.</p>
+                  <button type="button" className="lb-btn" onClick={reintentar}>Reintentar</button>
+                </div>
               ) : <p className="lb-vacio">Cargando…</p>
             ) : contenido === null || !contenido.capitulos.length ? (
               <div className="lb-vacio">

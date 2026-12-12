@@ -34,7 +34,7 @@ que necesites en archivos ajenos.
   - Una línea sola `[[figura:<id>]]` dentro de la `explicacion` coloca esa figura ahí; las figuras
     del mismo capítulo/tema/subtema que el texto no cita se muestran al final de su texto.
   - Las figuras son **siempre redibujos en SVG pensados para fondo oscuro** (`tipo: 'dibujo'`),
-    nunca recortes del escaneo. Van en `public/libros/<libro>/` y `src` es relativo a `public/`
+    nunca recortes del escaneo. Van en `contenido/figuras-libros/<libro>/` (fuera de `public/`: no entran al paquete; el generador de contenido las copia al servidor) y `src` es su ruta en el servidor de contenido
     (p. ej. `libros/shively/c1-f1.svg`). `alt` describe la figura; `pie` es el texto al pie (como
     «Fig. 3»); `pagina` es la página del PDF donde está la original (su chip abre el PDF ahí).
   - Fidelidad también en las figuras: se redibuja lo que trae el libro (mismos puntos y letras),

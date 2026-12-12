@@ -203,6 +203,10 @@ button.lb-pag:active, a.lb-pag:active { transform: scale(.92); background: rgba(
 }
 .lb-vacio svg { width: 34px; height: 34px; opacity: .6; }
 .lb-vacio b, .lb-vacio strong { color: var(--text); font-size: var(--fs-h3); }
+/* Sin conexión: mismo aviso, con «Reintentar» debajo del texto (no se estira como en .lb-acciones) */
+.lb-sinred { gap: 8px; }
+.lb-sinred p { margin: 0; }
+.lb-sinred .lb-btn { flex: none; padding: 0 22px; }
 /* Dentro de un tema basta una línea discreta, sin tarjeta */
 :is(.lb-tema, .lb-subtema) .lb-vacio {
   display: block; margin-top: 6px; padding: 0; border: 0; border-radius: 0; background: none;

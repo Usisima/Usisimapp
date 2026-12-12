@@ -40,3 +40,6 @@ scripts/discos-transparentes.py
 
 # Grafo del proyecto (Graphify): se regenera en local
 graphify-out/
+
+# Contenido remoto (clases y libros como JSON): lo genera npm run contenido
+hosting/contenido/

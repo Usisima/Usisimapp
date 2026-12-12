@@ -1,18 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { TemaPiezas, idItem, resumenPiezas } from './MateriaContenido';
 import { tapProps } from '../lib/tap';
-import { useContenido, type TemaContenido } from '../data/contenido';
+import { useContenidoEstado, type TemaContenido } from '../data/contenido';
 import type { Temario } from '../data/temarioCarga';
 import type { Materia } from '../data/plan';
 
 const MAS = '__mas'; // «Más material»: temas de contenido sin unidad del temario
 
-// Contenido de clase (demostraciones y ejercicios de src/data/contenido), aparte del temario: se
+// Contenido de clase (demostraciones y ejercicios; se baja de Firebase Hosting y queda guardado para
+// verse sin red; si nunca se bajó y no hay red, aviso con «Reintentar»), aparte del temario: se
 // agrupa por la unidad del temario a la que pertenece cada tema (solo para darle nombre al grupo) y
 // lo que no tiene unidad va en «Más material». Cada grupo se despliega como las unidades del temario.
 // temaId: abre y lleva a una pieza («c:<id>»).
 export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario | null | undefined; temaId?: string }) {
-  const c = useContenido(m.id);
+  const { contenido: c, error, reintentar } = useContenidoEstado(m.id);
   const unidades = t?.u ?? [];
   const grupoDe = (tema: TemaContenido) => (tema.unidad && unidades.some((u) => u.n === tema.unidad) ? tema.unidad : MAS);
   const grupoDePieza = (id: string) => {
@@ -49,6 +50,14 @@ export default function MateriaClase({ m, t, temaId }: { m: Materia; t: Temario 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [temaId, listo]);
 
+  if (error) {
+    return (
+      <div className="empty mp-none mp-clase-error" role="alert">
+        <p>No se pudo bajar el contenido de clase. Revisa tu conexión a internet; una vez descargado, queda guardado para verlo sin red.</p>
+        <button type="button" className="ss-btn ss-primary mp-clase-reintentar" onClick={reintentar}>Reintentar</button>
+      </div>
+    );
+  }
   if (c === undefined) {
     return (
       <div className="tm-temario mp-clase" aria-busy="true" aria-label="Cargando contenido de clase">

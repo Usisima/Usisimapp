@@ -2,6 +2,8 @@
 // capítulo (o clase suelta). Lo decide el agente «libros» al leer el material; si duda, lo dice en su
 // informe en lugar de adivinar. Ids: materias de src/data/materias.ts, libros de src/data/libros.ts
 // (libro(r).id), capítulos del LibroContenido del libro y unidades (n) de src/data/temario.ts.
+// La app no importa este archivo: el generador de `nucleo` publica sus datos en acomodo.json y la app
+// los lee con cargarAcomodo/useAcomodo de ./index.ts (allí están también acomodoDeMateria y materiasDeLibro).
 
 export interface Acomodo {
   libroId: string;

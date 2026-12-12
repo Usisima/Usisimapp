@@ -1,6 +1,6 @@
 // Shively, L.S. — Introducción a la Geometría Moderna. Capítulo 1: Introducción.
 // Páginas del PDF 10–18 (impresas 13–21). Solo texto y figuras: las figuras son redibujos en SVG
-// (public/libros/shively/c1-f<n>.svg) de las del libro, comprobados contra el escaneo.
+// (contenido/figuras-libros/shively/c1-f<n>.svg) de las del libro, comprobados contra el escaneo.
 import type { Capitulo, Figura } from '../tipos';
 
 const fig = (n: number, alt: string, pie: string, pagina: number): Figura => ({

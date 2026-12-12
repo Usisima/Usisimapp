@@ -42,12 +42,26 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `arriba.ts` (`alTope()`: sube al principio de la pantalla, animado; al tocar la pestaña activa),
   `bienvenidaCarga.ts` (`cargarBienvenida()`: trozo de la bienvenida con su CSS; solo se pide la primera vez),
   `sheet.ts` (`useSheet`: entrada, cierre, «atrás» y arrastre de las hojas; lo usan biblioteca y perfil)
+  `remoto.ts` (contenido remoto: `useIndice`, `cargarJson`, `urlContenido`; índice en localStorage, JSON en IndexedDB)
 - `src/data/profile.ts`, `favoritos.ts`, `mock.ts` (almacenes compartidos)
 - `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `capacitor.config.ts`,
   `android/`, `.github/`, `scripts/`, `dev-connect/`, `README.md`, `CLAUDE.md`, `.claude/`
 - `npm run dev:limpio` (puerto 5174, plugin `modoLimpio` de `vite.config.ts`): la misma app, pero cada carga
   borra todo el estado del navegador (localStorage, IndexedDB, cachés, service workers) antes de arrancar,
-  como una instalación nueva (para ver la bienvenida). `npm run dev:ambos` (`scripts/dev-ambos.mjs`) levanta 5173 y 5174
+  como una instalación nueva (para ver la bienvenida).
+- Contenido remoto: `npm run contenido` (`scripts/contenido-remoto.mjs`) genera `hosting/contenido/` desde
+  `src/data/contenido/materias/`, `src/data/libros/` y las figuras SVG de `contenido/figuras-libros/<libro>/`
+  (fuera de `public/`, no entran al paquete; se sirven como `<base>/libros/<libro>/…`). En desarrollo lo
+  relanza el plugin `contenidoRemoto` de `vite.config.ts` al cambiar esas carpetas. `npm run dev` (`scripts/dev-todos.mjs`) levanta los tres
+  servidores: 5173 normal, 5174 limpio y 5175 nueva (salta el que ya esté corriendo); `npm run dev:normal` solo el 5173
+- Versión nueva (`npm run dev:nueva`, puerto 5175, plugin `modoNueva` de `vite.config.ts`): `nueva.html` y `src/nueva/`.
+  Se rediseña elemento por elemento a partir de 0 elementos: solo se agrega lo que el usuario pide y con el estilo que
+  dicta; lo que llega sin diseño va con `<Pendiente nombre ancho alto radio />` (contorno punteado, nombre gris al centro,
+  fondo transparente, forma de la app original). No importa nada de `src/styles/`. La lleva el orquestador
+  directamente, sin subagentes: un elemento por pedido, estructura y estilo en el mismo cambio. Es una app aparte:
+  no importa nada del original (lo que necesite se copia a `src/nueva/sistema/`; `npm run check:nueva` lo comprueba,
+  con `scripts/nueva-aislada.mjs`). Estructura y reglas en `src/nueva/README.md`; cada estilo dictado, con fecha y
+  texto del usuario, en `src/nueva/DISENO.md` (si no está ahí, no existe)
 
 **diseno** (dueño único de todo el CSS)
 - **Todos los archivos de `src/styles/`**: `base.css`, `inicio.css`, `calendario.css`, `buscar.css`,
@@ -91,6 +105,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   bibliografía se abre su página, no el visor; desde ahí «Ver PDF», vincular archivo o carpeta de Drive)
 - `src/data/libros/` (`tipos.ts`, `index.ts`, un `<libroId>.ts` por libro, `acomodo.ts`: a qué materia y tema va cada clase).
   El CSS va en `src/styles/libro.css` (de `diseno`)
+- `contenido/figuras-libros/` (figuras SVG de las explicaciones; no van en `public/`, se publican con el contenido remoto)
 
 **pagina-mate**
 - `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`, `MateStage.tsx`,

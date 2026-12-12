@@ -11,7 +11,7 @@ import { materiaBlur, materiaColor, materiaImg, ubicacion, useMaterias, type Mat
 import { isFavMateria, toggleFavMateria, useFavoritos } from '../data/favoritos';
 import { bibliografia, useTemario } from '../data/temarioCarga';
 import { avanceDe, useAvance } from '../data/avance';
-import { tieneContenido } from '../data/contenido';
+import { useTieneContenido } from '../data/contenido';
 import { settingsStore } from '../data/profile';
 
 // «#rrggbb» o «#rgb» → «r, g, b» (para rgba(var(--c-rgb), α)); otro formato: gris neutro
@@ -24,8 +24,9 @@ const rgb = (hex: string) => {
 
 type Tab = 'temario' | 'clase' | 'biblio' | 'avance' | 'resultados';
 const TODAS: Tab[] = ['temario', 'clase', 'biblio', 'avance', 'resultados'];
-// Pestañas de una materia: «Clase» (demostraciones y ejercicios) solo si tiene contenido fijo
-const ordenDe = (id: string) => (tieneContenido(id) ? TODAS : TODAS.filter((k) => k !== 'clase'));
+// Pestañas de una materia: «Clase» (demostraciones y ejercicios) solo si el índice del contenido
+// remoto dice que tiene (si el índice llega después, la pestaña aparece entonces)
+const SIN_CLASE = TODAS.filter((k) => k !== 'clase');
 const quieto = () => !settingsStore.get().tabAnim || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Página de una materia: su disco, nombre, créditos y clave; debajo, pestañas con el temario
@@ -39,7 +40,8 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const fav = isFavMateria(m.id, useFavoritos());
   const t = useTemario(m.id);
   const a = useAvance(m.id);
-  const ORDEN = ordenDe(m.id);
+  const hayClase = useTieneContenido(m.id);
+  const ORDEN = hayClase ? TODAS : SIN_CLASE;
   const [tabPedida, setTabPanel] = useState<Tab>(desdePdf ? 'biblio' : 'temario');
   const tab = ORDEN.includes(tabPedida) ? tabPedida : 'temario';
   // La pestaña marcada (píldora y botón activo) cambia al instante al tocar; el panel, en una
@@ -62,14 +64,17 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
   const prevTab = useRef({ tab, id: m.id });
 
   // Otra materia (o el mismo tema pedido de nuevo): el id de un resultado propio abre Resultados;
-  // el de una pieza de contenido («c:…»), Clase; cualquier otro (unidad o subtema), el temario
+  // el de una pieza de contenido («c:…»), Clase; cualquier otro (unidad o subtema), el temario.
+  // Pieza de contenido sin índice todavía (primera vez): se abre el temario y, si el índice llega
+  // y trae la materia, se pasa a Clase (por eso no se da por vista hasta entonces)
   useEffect(() => {
     if (visto.current === `${m.id}|${temaId}`) return;
-    visto.current = `${m.id}|${temaId}`;
     const res = !!temaId && avanceDe(m.id).resultados.some((r) => r.id === temaId);
-    setTab(res ? 'resultados' : temaId?.startsWith('c:') && tieneContenido(m.id) ? 'clase' : 'temario');
+    const pieza = !res && !!temaId?.startsWith('c:');
+    if (!pieza || hayClase) visto.current = `${m.id}|${temaId}`;
+    setTab(res ? 'resultados' : pieza && hayClase ? 'clase' : 'temario');
     setFoco(temaId);
-  }, [m.id, temaId]);
+  }, [m.id, temaId, hayClase]);
 
   // Cuánto falta para que la cabecera pegajosa llegue arriba (< 0: ya está pegada)
   const falta = () => {

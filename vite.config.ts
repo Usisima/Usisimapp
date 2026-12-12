@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, resolve as resolvePath } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -59,7 +61,7 @@ const LIMPIEZA = `(function () {
   var tareas = [];
   if (window.indexedDB) {
     // indexedDB.databases() no existe en todos los navegadores: se borran también las conocidas
-    var conocidas = ['firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firestore/[DEFAULT]/usisima-99092/main'];
+    var conocidas = ['usisima-contenido', 'firebaseLocalStorageDb', 'firebase-heartbeat-database', 'firestore/[DEFAULT]/usisima-99092/main'];
     var lista = indexedDB.databases ? indexedDB.databases().then(function (dbs) {
       return dbs.map(function (d) { return d.name; }).filter(Boolean);
     }) : Promise.resolve([]);
@@ -102,16 +104,111 @@ function modoLimpio(): Plugin {
   };
 }
 
+// Modo nueva (puerto 5175): la versión nueva de la app, que se rediseña elemento por elemento
+// (src/nueva/, entrada nueva.html). Solo existe en el servidor de desarrollo; el build no la ve.
+function modoNueva(): Plugin {
+  return {
+    name: 'modo-nueva',
+    configureServer(server) {
+      // Antes que los middlewares de Vite: la raíz sirve nueva.html en lugar de index.html
+      server.middlewares.use((req, _res, next) => {
+        const ruta = req.url?.split('?')[0];
+        if (ruta === '/' || ruta === '/index.html') req.url = '/nueva.html';
+        next();
+      });
+    },
+  };
+}
+
+// Contenido remoto en desarrollo (todos los modos): las clases y las explicaciones de libros ya no van en
+// el paquete; la app las baja de /contenido/… (src/lib/remoto.ts). Aquí:
+//  · se sirve /contenido/* desde hosting/contenido/ (sin caché);
+//  · se regenera esa carpeta (scripts/contenido-remoto.mjs, en un proceso aparte) al arrancar y cuando
+//    cambia algo en src/data/contenido/materias/, src/data/libros/ o contenido/figuras-libros/, con espera de
+//    300 ms para juntar guardados seguidos. Al terminar avisa a la página (evento HMR
+//    «usisima:contenido»), que vuelve a pedir el índice: guardar una clase se ve al reabrirla.
+// La salida (hosting/contenido/) no se vigila, así no hay bucles.
+const CONTENIDO_RAIZ = fileURLToPath(new URL('./', import.meta.url));
+const CONTENIDO_SALIDA = fileURLToPath(new URL('./hosting/contenido/', import.meta.url));
+// chokidar da rutas con «/» y Windows con «\\»; se comparan sin distinguir mayúsculas
+const normalizar = (p: string) => p.replace(/\\/g, '/').toLowerCase();
+const CONTENIDO_FUENTES = ['src/data/contenido/materias/', 'src/data/libros/', 'contenido/figuras-libros/']
+  .map((d) => normalizar(fileURLToPath(new URL(`./${d}`, import.meta.url))));
+const TIPOS: Record<string, string> = {
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+};
+function contenidoRemoto(): Plugin {
+  return {
+    name: 'usisima-contenido-remoto',
+    apply: 'serve',
+    config: () => ({ server: { watch: { ignored: ['**/hosting/contenido/**'] } } }),
+    configureServer(server) {
+      let espera: ReturnType<typeof setTimeout> | undefined;
+      let corriendo = false, otraVez = false;
+      const generar = () => {
+        if (corriendo) { otraVez = true; return; }
+        corriendo = true;
+        const hijo = spawn(process.execPath, ['scripts/contenido-remoto.mjs'], { cwd: CONTENIDO_RAIZ, stdio: ['ignore', 'pipe', 'pipe'] });
+        let salida = '';
+        hijo.stdout.on('data', (d) => { salida += d; });
+        hijo.stderr.on('data', (d) => { salida += d; });
+        hijo.on('close', (codigo) => {
+          corriendo = false;
+          if (codigo) server.config.logger.error(`[contenido] falló la generación:\n${salida.trim()}`);
+          else if (!/\(0 cambiados/.test(salida)) server.config.logger.info(salida.trim(), { timestamp: true });
+          server.ws.send({ type: 'custom', event: 'usisima:contenido' });
+          if (otraVez) { otraVez = false; programar(); }
+        });
+      };
+      const programar = () => { clearTimeout(espera); espera = setTimeout(generar, 300); };
+      programar();
+      const alCambiar = (archivo: string) => {
+        const a = normalizar(archivo);
+        if (CONTENIDO_FUENTES.some((d) => a.startsWith(d))) programar();
+      };
+      server.watcher.on('add', alCambiar);
+      server.watcher.on('change', alCambiar);
+      server.watcher.on('unlink', alCambiar);
+
+      // Antes que los middlewares de Vite (y que el proxy): /contenido/* sale de hosting/contenido/
+      server.middlewares.use((req, res, next) => {
+        const url = req.url?.split('?')[0] ?? '';
+        if (!url.startsWith('/contenido/')) return next();
+        let rel: string;
+        try { rel = decodeURIComponent(url.slice('/contenido/'.length)); } catch { res.statusCode = 400; res.end(); return; }
+        const archivo = resolvePath(CONTENIDO_SALIDA, rel);
+        if (!archivo.startsWith(CONTENIDO_SALIDA) || !existsSync(archivo) || !statSync(archivo).isFile()) {
+          res.statusCode = 404;
+          res.setHeader('Cache-Control', 'no-store');
+          res.end('No existe en hosting/contenido (¿npm run contenido?)');
+          return;
+        }
+        res.setHeader('Content-Type', TIPOS[extname(archivo).toLowerCase()] ?? 'application/octet-stream');
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.end(readFileSync(archivo));
+      });
+    },
+  };
+}
+
 // host: true expone el servidor en la red local para verlo desde el celular
 export default defineConfig(({ mode }) => {
   const limpio = mode === 'limpio';
+  const nueva = mode === 'nueva';
   return {
-    plugins: [react(), matesPartidos(), ...(limpio ? [modoLimpio()] : [])],
-    // Caché de dependencias aparte para que los dos servidores puedan correr a la vez sin pisarse
-    ...(limpio ? { cacheDir: 'node_modules/.vite-limpio' } : {}),
+    plugins: [react(), matesPartidos(), contenidoRemoto(), ...(limpio ? [modoLimpio()] : []), ...(nueva ? [modoNueva()] : [])],
+    // Caché de dependencias aparte para que los servidores puedan correr a la vez sin pisarse
+    ...(limpio ? { cacheDir: 'node_modules/.vite-limpio' } : nueva ? { cacheDir: 'node_modules/.vite-nueva' } : {}),
     server: {
       host: true,
-      port: limpio ? 5174 : 5173,
+      port: limpio ? 5174 : nueva ? 5175 : 5173,
       strictPort: true,
       // En modo limpio el navegador no guarda nada de lo que sirve Vite
       ...(limpio ? { headers: { 'Cache-Control': 'no-store' } } : {}),

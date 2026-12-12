@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Md } from '../../components/MateriaContenido';
 import type { Figura } from '../../data/libros/index';
+import { urlContenido } from '../../lib/remoto';
 
 // Explicación de un capítulo, tema o subtema del libro: texto (markdown con fórmulas) y figuras.
 // Una línea sola «[[figura:<id>]]» coloca esa figura ahí; las figuras que el texto no cita van al
@@ -13,8 +14,9 @@ const MARCA = /^[ \t]*\[\[figura:([^\]\s]+)\]\][ \t]*$/;
 // La clave vieja del selector «Texto | Diapositivas» (ya no existe): se borra una vez
 try { localStorage.removeItem('lb-modo'); } catch { /* sin almacenamiento */ }
 
-/** src relativo a public/ → URL con la base de la app (Vite en web, Capacitor en Android). */
-const url = (src: string) => /^(https?:|data:|blob:|\/)/.test(src) ? src : `${import.meta.env.BASE_URL}${src}`;
+/** src relativo («libros/shively/c1-f1.svg») → URL en el servidor de contenido (las figuras ya no
+ *  van en el paquete de la app; el generador de `nucleo` las publica con la misma ruta). */
+const url = (src: string) => /^(https?:|data:|blob:|\/)/.test(src) ? src : urlContenido(src);
 
 function FiguraLb({ f, pag }: { f: Figura; pag: Pag }) {
   const [rota, setRota] = useState(false);
