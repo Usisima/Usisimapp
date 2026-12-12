@@ -16,14 +16,17 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 | `pagina-buscar` | Buscar |
 | `pagina-biblioteca` | Biblioteca: tus materias, portadas, optativas |
 | `pagina-materia` | Página de materia: temario, avance, resultados, bibliografía y visor PDF |
+| `libros` | Página de cada libro (explicación por capítulos, temas y subtemas, con «Ver PDF») y acomodo de clases por materia |
 | `pagina-mate` | Página biográfica de los matemáticos y su modelo 3D |
 | `pagina-perfil` | Perfil, Letras, Películas y Configuración |
+| `pagina-noticias` | Noticias: muro de arXiv y divulgación (se abre desde la pill de Inicio) |
 | `social` | Funciones sociales: compartir perfil, amigos, perfiles de otros y chats |
 | `legal` | Textos legales: aviso de privacidad, términos, normas de la comunidad, derechos de autor |
 | `campus` | Campus: el recorrido por el campus (la casa de portada) y sus funciones |
 | `contenido-materias` | Contenido fijo de las materias: transcripciones y ejercicios resueltos |
 | `bienvenida` | Bienvenida de la primera vez: perfil, cuenta opcional y mapa curricular |
 | `rendimiento` | Optimización de toda la app. Puede editar cualquier archivo, pero solo cuando no hay otros agentes trabajando (al final de una ronda) |
+| `ideas` | Propone funciones nuevas y mejoras (crítica de pantallas, comparación con otras apps). No edita la app: solo escribe propuestas |
 
 ### Mapa de dueños
 
@@ -49,7 +52,7 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 **diseno** (dueño único de todo el CSS)
 - **Todos los archivos de `src/styles/`**: `base.css`, `inicio.css`, `calendario.css`, `buscar.css`,
   `biblioteca.css`, `materia.css`, `mate.css`, `perfil.css`, `social.css`, `legal.css`, `campus.css`,
-  `bienvenida.css`, `tipografia.css`. Cada archivo sigue siendo el de su página (no se mezclan), pero solo `diseno` los edita
+  `bienvenida.css`, `noticias.css`, `libro.css`, `tipografia.css`. Cada archivo sigue siendo el de su página (no se mezclan), pero solo `diseno` los edita
 - `src/assets/fonts/`
 - `src/components/SearchField.tsx` (barra de búsqueda común: úsala en toda barra; cada página busca
   solo en su propio contenido, la pestaña Buscar es la única general)
@@ -83,6 +86,12 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/components/LibrosDriveSheet.tsx`, `src/data/librosDrive.ts` (carpeta de Drive que vincula cada usuario)
 - `src/data/avance.ts`, `libros.ts`, `temario.ts`, `temarioCarga.ts`
 
+**libros**
+- `src/pages/LibroPage.tsx`, `src/pages/libro/`, `src/lib/libroPagina.ts` (`openLibro`: al tocar un libro de la
+  bibliografía se abre su página, no el visor; desde ahí «Ver PDF», vincular archivo o carpeta de Drive)
+- `src/data/libros/` (`tipos.ts`, `index.ts`, un `<libroId>.ts` por libro, `acomodo.ts`: a qué materia y tema va cada clase).
+  El CSS va en `src/styles/libro.css` (de `diseno`)
+
 **pagina-mate**
 - `src/pages/MatePage.tsx`, `src/components/TheoremCard.tsx`, `Bookshelf.tsx`, `MateStage.tsx`,
   `MateRelaciones.tsx`
@@ -98,6 +107,12 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
 - `src/data/songs.ts`, `peliculas.ts`, `musicaFav.ts`, `red.ts` (peticiones web y sus errores)
 - `src/data/gustosMusica.ts` (me gusta, seguidos e historial predictivo de artistas), `src/components/MusicaGustos.tsx`,
   `BuscadorMusica.tsx`, `BuscadorPeliculas.tsx`, `MuroOrden.tsx`, `iconosMusica.tsx`
+
+**pagina-noticias**
+- `src/pages/Noticias.tsx`, `src/pages/noticias/`, `src/data/noticias/` (fuentes: arXiv, Quanta Magazine,
+  Plus Magazine y Gaussianos; caché, categorías de arXiv por materia, guardados). Se abre solo desde la pill
+  de Inicio (`NoticiasPill` en `src/pages/home/Pills.tsx`). Los PDF de arXiv van al visor con
+  `openPdf({ arxiv: id })` (`src/lib/pdf.ts`). En desarrollo los feeds pasan por los proxies `/px/...` de `vite.config.ts`
 
 **social**
 - `src/pages/social/`, `src/components/social/`, `src/data/social/` (toda la capa del servidor)
@@ -137,6 +152,10 @@ ese agente lo edita. Así varios agentes pueden trabajar a la vez en el mismo á
   `src/data/contenido/tipos.ts` e `index.ts`, son de `pagina-materia`)
 - Lo muestra la página de materia (dueño `pagina-materia`), que lee estos datos.
 
+**ideas**
+- `docs/ideas/` (propuestas, un archivo `AAAA-MM-DD-<tema>.md` por ronda). No edita nada más: lo que
+  proponga lo hace después el agente dueño de cada parte.
+
 Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orquestador lo hace).
 
 ### Reglas para todos los agentes
@@ -147,7 +166,7 @@ Un archivo nuevo es del agente que lo crea; se anota aquí al terminar (el orque
    cambio exacto y por qué.
 2. **Estilos: solo `diseno` escribe CSS.** Todos los archivos de `src/styles/` son suyos (importados
    en `main.tsx` en este orden: base, inicio, calendario, buscar, biblioteca, materia, mate, perfil,
-   social, legal, campus, bienvenida, tipografía; cada página conserva su archivo). Los demás agentes se encargan
+   social, legal, campus, noticias, libro, bienvenida, tipografía; cada página conserva su archivo). Los demás agentes se encargan
    de la lógica y la estructura (TSX, datos, estado): ponen `className` con nombres claros y con el
    prefijo de su página (`mp-`, `cal-`, `home-`…), reutilizan las clases que ya existen, y piden lo que
    falte en su informe bajo «Estilos pedidos a `diseno`»: clase, elemento y cómo debe verse. Nada de

@@ -70,6 +70,10 @@ export const ViewIcon = ({ lista }: { lista: boolean }) => (
 export const StarIcon = ({ filled }: P) => (
   <svg {...base} fill={filled ? 'currentColor' : 'none'}><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z" /></svg>
 );
+// Noticias: periódico doblado (hoja con titular, foto y renglones, y la solapa trasera a la izquierda)
+export const NewsIcon = () => (
+  <svg {...base}><path d="M4 21h15a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14a2 2 0 0 1-4 0v-9h4" /><rect x="10" y="7" width="7" height="4" rx=".5" /><path d="M10 15h7M10 18h4" /></svg>
+);
 // Calendario: hoja con las dos anillas arriba y unos días marcados
 export const CalendarIcon = () => (
   <svg {...base}><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01" /></svg>

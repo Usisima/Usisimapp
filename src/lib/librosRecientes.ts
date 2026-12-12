@@ -29,7 +29,7 @@ const esNum = (x: unknown): x is number => typeof x === 'number' && Number.isFin
 function esFuente(x: unknown): x is PdfFuente {
   if (!x || typeof x !== 'object') return false;
   const f = x as Record<string, unknown>;
-  return esTxt(f.url) || esTxt(f.drive) || esTxt(f.libro) || esTxt(f.apunte);
+  return esTxt(f.url) || esTxt(f.drive) || esTxt(f.arxiv) || esTxt(f.libro) || esTxt(f.apunte);
 }
 function leer(): Guardado[] {
   try {

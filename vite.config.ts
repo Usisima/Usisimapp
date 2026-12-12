@@ -131,6 +131,22 @@ export default defineConfig(({ mode }) => {
           followRedirects: true,
           rewrite: (p) => p.replace(/^\/gdrive-web/, ''),
         },
+        // Solo en desarrollo: feeds y PDF de Noticias (arXiv y divulgación) no mandan cabeceras CORS; en el
+        // APK se piden por HTTP nativo. Cada prefijo termina en barra para que ninguno atrape a otro
+        // (/px/arxiv/ no se come /px/arxiv-api/). Ej.: /px/arxiv/pdf/2412.01234 → https://arxiv.org/pdf/2412.01234
+        ...Object.fromEntries(Object.entries({
+          'arxiv-api': 'https://export.arxiv.org',
+          arxiv: 'https://arxiv.org',
+          'arxiv-rss': 'https://rss.arxiv.org',
+          quanta: 'https://www.quantamagazine.org',
+          plus: 'https://plus.maths.org',
+          gaussianos: 'https://www.gaussianos.com',
+        }).map(([k, target]) => [`/px/${k}/`, {
+          target,
+          changeOrigin: true,
+          followRedirects: true,
+          rewrite: (p: string) => p.slice(`/px/${k}`.length), // deja la barra inicial
+        }])),
       },
     },
   };

@@ -1,23 +1,20 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
-import type { Temario } from '../data/temarioCarga';
+import { bibliografia, type Temario } from '../data/temarioCarga';
 import { libro, type Libro } from '../data/libros';
-import { fuenteDrive, useLibrosDrive } from '../data/librosDrive';
+import { fuenteLibro as fuente, useLibrosDrive } from '../data/librosDrive';
 import type { PdfFuente } from '../lib/pdf';
 import { useVinculados } from '../lib/pdfStore';
-import { leerLibro, useLibrosRecientes } from '../lib/librosRecientes';
+import { useLibrosRecientes } from '../lib/librosRecientes';
+import { openLibro } from '../lib/libroPagina';
 import BookCover from './BookCover';
 import BookSheet from './BookSheet';
 import LibrosDriveSheet from './LibrosDriveSheet';
 
-interface Item { b: Libro; caps?: string[] }
+interface Item { b: Libro; caps?: string[]; extra?: true } // extra: añadido aparte del temario oficial
 
-// PDF del libro: el vinculado desde el teléfono tiene prioridad sobre el de la carpeta de Drive
-const fuente = (id: string, propios: string[]): PdfFuente | null =>
-  propios.includes(id) ? { libro: id } : fuenteDrive(id);
-
-// Con PDF: tocar lo abre; sin PDF (o manteniendo presionado medio segundo): la ficha del libro.
+// Tocar: la página del libro (con su «Ver PDF»); mantener presionado medio segundo: la ficha rápida.
 // Tras la pulsación larga, el click de después se ignora. Lo usan la portada y la fila compacta.
-function usePulsacion(pdf: PdfFuente | null, onInfo: () => void, onLeer: () => void) {
+function usePulsacion(onInfo: () => void, onVer: () => void) {
   const press = useRef<{ t: number; x: number; y: number; largo: boolean } | null>(null);
   const soltar = () => { if (press.current) clearTimeout(press.current.t); };
   useEffect(() => soltar, []);
@@ -30,17 +27,17 @@ function usePulsacion(pdf: PdfFuente | null, onInfo: () => void, onLeer: () => v
     },
     onPointerMove: (e: PointerEvent) => { const p = press.current; if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 10) soltar(); },
     onPointerUp: soltar, onPointerCancel: soltar,
-    onClick: () => { if (press.current?.largo) return; if (pdf) onLeer(); else onInfo(); },
+    onClick: () => { if (!press.current?.largo) onVer(); },
     onContextMenu: (e: MouseEvent) => e.preventDefault(),
   };
 }
 
-interface CardProps { it: Item; pdf: PdfFuente | null; pagina?: { n: number; total?: number }; onInfo: () => void; onLeer: () => void }
+interface CardProps { it: Item; pdf: PdfFuente | null; pagina?: { n: number; total?: number }; onInfo: () => void; onVer: () => void }
 
-function Card({ it, pdf, pagina, onInfo, onLeer }: CardProps) {
-  const pulsa = usePulsacion(pdf, onInfo, onLeer);
+function Card({ it, pdf, pagina, onInfo, onVer }: CardProps) {
+  const pulsa = usePulsacion(onInfo, onVer);
   return (
-    <button type="button" className={`bk-card mb-carrusel-item${pdf ? ' con-pdf' : ''}`} {...pulsa}>
+    <button type="button" className={`bk-card mb-carrusel-item${pdf ? ' con-pdf' : ''}`} data-extra={it.extra || undefined} {...pulsa}>
       <span className="bk-cover-box">
         <BookCover b={it.b} pdf={pdf} />
         {/* Leído antes: en qué página se quedó, como una barrita bajo la portada */}
@@ -59,11 +56,11 @@ function Card({ it, pdf, pagina, onInfo, onLeer }: CardProps) {
 }
 
 // Complementaria: una línea por libro (título y autor), sin portada; se abre igual que una portada
-function Fila({ it, pdf, pagina, onInfo, onLeer }: CardProps) {
-  const pulsa = usePulsacion(pdf, onInfo, onLeer);
+function Fila({ it, pdf, pagina, onInfo, onVer }: CardProps) {
+  const pulsa = usePulsacion(onInfo, onVer);
   return (
     <li>
-      <button type="button" className={`mb-compl-fila${pdf ? ' con-pdf' : ''}`} {...pulsa}>
+      <button type="button" className={`mb-compl-fila${pdf ? ' con-pdf' : ''}`} data-extra={it.extra || undefined} {...pulsa}>
         <span className="mb-compl-texto">
           <b>{it.b.titulo}</b>
           {it.b.autor && <small>{it.b.autor}</small>}
@@ -75,7 +72,8 @@ function Fila({ it, pdf, pagina, onInfo, onLeer }: CardProps) {
 }
 
 // Bibliografía oficial: la básica como carrusel horizontal de portadas (con los temas que cubre cada
-// libro, en su ficha) y la complementaria plegada, como lista compacta de una línea por libro. materiaId: para apuntar los libros que se abren en los recientes.
+// libro, en su ficha) y la complementaria plegada, como lista compacta de una línea por libro.
+// materiaId: se pasa a la página del libro (para apuntarlo en los recientes al leerlo).
 export default function MateriaBiblio({ t, materiaId }: { t: Temario | null | undefined; materiaId?: string }) {
   const { vinculados } = useVinculados();
   const { estado: drive } = useLibrosDrive(); // al vincular o sincronizar la carpeta, se vuelve a pintar
@@ -93,19 +91,20 @@ export default function MateriaBiblio({ t, materiaId }: { t: Temario | null | un
       </div>
     );
   }
-  if (!t?.b?.length && !t?.c?.length) return <p className="empty mp-none">Aún no tenemos la bibliografía de esta materia.</p>;
-  const basica: Item[] = (t.b ?? []).map((x) => ({ b: libro(x.r), caps: x.c }));
-  const compl: Item[] = (t.c ?? []).map((r) => ({ b: libro(r) }));
+  // Oficial del temario más los libros añadidos aparte (src/data/libros/extra.ts), sin repetir
+  const bib = bibliografia(t, materiaId);
+  if (!bib.basica.length && !bib.complementaria.length) return <p className="empty mp-none">Aún no tenemos la bibliografía de esta materia.</p>;
+  const basica: Item[] = bib.basica.map((x) => ({ b: libro(x.r), caps: x.c, extra: x.extra }));
+  const compl: Item[] = bib.complementaria.map((x) => ({ b: libro(x.r), extra: x.extra }));
   const todos = [...basica, ...compl];
   const conDrive = todos.filter((it) => drive.libros[it.b.id]).length;
-  const conPdf = todos.filter((it) => fuente(it.b.id, vinculados)).length;
   const paginaDe = (id: string) => {
     const r = recientes.find((x) => x.libroId === id);
     return r ? { n: r.pagina, total: r.total } : undefined;
   };
   const props = (it: Item) => {
     const pdf = fuente(it.b.id, vinculados);
-    return { it, pdf, pagina: paginaDe(it.b.id), onInfo: () => setAbierto(it), onLeer: () => { if (pdf) leerLibro(pdf, it.b, materiaId); } };
+    return { it, pdf, pagina: paginaDe(it.b.id), onInfo: () => setAbierto(it), onVer: () => openLibro({ libroId: it.b.id, materiaId }) };
   };
   return (
     <div className="mb-biblio" ref={root}>
@@ -141,8 +140,7 @@ export default function MateriaBiblio({ t, materiaId }: { t: Temario | null | un
         </details>
       )}
       <p className="bk-hint">
-        {conPdf ? 'Toca un libro con la marca PDF para leerlo; mantenlo presionado para ver su ficha. ' : ''}
-        Toca los demás para ver su ficha y vincular tu PDF.
+        Toca un libro para ver su página y leer su PDF; mantenlo presionado para ver su ficha rápida.
       </p>
       {hojaDrive && <LibrosDriveSheet onClose={() => setHojaDrive(false)} />}
       {abierto && (

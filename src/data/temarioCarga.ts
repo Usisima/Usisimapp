@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Temario } from './temario';
+import { libro } from './libros';
+import { extraDeMateria } from './libros/extra';
 
 export type { Temario, Unidad, Ref } from './temario';
 
@@ -16,3 +18,27 @@ export function useTemario(id: string): Temario | null | undefined {
   return cache ? cache[id] ?? null : undefined;
 }
 
+
+// ── Bibliografía completa de una materia: la oficial del temario más los libros añadidos aparte
+// (src/data/libros/extra.ts), sin repetir (se compara por libro(r).id). Los añadidos van al final
+// de su lista y llevan `extra: true`.
+export interface RefBiblio { r: string; c?: string[]; extra?: true }
+
+export function bibliografia(t: Temario | null | undefined, materiaId: string | undefined): { basica: RefBiblio[]; complementaria: RefBiblio[] } {
+  const basica: RefBiblio[] = (t?.b ?? []).map((x) => ({ r: x.r, c: x.c }));
+  const complementaria: RefBiblio[] = (t?.c ?? []).map((r) => ({ r }));
+  if (!materiaId) return { basica, complementaria };
+  const vistos = new Set([...basica, ...complementaria].map((x) => libro(x.r).id));
+  const extra = extraDeMateria(materiaId);
+  const sumar = (lista: RefBiblio[], rs: string[]) => {
+    for (const r of rs) {
+      const id = libro(r).id;
+      if (vistos.has(id)) continue;
+      vistos.add(id);
+      lista.push({ r, extra: true });
+    }
+  };
+  sumar(basica, extra.basica);
+  sumar(complementaria, extra.complementaria);
+  return { basica, complementaria };
+}

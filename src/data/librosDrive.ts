@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { libro, type Libro } from './libros';
-import type { PdfFuente } from '../lib/pdf';
-import { borrarDescargado, pesoDescargado } from '../lib/pdfStore';
+import { LIBROS_EXTRA } from './libros/extra';
+import { portadaPdf, type PdfFuente } from '../lib/pdf';
+import { borrarDescargado, pesoDescargado, vinculadosAhora, vincularPdf } from '../lib/pdfStore';
 import { CarpetaError, idDeCarpeta, leerCarpeta, type AvanceLectura, type PdfEnCarpeta } from '../lib/driveCarpeta';
 import { emparejar } from '../lib/emparejar';
 
@@ -88,6 +89,23 @@ export const fuenteDrive = (libroId: string): PdfFuente | null => {
   return v ? { drive: v.drive } : null;
 };
 
+/** PDF de un libro: el vinculado desde el teléfono tiene prioridad sobre el de la carpeta de Drive.
+ *  propios: lista de libros con PDF propio (la de useVinculados() para repintar al cambiar). */
+export const fuenteLibro = (libroId: string, propios: readonly string[] = vinculadosAhora()): PdfFuente | null =>
+  propios.includes(libroId) ? { libro: libroId } : fuenteDrive(libroId);
+
+/** Vincula a un libro un PDF elegido desde el teléfono (copia en IndexedDB y su portada).
+ *  Si falla, lanza un Error con el mensaje listo para mostrar. */
+export async function vincularPdfLibro(libroId: string, f: File): Promise<void> {
+  if (f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) throw new Error('Elige un archivo PDF.');
+  try {
+    await vincularPdf(libroId, f);
+    await portadaPdf(libroId, { libro: libroId });
+  } catch {
+    throw new Error('No se pudo guardar el PDF (¿falta espacio?).');
+  }
+}
+
 // ── Catálogo: todos los libros de la bibliografía de todas las materias, sin repetir ──
 let catalogo: Promise<Libro[]> | null = null;
 export function cargarCatalogo() {
@@ -98,6 +116,11 @@ export function cargarCatalogo() {
         const b = libro(r);
         if (!m.has(b.id)) m.set(b.id, b);
       }
+    }
+    // Más los libros añadidos aparte del temario oficial (src/data/libros/extra.ts)
+    for (const x of LIBROS_EXTRA) {
+      const b = libro(x.r);
+      if (!m.has(b.id)) m.set(b.id, b);
     }
     return [...m.values()].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
   }).catch((e: unknown) => { catalogo = null; throw e; }));

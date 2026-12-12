@@ -76,7 +76,7 @@ function Tarjeta({ m, r, n, foco, onEdit }: { m: Materia; r: Resultado; n: numbe
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   useEffect(() => { if (foco) { setMontada(true); setOpen(true); } }, [foco]);
   const toggle = () => {
-    if (!open) pushTemaReciente({ materiaId: m.id, temaId: r.id, titulo });
+    if (!open) pushTemaReciente({ materiaId: m.id, temaId: r.id, titulo, tipo: r.tipo });
     if (!r.demo) return;
     if (!montada) { setMontada(true); raf.current = requestAnimationFrame(() => { raf.current = requestAnimationFrame(() => setOpen(true)); }); return; }
     setOpen(!open);

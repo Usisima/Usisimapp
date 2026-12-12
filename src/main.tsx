@@ -17,6 +17,8 @@ import './styles/perfil.css';
 import './styles/social.css';
 import './styles/legal.css';
 import './styles/campus.css';
+import './styles/noticias.css';
+import './styles/libro.css';
 // bienvenida.css (después de campus.css) no va aquí: llega con el trozo de la bienvenida, solo la
 // primera vez (ver lib/bienvenidaCarga.ts)
 import './styles/tipografia.css';

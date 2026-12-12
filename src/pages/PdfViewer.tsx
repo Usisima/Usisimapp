@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { abrirPdf, fuenteKey, guardarPagina, paginaGuardada, PdfError, type MotivoFallo, type PdfFuente } from '../lib/pdf';
+import { abrirPdf, fuenteKey, guardarPagina, paginaGuardada, PdfError, verEnArxiv, type MotivoFallo, type PdfFuente } from '../lib/pdf';
 import { verEnDrive } from '../data/libros';
 import { paginaReciente } from '../lib/librosRecientes';
 
@@ -14,7 +14,16 @@ interface Fallo { texto: string; reintentar: boolean; motivo?: MotivoFallo }
 
 const fallo = (e: unknown, f: PdfFuente): Fallo =>
   e instanceof PdfError ? { texto: e.message, reintentar: e.reintentable, motivo: e.motivo }
-    : { texto: 'drive' in f ? 'No se pudo cargar el PDF. Intenta abrirlo en Drive.' : 'No se pudo abrir este PDF.', reintentar: true };
+    : {
+      texto: 'drive' in f ? 'No se pudo cargar el PDF. Intenta abrirlo en Drive.'
+        : 'arxiv' in f ? 'No se pudo cargar el PDF. Intenta abrirlo en arXiv.' : 'No se pudo abrir este PDF.',
+      reintentar: true,
+    };
+
+/** Dónde ver el original en el navegador del sistema si aquí no se pudo abrir. */
+const original = (f: PdfFuente) =>
+  'drive' in f ? { href: verEnDrive(f.drive), texto: 'Abrir en Drive' }
+    : 'arxiv' in f ? { href: verEnArxiv(f.arxiv), texto: 'Abrir en arXiv' } : null;
 
 /** Las páginas del PDF en columna (ancho completo), con zoom por pellizco o doble toque. Solo se
  *  dibujan las páginas cerca de lo que se ve; las lejanas sueltan su canvas (libros de 1000+ págs).
@@ -24,10 +33,11 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
   const colRef = useRef<HTMLDivElement>(null);
   const pagRef = useRef<HTMLSpanElement>(null);
   const [estado, setEstado] = useState<string | null>('Cargando…');
-  const [avance, setAvance] = useState<number | null>(null); // descarga de Drive (null: no se sabe)
+  const [avance, setAvance] = useState<number | null>(null); // descarga de Drive o arXiv (null: no se sabe)
   const [error, setError] = useState<Fallo | null>(null);
   const [intento, setIntento] = useState(0); // «Reintentar» lo sube y se vuelve a abrir
   const key = fuenteKey(fuente);
+  const ext = original(fuente);
 
   // Sin conexión: al volver la red se reintenta solo
   useEffect(() => {
@@ -269,9 +279,7 @@ export function PdfPages({ fuente }: { fuente: PdfFuente }) {
           <p>{error.texto}</p>
           <div className="pdfv-acts">
             {error.reintentar && <button type="button" className="ss-btn ss-primary" onClick={() => setIntento((n) => n + 1)}>Reintentar</button>}
-            {'drive' in fuente && (
-              <a className="ss-btn" href={verEnDrive(fuente.drive)} target="_blank" rel="noopener noreferrer">Abrir en Drive</a>
-            )}
+            {ext && <a className="ss-btn" href={ext.href} target="_blank" rel="noopener noreferrer">{ext.texto}</a>}
           </div>
         </div>
       )}

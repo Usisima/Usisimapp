@@ -1,0 +1,233 @@
+/* =====================================================================================
+   Página del libro (se abre al tocar un libro de la bibliografía de una materia). Dueño: agente diseno.
+   Estructura: LibroPage.tsx (agente libros). Clases con el prefijo lb-.
+   Misma familia que materia.css: tarjetas de vidrio sin desenfoque, número en serif del color de la
+   materia, cuerpo plegable y chips monoespaciados. El relleno de zona segura y de la barra inferior lo
+   pone .content (base.css), como en las demás páginas.
+   Color: si la página recibe --c y --c-rgb (los de la materia, como .materia-page) los usa; si no,
+   cae al verde de la app.
+   Rendimiento en Android: el índice puede ser largo, así que las tarjetas NO desenfocan el fondo (sin
+   backdrop-filter) y las animaciones solo mueven transform y opacity.
+   ===================================================================================== */
+
+.lb-libro {
+  --lb-rgb: var(--c-rgb, 30, 215, 96);
+  --ca: color-mix(in srgb, rgb(var(--lb-rgb)) 45%, #fff);   /* el color aclarado para texto y acentos */
+  --lb-card: rgba(255, 255, 255, .045);
+  --lb-line: rgba(255, 255, 255, .085);
+  position: relative; display: flex; flex-direction: column;
+}
+/* Halo del color de la materia detrás del encabezado (un degradado, sin imagen ni blur) */
+.lb-libro::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: calc(-1 * var(--sp-page)); right: calc(-1 * var(--sp-page)); top: -176px; height: 560px;
+  background: radial-gradient(70% 55% at 50% 42%, rgba(var(--lb-rgb), .22), transparent 70%);
+}
+.lb-libro .sub-header { justify-content: space-between; margin-right: -10px; }
+
+/* ── Encabezado: portada grande, título, autor y chips de materias ── */
+.lb-head { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 8px 0; text-align: center; }
+.lb-cover { position: relative; flex: none; width: min(44vw, 168px); margin-bottom: 14px; }
+/* Sombra de repisa bajo la portada, como en el estante de la bibliografía */
+.lb-cover::after {
+  content: ''; position: absolute; left: 6%; right: 6%; bottom: -10px; height: 14px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent);
+}
+/* Sirve tanto con el componente BookCover (.bk-cover) como con una <img> suelta */
+.lb-cover .bk-cover, .lb-cover > img, img.lb-cover {
+  display: block; width: 100%; aspect-ratio: 112 / 158; border-radius: 8px; object-fit: cover;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .55), 0 0 0 1px rgba(var(--lb-rgb), .25);
+}
+.lb-cover .bk-cover .bk-title { font-size: 14px; }
+.lb-cover .bk-cover .bk-author { font-size: 8.5px; }
+.lb-titulo {
+  margin: 0; font-family: var(--font-serif, Georgia, serif); font-size: var(--fs-title); font-weight: 700;
+  line-height: 1.2; letter-spacing: -.005em; text-wrap: balance; overflow-wrap: anywhere;
+}
+.lb-autor { margin: 0; font-size: 14px; color: var(--muted); }
+/* Materias que usan el libro: chips pequeños centrados (sirven .chip.sm o elementos sueltos) */
+.lb-materias { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.lb-materias > :not(.chip) {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 3px 10px; border-radius: var(--radius-pill);
+  font-size: var(--fs-meta); font-weight: 600; color: rgba(255, 255, 255, .85);
+  background: rgba(var(--lb-rgb), .14); border: 1px solid rgba(var(--lb-rgb), .26);
+  transition: transform .15s var(--ease);
+}
+.lb-materias > button:active, .lb-materias > a:active { transform: scale(.96); }
+.lb-materias > .chip { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Materia donde el libro es complementario: el mismo chip, más tenue que donde es básico */
+.lb-materia[data-tipo="complementaria"] { opacity: .72; }
+.lb-materia[data-tipo="complementaria"].active { opacity: .9; }
+.lb-materia-tipo { font-size: .85em; font-weight: 500; opacity: .7; }
+
+/* ── Acciones: «Ver PDF» a todo el ancho y debajo las secundarias repartidas ── */
+.lb-acciones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.lb-btn {
+  flex: 1 1 0; min-width: 0; min-height: var(--ctl-h); padding: 0 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  border-radius: var(--radius-pill); background: var(--glass); border: 1px solid var(--glass-border);
+  font-size: var(--fs-sm); font-weight: 600; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: transform .15s var(--ease), opacity .2s;
+}
+.lb-btn svg { flex: none; width: 17px; height: 17px; }
+.lb-btn:active { transform: scale(.96); }
+.lb-btn:disabled, .lb-btn[aria-disabled=true] { opacity: .45; pointer-events: none; }
+.lb-btn--pri {
+  flex-basis: 100%; min-height: var(--ctl-h-lg); font-size: var(--fs-body); font-weight: 700;
+  background: var(--ca); border-color: transparent; color: #0b0b0b;
+  box-shadow: 0 6px 20px rgba(var(--lb-rgb), .3), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.lb-btn--pri svg { width: 20px; height: 20px; }
+
+/* Línea de estado de la vinculación («PDF vinculado desde Drive», «Sin archivo»…). Con .ok o
+   [data-ok] se tiñe y lleva un punto del color de la materia */
+.lb-estado {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 8px 0;
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .01em; line-height: 1.4; color: var(--muted); text-align: center;
+}
+.lb-estado svg { flex: none; width: 14px; height: 14px; }
+.lb-estado.ok, .lb-estado[data-ok]:not([data-ok=false]) { color: var(--ca); }
+.lb-estado.ok::before, .lb-estado[data-ok]:not([data-ok=false])::before {
+  content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+}
+
+/* ── Índice ── */
+.lb-indice { display: flex; flex-direction: column; gap: 10px; margin-top: var(--sp-sec); }
+/* Título de la sección («Índice»), si lo lleva: el mismo serif que .mp-h3 */
+.lb-indice > :is(h2, h3) {
+  margin: 0 2px 2px; font-family: var(--font-serif, Georgia, serif); font-size: var(--fs-sub); font-weight: 700; letter-spacing: -.005em;
+}
+
+/* Capítulo: tarjeta con número grande, título y cuerpo plegable. Abierto: [data-abierto] o
+   data-abierto="true" (data-abierto="false" cuenta como cerrado) */
+.lb-cap {
+  border-radius: var(--r-lg); background: var(--lb-card); border: 1px solid var(--lb-line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
+  transition: background-color .3s, border-color .3s;
+  content-visibility: auto; contain-intrinsic-size: auto 76px;
+}
+.lb-cap[data-abierto]:not([data-abierto=false]) {
+  background: linear-gradient(rgba(var(--lb-rgb), .13), rgba(255, 255, 255, .03) 160px);
+  border-color: rgba(var(--lb-rgb), .32);
+}
+.lb-cap-head {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 10px 14px 16px;
+  text-align: left; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.lb-cap-head:active .lb-cap-titulo { opacity: .7; }
+/* Flecha que gira al abrir (la pone el CSS; la página no necesita añadirla) */
+.lb-cap-head::after {
+  content: '›'; flex: none; font-size: 22px; line-height: 1; color: rgba(255, 255, 255, .35);
+  transition: transform .32s var(--ease), color .3s;
+}
+.lb-cap[data-abierto]:not([data-abierto=false]) .lb-cap-head::after { transform: rotate(90deg); color: var(--ca); }
+.lb-cap-num {
+  flex: none; min-width: 1.4ch; font-family: var(--font-serif, Georgia, serif); font-size: 32px; font-weight: 700;
+  line-height: 1; color: var(--ca); font-variant-numeric: lining-nums tabular-nums; text-align: center;
+}
+.lb-cap-titulo {
+  flex: 1; min-width: 0; font-family: var(--font-serif, Georgia, serif); font-size: 16.5px; font-weight: 600;
+  line-height: 1.3; overflow-wrap: anywhere; transition: opacity .15s;
+}
+/* Cuerpo: todo lo que no es el encabezado. Cerrado se oculta (sirve tanto si la página lo desmonta
+   como si lo deja montado); al abrir entra con un fundido corto (opacity y transform) */
+.lb-cap:not([data-abierto]) > :not(.lb-cap-head),
+.lb-cap[data-abierto=false] > :not(.lb-cap-head) { display: none; }
+.lb-cap[data-abierto]:not([data-abierto=false]) > :not(.lb-cap-head) { animation: lb-entra .3s var(--ease) both; }
+@keyframes lb-entra { from { opacity: 0; transform: translate3d(0, -4px, 0); } }
+
+/* Tema: bloque dentro del capítulo, separado por una línea fina */
+.lb-tema { margin: 0 14px; padding: 12px 2px 14px; border-top: 1px solid var(--lb-line); }
+.lb-cap > .lb-tema:last-child, .lb-cap > :last-child > .lb-tema:last-child { margin-bottom: 2px; }
+.lb-tema-titulo, .lb-subtema-titulo {
+  display: flex; align-items: baseline; gap: 10px; margin: 0; overflow-wrap: anywhere;
+}
+.lb-tema-titulo { font-size: 15px; font-weight: 700; line-height: 1.35; }
+/* Subtema: sangría con un filo del color de la materia a la izquierda */
+.lb-subtema { margin: 12px 0 0 2px; padding-left: 12px; border-left: 2px solid rgba(var(--lb-rgb), .35); }
+.lb-subtema-titulo { font-size: 14px; font-weight: 600; line-height: 1.35; color: rgba(255, 255, 255, .92); }
+/* Unidad del temario que cubre el tema: chip discreto en su propia línea bajo el título.
+   --u-c = color de la materia de esa unidad (si no viene, el de la página del libro) */
+.lb-tema > .lb-unidad {
+  --u: var(--u-c, var(--ca, var(--accent)));
+  display: block; width: fit-content; max-width: 100%; margin: 6px 0 8px;
+  padding: 3px 10px; font-size: 11.5px; font-weight: 600; line-height: 1.4;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--u) 55%, #fff);
+  background: color-mix(in srgb, var(--u) 17%, transparent);
+  border: 1px solid color-mix(in srgb, var(--u) 45%, transparent);
+  backdrop-filter: none; -webkit-backdrop-filter: none; /* sin vidrio: va en listas largas */
+  transition: none;
+}
+.lb-tema > .lb-unidad:active { transform: none; } /* no es botón */
+.lb-tema > .lb-unidad + .lb-texto { margin-top: 0; }
+/* Unidad de otra materia: solo contorno y más apagada */
+.lb-tema > .lb-unidad[data-otra="true"] {
+  background: transparent; opacity: .72;
+  border-style: dashed; border-color: color-mix(in srgb, var(--u) 40%, transparent);
+}
+
+/* Explicación con fórmulas KaTeX: las fórmulas en bloque se desplazan de lado en vez de ensanchar la página */
+.lb-texto {
+  margin-top: 6px; font-size: 14px; line-height: 1.6; color: rgba(255, 255, 255, .84); overflow-wrap: anywhere;
+}
+.lb-texto > * + * { margin-top: .7em; }
+.lb-texto ul, .lb-texto ol { padding-left: 1.3em; }
+.lb-texto li::marker { color: var(--ca); }
+.lb-texto strong, .lb-texto b { color: #fff; font-weight: 700; }
+.lb-texto .katex { font-size: 1.05em; }
+.lb-texto .katex-display, .lb-texto .md-math {
+  display: block; margin: .6em 0; padding: 2px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+}
+.lb-texto .katex-display::-webkit-scrollbar, .lb-texto .md-math::-webkit-scrollbar { display: none; }
+.lb-texto .md-math .katex-display { margin: 0; }
+
+/* Chip «p. 34»: la página del PDF; pulsable si abre el visor ahí. Dentro de un título se va a la derecha */
+.lb-pag {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-pill);
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; letter-spacing: .02em; line-height: 1.5; white-space: nowrap;
+  color: var(--ca); background: rgba(var(--lb-rgb), .14); border: 1px solid rgba(var(--lb-rgb), .28);
+  transition: transform .15s var(--ease), background-color .2s;
+}
+:is(.lb-cap-head, .lb-tema-titulo, .lb-subtema-titulo) > .lb-pag { margin-left: auto; align-self: center; }
+button.lb-pag, a.lb-pag { position: relative; }
+button.lb-pag::after, a.lb-pag::after { content: ''; position: absolute; inset: -9px -4px; } /* área táctil mayor */
+button.lb-pag:active, a.lb-pag:active { transform: scale(.92); background: rgba(var(--lb-rgb), .26); }
+
+/* Estado vacío (aún no hay explicación): en el índice entero o dentro de un tema */
+.lb-vacio {
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 28px 20px;
+  border-radius: var(--r-lg); text-align: center; font-size: 13.5px; line-height: 1.5; color: var(--muted);
+  background: radial-gradient(120% 140% at 100% 0%, rgba(var(--lb-rgb), .16), transparent 60%), var(--lb-card);
+  border: 1px dashed rgba(255, 255, 255, .12);
+}
+.lb-vacio svg { width: 34px; height: 34px; opacity: .6; }
+.lb-vacio b, .lb-vacio strong { color: var(--text); font-size: var(--fs-h3); }
+/* Dentro de un tema basta una línea discreta, sin tarjeta */
+:is(.lb-tema, .lb-subtema) .lb-vacio {
+  display: block; margin-top: 6px; padding: 0; border: 0; border-radius: 0; background: none;
+  text-align: left; font-size: 13px; font-style: italic;
+}
+
+/* ── Figuras dentro de la explicación ──
+   <figure.lb-figura data-tipo="dibujo"> > img.lb-figura-img + figcaption.lb-figura-pie (con .lb-pag al final).
+   Todas son SVG redibujados para fondo oscuro: van sobre una tarjeta tenue con filo fino;
+   color claro para el currentColor del SVG. */
+.lb-figura {
+  display: block; width: 100%; max-width: 420px; margin: 1.1em auto; padding: 0;
+}
+.lb-figura-img {
+  display: block; width: 100%; height: auto; padding: 10px; box-sizing: border-box;
+  border-radius: var(--r-md); background: var(--lb-card); border: 1px solid var(--lb-line);
+  color: rgba(255, 255, 255, .88);
+}
+.lb-figura-pie {
+  margin-top: 8px; padding: 0 6px; text-align: center; text-wrap: balance;
+  font-size: 12px; line-height: 1.45; font-style: italic; color: var(--muted);
+}
+.lb-figura-pie > .lb-pag { margin-left: 6px; vertical-align: 1px; font-style: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-cap > :not(.lb-cap-head) { animation: none !important; }
+  .lb-cap-head::after { transition: none; }
+}

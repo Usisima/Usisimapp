@@ -4,13 +4,14 @@ import { avanceDe } from '../../data/avance';
 import { BLOQUES, SEMESTRES, materiaById, materiaColor, materiaImg, useMateriasRecientes, useMaterias, type Materia } from '../../data/materias';
 import { mateById, type Mate } from '../../data/mates';
 import { useProfile, useRecent } from '../../data/profile';
+import { nombreItem } from '../../data/contenido';
 import { useTemasRecientes } from '../../data/temasRecientes';
 import { abrirLibroReciente, useLibrosRecientes, type LibroReciente } from '../../lib/librosRecientes';
 import { MateriaCarousel, MatesCarousel, existe, rgb } from './piezas';
-import { CalendarioPill, CampusPill, PendienteBotones } from './Pills';
+import { CalendarioPill, CampusPill, NoticiasPill, PendienteBotones } from './Pills';
 import ProfilePill, { SIN_NOMBRE } from './ProfilePill';
 
-const SEGUIR_LEYENDO = 6;
+const SEGUIR_TILES = 6; // la cuadrícula bajo el héroe
 const LIBROS_RECIENTES = 3;
 
 // Sin historial: materias del primer semestre y unas optativas al azar (sobre todo del Bloque I,
@@ -35,11 +36,20 @@ function fijarUnaVez(materiasRec: Materia[], recientes: Mate[]) {
   });
 }
 
-/** Nombre actual del resultado (si se renombró en la materia, sale el nuevo); null si ya no existe. */
-function tituloActual(materiaId: string, temaId: string): string | null {
+/** Título y tipo a mostrar de un tema reciente: si es un resultado de Avance, su nombre y tipo
+ *  actuales (si se renombró, sale el nuevo); si es una pieza de Clase («c:<id>»), su nombre en el
+ *  contenido cargado o, si aún no se cargó, el guardado; si es del temario, el guardado. null si no
+ *  hay título que mostrar. */
+function temaVisible(materiaId: string, temaId: string, titulo?: string, tipo?: string): { titulo: string; tipo?: string } | null {
   const r = avanceDe(materiaId).resultados.find((x) => x.id === temaId);
-  return r ? r.titulo || r.tipo : null;
+  if (r) return { titulo: r.titulo || r.tipo, tipo: r.tipo };
+  const t = temaId.startsWith('c:') ? nombreItem(materiaId, temaId.slice(2)) || titulo : titulo;
+  return t ? { titulo: t, tipo } : null;
 }
+
+type Seguir =
+  | { libro: LibroReciente; m: Materia }
+  | { libro?: undefined; m: Materia; temaId: string; titulo: string; tipo?: string };
 
 // Saludo según la hora del día
 function saludo() {
@@ -57,14 +67,19 @@ export default function HomeTodo({ onNavigate, onOpenMate, onOpenMateria }: {
   // Solo los que aún existen (una optativa quitada del plan, un id viejo o un resultado borrado no
   // dejan hueco). El nombre se lee al pintar: si se renombró en Resultados, sale el nuevo
   const temasRec = useTemasRecientes()
-    .map((t) => {
-      const m = materiaById(t.materiaId), titulo = m && tituloActual(t.materiaId, t.temaId);
-      return m && titulo ? { m, temaId: t.temaId, titulo } : null;
+    .map((t): Seguir | null => {
+      const m = materiaById(t.materiaId), v = m && temaVisible(t.materiaId, t.temaId, t.titulo, t.tipo);
+      return m && v ? { m, temaId: t.temaId, ...v } : null;
     })
-    .filter(existe).slice(0, SEGUIR_LEYENDO);
+    .filter(existe);
   const librosRec = useLibrosRecientes()
-    .map((l) => { const m = materiaById(l.materiaId); return m ? { l, m } : null; })
+    .map((l): Seguir | null => { const m = materiaById(l.materiaId); return m ? { libro: l, m } : null; })
     .filter(existe).slice(0, LIBROS_RECIENTES);
+  // Héroe: el libro más reciente (o, sin libros, el tema más reciente); la cuadrícula, el resto
+  const [hero, ...tiles] = [...librosRec, ...temasRec].slice(0, 1 + SEGUIR_TILES);
+  const totalSeguir = hero ? 1 + tiles.length : 0;
+  const colorDe = (m: Materia) => rgb(materiaColor(m, covers, custom));
+  const abrirSeguir = (x: Seguir) => (x.libro ? abrirLibro(x.libro, x.m) : onOpenMateria(x.m, x.temaId));
   const recientes = useRecent().map(mateById).filter(existe);
   const materiasRec = useMateriasRecientes().map(materiaById).filter(existe);
   const matProps = { onAll: () => onNavigate('library'), onOpen: (m: Materia) => onOpenMateria(m) };
@@ -80,35 +95,53 @@ export default function HomeTodo({ onNavigate, onOpenMate, onOpenMateria }: {
       <CalendarioPill onOpen={() => onNavigate('calendario')} />
       <PendienteBotones />
 
-      {/* Libros abiertos hace poco, con la página donde te quedaste, y resultados leídos hace poco
-          (tocar uno abre su materia en ese resultado) */}
-      <h2 className="fav-h">Seguir leyendo</h2>
-      {temasRec.length + librosRec.length > 0 ? (
-        <div className="quick-grid">
-          {librosRec.map(({ l, m }) => {
-            const pct = l.total ? Math.min(100, Math.round((l.pagina / l.total) * 100)) : null;
+      {/* Libros abiertos hace poco, con la página donde te quedaste, y temas, demostraciones y
+          ejercicios leídos hace poco (tocar uno abre su materia en ese punto). El más reciente va
+          grande arriba (un libro si hay) y los demás en una cuadrícula de dos columnas */}
+      <div className="sl-head">
+        <h2 className="fav-h">Seguir leyendo</h2>
+        {totalSeguir > 0 && <span className="sl-count">{totalSeguir} {totalSeguir === 1 ? 'reciente' : 'recientes'}</span>}
+      </div>
+      {hero ? (
+        <div className="sl">
+          {(() => {
+            const l = hero.libro;
+            const pct = l?.total ? Math.min(100, Math.round((l.pagina / l.total) * 100)) : null;
+            const kicker = l
+              ? `Libro · Pág. ${l.pagina}${l.total ? ` de ${l.total}` : ''}`
+              : hero.tipo ? `${hero.tipo} · ${hero.m.name}` : hero.m.name;
+            const titulo = l ? l.titulo : hero.titulo;
             return (
-              <button key={`libro:${l.libroId}`} type="button" className="quick quick-libro" onClick={() => abrirLibro(l, m)}
-                style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)), '--pct': `${pct ?? 0}%` } as CSSProperties}>
-                <i className="quick-disc-wrap" aria-hidden><img className="cover xs quick-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" /></i>
-                <span className="quick-libro-text">
-                  <b>{l.titulo}</b>
-                  <small>Página {l.pagina}{l.total ? ` de ${l.total}` : ''} · {m.name}</small>
-                  {pct !== null && <i className="quick-libro-bar" aria-hidden><i /></i>}
+              <button type="button" className="sl-hero" onClick={() => abrirSeguir(hero)}
+                style={{ '--c-rgb': colorDe(hero.m), '--pct': `${pct ?? 0}%` } as CSSProperties}>
+                <span className="sl-hero-text">
+                  <small className="sl-kicker">{kicker}</small>
+                  <b className="sl-hero-title">{titulo}</b>
+                  {pct !== null && <i className="sl-bar" aria-hidden><i /></i>}
                 </span>
+                <img className="sl-hero-img" src={materiaImg(hero.m, covers, custom)} alt="" decoding="async" />
               </button>
             );
-          })}
-          {temasRec.map(({ m, temaId, titulo }) => (
-            <button key={`${m.id}:${temaId}`} type="button" className="quick" onClick={() => onOpenMateria(m, temaId)}
-              style={{ '--c-rgb': rgb(materiaColor(m, covers, custom)) } as CSSProperties}>
-              <i className="quick-disc-wrap" aria-hidden><img className="cover xs quick-disc" src={materiaImg(m, covers, custom)} alt="" decoding="async" /></i>
-              <span>{titulo}</span>
-            </button>
-          ))}
+          })()}
+          {tiles.length > 0 && (
+            <div className="sl-grid">
+              {tiles.map((x) => {
+                const titulo = x.libro ? x.libro.titulo : x.titulo;
+                const tipo = x.libro ? 'Libro' : x.tipo ?? x.m.name;
+                return (
+                  <button key={x.libro ? `libro:${x.libro.libroId}` : `${x.m.id}:${x.temaId}`} type="button" className="sl-tile"
+                    aria-label={`${tipo}: ${titulo}`} onClick={() => abrirSeguir(x)}
+                    style={{ '--c-rgb': colorDe(x.m) } as CSSProperties}>
+                    <span className="sl-tile-title">{titulo}</span>
+                    <img className="sl-tile-img" src={materiaImg(x.m, covers, custom)} alt="" decoding="async" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       ) : (
-        <p className="quick-hint">Los resultados y libros que leas de tus materias aparecerán aquí.</p>
+        <p className="quick-hint">Las demostraciones, temas y libros que leas de tus materias aparecerán aquí.</p>
       )}
 
       {/* Con historial, arriba van tus recientes; sin él, las recomendadas y los populares. Cuando ya
@@ -124,6 +157,7 @@ export default function HomeTodo({ onNavigate, onOpenMate, onOpenMateria }: {
       {recientes.length > 0 && masMates.length > 0 && <MatesCarousel title="Matemáticos populares" list={masMates} {...mateProps} />}
 
       <CampusPill onOpen={() => onNavigate('campus')} />
+      <NoticiasPill onOpen={() => onNavigate('noticias')} />
     </>
   );
 }

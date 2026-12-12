@@ -14,6 +14,12 @@ import {
   type Bloque, type Filtro, type Materia, type Orden,
 } from '../data/materias';
 import { useFavoritos } from '../data/favoritos';
+import BookCover from '../components/BookCover';
+import type { Libro } from '../data/libros';
+import { useLibrosAparte } from '../data/libros/extra';
+import { fuenteLibro, useLibrosDrive } from '../data/librosDrive';
+import { useVinculados } from '../lib/pdfStore';
+import { openLibro } from '../lib/libroPagina';
 
 interface Item { m: Materia; tag?: string }
 // addSem: semestre sin materias; en su lugar va un hueco para añadirle una optativa
@@ -178,6 +184,48 @@ function MateriaCard({ item: { m, tag }, lista, editing, fav, lazy, covers, cust
   );
 }
 
+const sinAcentos = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Libros fuera del temario oficial: portadas (las mismas de la bibliografía de una materia); tocar
+// una abre la página del libro sin materia. q filtra por título o autor.
+function LibrosAparte({ q }: { q: string }) {
+  const libros = useLibrosAparte();
+  const { vinculados } = useVinculados();
+  useLibrosDrive(); // al vincular o sincronizar la carpeta de Drive se vuelven a pintar las portadas
+  if (!libros) {
+    return (
+      <div className="lib-libros-grid" aria-busy="true">
+        {[0, 1, 2].map((i) => <span key={i} className="bk-skel" />)}
+      </div>
+    );
+  }
+  const nq = sinAcentos(q.trim());
+  const vis = nq ? libros.filter((b: Libro) => sinAcentos(`${b.titulo} ${b.autor}`).includes(nq)) : libros;
+  if (vis.length === 0) {
+    return (
+      <div className="empty mt-empty lib-libros-empty">
+        {nq ? <><SearchIcon /><p>Ningún libro coincide con “{q.trim()}”</p></>
+          : <p>Aquí aparecerán los libros que agregues fuera del temario oficial.</p>}
+      </div>
+    );
+  }
+  return (
+    <div className="lib-libros-grid">
+      {vis.map((b) => {
+        const pdf = fuenteLibro(b.id, vinculados);
+        return (
+          <button key={b.id} type="button" className={`bk-card lib-libro${pdf ? ' con-pdf' : ''}`} aria-label={b.titulo}
+            {...tapProps(() => openLibro({ libroId: b.id }))}>
+            <span className="bk-cover-box"><BookCover b={b} pdf={pdf} /></span>
+            <b className="bk-name">{b.titulo}</b>
+            {b.autor && <span className="bk-auth">{b.autor}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function Library({ active = true, onOpenMateria }: { active?: boolean; onOpenMateria?: (m: Materia) => void }) {
   const { filtro, orden, agrupar, vista, added, movidas, covers, custom } = useMaterias();
   const favs = useFavoritos().materias;
@@ -202,6 +250,8 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
   const [picking, setPicking] = useState<Materia | null>(null); // materia a la que se le cambia la portada
   // Modo edición (lápiz junto a los chips): solo así tocar una portada abre el selector de portadas
   const [editing, setEditing] = useState(false);
+  // Sección «Libros»: la biblioteca aparte, con los libros que no están en el temario de ninguna materia
+  const [libros, setLibros] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
   // Las portadas se reacomodan animadas al cambiar filtro, orden, seccionado u optativas; al buscar
   // la lista cambia al instante (cambiar de vista no se anima con FLIP: la lista entra con un fundido)
@@ -217,8 +267,15 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
     wasActive.current = active;
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
   useBackHandler(editing && active, () => setEditing(false));
+  // «Atrás» desde Libros regresa a tus materias
+  useBackHandler(libros && !searching && active, () => setLibros(false));
 
-  const toggle = (f: Exclude<Filtro, null>) => setMaterias({ filtro: filtro === f ? null : f });
+  // Obligatorias/Optativas desde Libros: regresa a las materias con ese filtro puesto
+  const toggle = (f: Exclude<Filtro, null>) => {
+    if (libros) { setLibros(false); setMaterias({ filtro: f }); return; }
+    setMaterias({ filtro: filtro === f ? null : f });
+  };
+  const toggleLibros = () => { setLibros((l) => !l); setEditing(false); };
   const ordenIdx = Math.max(0, ORDENES.findIndex((o) => o.id === orden));
   const groups = armarGrupos(filtro, orden, agrupar, added, movidas, fq);
   const vacio = groups.length === 0;
@@ -231,32 +288,41 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
     <div className="page">
       <header className="library-header">
         <Avatar />
-        <h1 className="page-title">Tus materias</h1>
-        <button className={searching ? 'icon-btn on' : 'icon-btn'} aria-label={searching ? 'Cerrar búsqueda' : 'Buscar materias'}
+        <h1 className="page-title">{libros ? 'Libros' : 'Tus materias'}</h1>
+        <button className={searching ? 'icon-btn on' : 'icon-btn'} aria-label={searching ? 'Cerrar búsqueda' : libros ? 'Buscar libros' : 'Buscar materias'}
           aria-pressed={searching} {...tapProps(() => (searching ? search.close() : search.open()))}
           // tapProps abre la barra en el pointerup y enfoca el campo; el mousedown de compatibilidad que
           // Android manda después le daba el foco a este botón y cerraba el teclado recién abierto
           onMouseDown={(e) => e.preventDefault()}><SearchIcon /></button>
-        <button className="icon-btn" aria-label="Añadir optativa" {...tapProps(() => setAdding({}))}><PlusIcon /></button>
+        {!libros && <button className="icon-btn" aria-label="Añadir optativa" {...tapProps(() => setAdding({}))}><PlusIcon /></button>}
       </header>
 
       {search.estado !== 'off' && (
         // La barra se cierra con la lupa o «atrás»; la X solo borra lo escrito (search.clear también vacía fq)
         <SearchField barRef={search.barRef} inputRef={search.inputRef} className="mt-search" value={q}
           onChange={search.setQ} onClear={search.clear}
-          placeholder={opt ? 'Busca una optativa o su clave' : 'Busca en tus materias'} />
+          placeholder={libros ? 'Busca un libro o su autor' : opt ? 'Busca una optativa o su clave' : 'Busca en tus materias'} />
       )}
 
       <div ref={chipsRef} className="chips">
-        <button className={filtro === 'obligatorias' ? 'chip active' : 'chip'} aria-pressed={filtro === 'obligatorias'}
+        <button className={!libros && filtro === 'obligatorias' ? 'chip active' : 'chip'} aria-pressed={!libros && filtro === 'obligatorias'}
           {...tapProps(() => toggle('obligatorias'))}>Obligatorias</button>
-        <button className={opt ? 'chip active' : 'chip'} aria-pressed={opt} {...tapProps(() => toggle('optativas'))}>Optativas</button>
-        <button className={editing ? 'chip chip-edit active' : 'chip chip-edit'} aria-pressed={editing}
-          aria-label={editing ? 'Terminar de editar portadas' : 'Editar portadas'} {...tapProps(() => setEditing((e) => !e))}>
-          <PencilIcon /><span className="chip-edit-label">Listo</span>
-        </button>
+        <button className={!libros && opt ? 'chip active' : 'chip'} aria-pressed={!libros && opt} {...tapProps(() => toggle('optativas'))}>Optativas</button>
+        <button className={libros ? 'chip lib-chip-libros active' : 'chip lib-chip-libros'} aria-pressed={libros}
+          {...tapProps(toggleLibros)}>Libros</button>
+        {!libros && (
+          <button className={editing ? 'chip chip-edit active' : 'chip chip-edit'} aria-pressed={editing}
+            aria-label={editing ? 'Terminar de editar portadas' : 'Editar portadas'} {...tapProps(() => setEditing((e) => !e))}>
+            <PencilIcon /><span className="chip-edit-label">Listo</span>
+          </button>
+        )}
       </div>
 
+      {libros ? (
+        <div key="libros" className="mt-view from-right lib-libros">
+          <LibrosAparte q={fq} />
+        </div>
+      ) : <>
       <div className="mt-tools">
         <span className="mt-tools-left">
           {/* Seccionado por semestre/bloque (títulos): verde = separadas; apagado = todas juntas */}
@@ -310,6 +376,7 @@ export default function Library({ active = true, onOpenMateria }: { active?: boo
           </div>
         )}
       </div>
+      </>}
 
       {adding && <AddOptativaSheet semestre={adding.semestre} onClose={() => setAdding(null)} />}
       {picking && <CoverPickerSheet materia={picking} onClose={() => setPicking(null)} />}

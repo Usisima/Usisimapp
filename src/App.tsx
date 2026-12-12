@@ -1,12 +1,13 @@
 import { Suspense, lazy, startTransition, use, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
 import Background from './components/Background';
-import BottomNav, { type Tab } from './components/BottomNav';
+import BottomNav, { type Tab as TabBarra } from './components/BottomNav';
 import MiniPlayer, { loadNow, saveNow, type Now } from './components/MiniPlayer';
 import SideMenu from './components/SideMenu';
 import Home from './pages/Home';
 import Search, { clearSearch } from './pages/Search';
 import Library from './pages/Library';
 import { setPdfOpener, type PdfFuente } from './lib/pdf';
+import { setLibroOpener, type LibroAbierto } from './lib/libroPagina';
 import { SEMESTRES, pushMateriaReciente, type Materia } from './data/materias';
 import { MATES, cargarDetallesMates, type Mate } from './data/mates';
 import { type Item } from './data/mock';
@@ -18,13 +19,15 @@ import { bienvenidaLista, cargarBienvenida } from './lib/bienvenidaCarga';
 import { stopScroll } from './lib/tap';
 import { alTope } from './lib/arriba';
 
+// Pantallas de la app: las de BottomNav más la página de un libro (materia → libro → visor de PDF)
+type Tab = TabBarra | 'libro';
 const BAR: Tab[] = ['home', 'search', 'library']; // pestañas de la barra inferior, de izquierda a derecha
 // Pantallas que conservan la búsqueda: un resultado abierto desde Buscar y lo que se abre desde él
-const KEEP_SEARCH: Tab[] = ['search', 'mate', 'materia', 'pdf'];
+const KEEP_SEARCH: Tab[] = ['search', 'mate', 'materia', 'libro', 'pdf'];
 // Pantallas cuyo «atrás» lleva siempre a Inicio (se abren desde Inicio o desde el menú lateral)
-const BACK_HOME: Tab[] = ['calendario', 'campus'];
+const BACK_HOME: Tab[] = ['calendario', 'campus', 'noticias'];
 // Páginas que reciben active (= !leave): las únicas que cambian cuando empiezan a salir
-const CON_ACTIVE: Tab[] = ['search', 'library', 'pdf', 'social', 'calendario'];
+const CON_ACTIVE: Tab[] = ['search', 'library', 'libro', 'pdf', 'social', 'calendario', 'noticias'];
 
 // fwd: la nueva entra por la derecha y la anterior sale por la izquierda; back: al revés
 // up: abierta desde el reproductor, sube desde abajo; down: al regresar de ella, baja
@@ -66,18 +69,23 @@ const Settings = perezosa(() => import('./pages/Settings'));
 const MatePage = perezosa(() => conDetalles(import('./pages/MatePage')));
 const MateriaPage = perezosa(() => import('./pages/MateriaPage'));
 const PdfViewer = perezosa(() => import('./pages/PdfViewer'));
+// Página de un libro de la bibliografía (se abre desde la materia; de ahí, al visor de PDF)
+const LibroPage = perezosa(() => import('./pages/LibroPage'));
 const Social = perezosa(() => import('./pages/social/Social'));
 const Legal = perezosa(() => import('./pages/legal/Legal'));
 const Calendario = perezosa(() => import('./pages/Calendario'));
+// Noticias: muro de noticias matemáticas (arXiv y divulgación); se abre desde Inicio
+const Noticias = perezosa(() => import('./pages/Noticias'));
 // Campus trae su visor 3D (three.js y trabajadores): no se precarga; se descarga solo al abrirlo y,
 // una vez abierto, se queda montado (ver campusVisto abajo)
 const Campus = perezosa(() => conDetalles(import('./pages/campus/Campus')));
 const PEREZOSAS: Partial<Record<Tab, { cargar: () => Promise<void>; lista: () => boolean }>> = {
   lyrics: Lyrics, profile: Profile, peliculas: Peliculas, settings: Settings, mate: MatePage, materia: MateriaPage,
   pdf: PdfViewer, social: Social, legal: Legal, calendario: Calendario, campus: Campus,
+  noticias: Noticias, libro: LibroPage,
 };
 // Orden de la precarga en segundo plano: lo que más se abre primero. El campus no va.
-const PRECARGA: Tab[] = ['mate', 'materia', 'calendario', 'lyrics', 'profile', 'peliculas', 'settings', 'pdf', 'social', 'legal'];
+const PRECARGA: Tab[] = ['mate', 'materia', 'calendario', 'lyrics', 'profile', 'peliculas', 'settings', 'libro', 'pdf', 'social', 'legal', 'noticias'];
 // Bienvenida: la ya cargada (main.tsx la trae antes de montar) se dibuja directo; si no, con Suspense
 function Bienvenida(props: { onTerminar: () => void; onPaso: (paso: 1 | 2) => void }) {
   const Lista = bienvenidaLista();
@@ -185,7 +193,8 @@ export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
   const origin = useRef(new Map<Tab, Tab>()); // pestaña de la barra desde la que se abrió cada página interior
 
   const upTab = useRef<Tab | null>(null); // la página que se abrió desde el reproductor (al regresar, baja)
-  const desdePdf = useRef(false); // se regresa del visor de PDF: la materia vuelve a su bibliografía
+  // Se regresa de la página de un libro (o del visor de PDF, si se abrió directo): la materia vuelve a su bibliografía
+  const desdePdf = useRef(false);
   const turno = useRef(0); // el último cambio pedido: uno que esperaba su página queda sin efecto
   const changeTab = (next: Tab, record = true, back = false, menu = false, up = false) => {
     const cur = tabRef.current;
@@ -199,7 +208,7 @@ export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
       }, (e) => console.warn(`No se pudo cargar «${next}»:`, e));
       return;
     }
-    desdePdf.current = back && cur === 'pdf';
+    desdePdf.current = back && (cur === 'libro' || cur === 'pdf');
     // La búsqueda se conserva al abrir un resultado y volver; al irse a otra pantalla, se borra
     if (!KEEP_SEARCH.includes(next)) clearSearch();
     // Un campo enfocado (p. ej. la búsqueda de materias) se suelta al cambiar: el teclado se cierra ya,
@@ -388,6 +397,9 @@ export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
   // PDF abierto en el visor (desde la bibliografía de una materia)
   const [pdf, setPdf] = useState<PdfFuente | null>(null);
   useEffect(() => setPdfOpener((f) => { setPdf(f); changeTab('pdf'); }));
+  // Libro abierto en su página (desde la bibliografía de una materia); «atrás» desde el visor vuelve aquí
+  const [libro, setLibro] = useState<LibroAbierto | null>(null);
+  useEffect(() => setLibroOpener((l) => { setLibro(l); changeTab('libro'); }));
   const openMateria = (m: Materia, up = false, tema?: string) => cuandoLista('materia', () => { setTemaId(tema); setMateria(m); setNow({ kind: 'materia', materia: m }); changeTab('materia', true, false, false, up); });
   // Tocar el reproductor lleva a la página de lo que muestra (si ya estás en ella, no hace nada)
   const openNow = (n: Now) => {
@@ -459,7 +471,7 @@ export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
   // y así no se rehacen; se siguen actualizando solos con sus almacenes.
   const fondo = useMemo(() => <Background />, []);
   const menu = useMemo(() => <SideMenu onNavigate={cb.tabMenu} onOpenMateria={cb.openMateria} onOpenChat={cb.openChat} />, [cb]);
-  const barra = useMemo(() => <BottomNav active={tab} onChange={cb.tabBar} />, [tab, cb]);
+  const barra = useMemo(() => <BottomNav active={tab as TabBarra} onChange={cb.tabBar} />, [tab, cb]);
   const reproductor = useMemo(() => (now ? <MiniPlayer now={now} onOpen={cb.openNow} /> : null), [now, cb]);
 
   // Enlaces para agregar amigos (https://usisima-99092.web.app/agregar… o usisima://agregar…): abren
@@ -487,11 +499,13 @@ export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
       case 'settings': return <Suspense fallback={null}><Settings.Diferida onOpenLegal={cb.openLegal} /></Suspense>;
       case 'mate': return <Suspense fallback={null}><MatePage.Diferida mate={leavingMate ?? mate} onOpenMate={cb.openRelated} /></Suspense>;
       case 'materia': return <Suspense fallback={null}><MateriaPage.Diferida materia={materia} temaId={temaId} desdePdf={desdePdf.current} /></Suspense>;
+      case 'libro': return <Suspense fallback={null}><LibroPage.Diferida libro={libro} active={!leave} /></Suspense>;
       case 'pdf': return <Suspense fallback={null}><PdfViewer.Diferida fuente={pdf} active={!leave} /></Suspense>;
       case 'social': return <Suspense fallback={null}><Social.Diferida active={!leave} onOpenMate={cb.openMate} onOpenMateria={cb.openMateria} onNavigate={cb.navigate}
         abrirChat={chatPendiente} onChatAbierto={cb.chatAbierto} /></Suspense>;
       case 'legal': return <Suspense fallback={null}><Legal.Diferida /></Suspense>;
       case 'calendario': return <Suspense fallback={null}><Calendario.Diferida active={!leave} onOpenMateria={cb.openMateria} /></Suspense>;
+      case 'noticias': return <Suspense fallback={null}><Noticias.Diferida active={!leave} /></Suspense>;
       // El campus se dibuja fuera de las páginas (ver abajo): aquí solo queda el hueco para la transición
       case 'campus': return <div className="campus-hueco" />;
     }
@@ -509,6 +523,7 @@ export default function App({ bienvenida = false }: { bienvenida?: boolean }) {
     const sale = CON_ACTIVE.includes(t) ? leave : false;
     const deps: unknown[] = t === 'mate' ? [leavingMate ?? mate]
       : t === 'materia' ? [materia, temaId, desdePdf.current]
+      : t === 'libro' ? [sale, libro]
       : t === 'pdf' ? [leave, pdf]
       : t === 'social' ? [sale, chatPendiente]
       : [sale];

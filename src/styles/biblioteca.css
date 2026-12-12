@@ -125,6 +125,22 @@
 .chip-edit.active .chip-edit-label { max-width: 48px; opacity: 1; margin-left: 6px; }
 .chip-edit.active svg { animation: edit-wiggle .45s cubic-bezier(.32, .72, 0, 1); }
 @keyframes edit-wiggle { 0% { transform: rotate(0); } 35% { transform: rotate(-22deg) scale(1.15); } 70% { transform: rotate(10deg); } 100% { transform: none; } }
+
+/* ── Sección «Libros»: libros fuera del temario oficial ── */
+/* El chip cambia de sección (no filtra): un poco de aire respecto a Obligatorias/Optativas */
+.lib-chip-libros { margin-left: 6px; }
+/* Rejilla de tres como .materia-grid; las portadas (.bk-card/.bk-cover de materia.css) toman el ancho de la columna */
+.lib-libros-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 12px; padding-bottom: 8px; }
+.lib-libros-grid .bk-card { width: 100%; }
+.lib-libros-grid .bk-cover-box, .lib-libros-grid .bk-cover { width: 100%; }
+.lib-libros-grid .bk-cover { aspect-ratio: 112 / 158; }
+.lib-libros-grid .bk-name { -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; }
+.lib-libros-grid .bk-auth { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lib-libros-grid .bk-skel { width: 100%; }
+/* Sin materia: color neutro para la tapa tipográfica y el borde de .con-pdf */
+.lib-libro { --c: #555566; --c-rgb: 85, 85, 102; --ca: rgba(255, 255, 255, .85); }
+.lib-libros-empty { text-align: center; max-width: 260px; margin: 0 auto; }
+.lib-libros-empty p { color: var(--muted); }
 .materia { transition: transform .15s; }
 .materia-edit {
   position: absolute; top: 8px; left: 8px; z-index: 1; width: 26px; height: 26px; border-radius: 50%;

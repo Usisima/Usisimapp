@@ -82,14 +82,17 @@ function Pieza({ m, it, foco }: { m: Materia; it: ItemContenido; foco: boolean }
   const raf = useRef(0);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   useEffect(() => { if (foco) { setMontada(true); setOpen(true); } }, [foco]);
+  const leida = () => pushTemaReciente({ materiaId: m.id, temaId: idItem(it.id), titulo: it.titulo, tipo: ETIQUETA[it.tipo] });
   const toggle = () => {
     if (!it.solucion) return;
-    if (!open) pushTemaReciente({ materiaId: m.id, temaId: idItem(it.id), titulo: it.titulo });
+    if (!open) leida();
     if (!montada) { setMontada(true); raf.current = requestAnimationFrame(() => { raf.current = requestAnimationFrame(() => setOpen(true)); }); return; }
     setOpen(!open);
   };
   return (
-    <article className={`ct-item t-${it.tipo}${open ? ' open' : ''}${foco ? ' flash' : ''}`} data-tema={idItem(it.id)}>
+    // Sin solución que abrir, la pieza se cuenta como leída al tocarla (no al solo desplazar)
+    <article className={`ct-item t-${it.tipo}${open ? ' open' : ''}${foco ? ' flash' : ''}`} data-tema={idItem(it.id)}
+      {...(it.solucion ? null : tapProps(leida))}>
       <header>
         <span className="ct-tag">{ETIQUETA[it.tipo]}</span>
         <b className="ct-title">{it.titulo}</b>

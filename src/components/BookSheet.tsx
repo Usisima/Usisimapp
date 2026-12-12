@@ -2,18 +2,19 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import BookCover from './BookCover';
 import { useBackHandler } from '../lib/back';
-import { portadaPdf, type PdfFuente } from '../lib/pdf';
-import { leerLibro } from '../lib/librosRecientes';
-import { borrarDescargado, desvincularPdf, pesoDescargado, useVinculados, vincularPdf } from '../lib/pdfStore';
+import type { PdfFuente } from '../lib/pdf';
+import { openLibro } from '../lib/libroPagina';
+import { borrarDescargado, desvincularPdf, pesoDescargado, useVinculados } from '../lib/pdfStore';
 import { verEnDrive, type Libro } from '../data/libros';
-import { useLibrosDrive } from '../data/librosDrive';
+import { useLibrosDrive, vincularPdfLibro } from '../data/librosDrive';
 
 const mb = (n: number) => `${(n / 1048576).toFixed(n >= 10 * 1048576 ? 0 : 1)} MB`;
 
-// Ficha de un libro de la bibliografía: portada grande, datos, temas que cubre y su PDF
-// (leerlo, vincular uno del teléfono o quitarlo; el de Drive dice si ya está guardado y se puede borrar)
+// Ficha rápida de un libro de la bibliografía (al mantenerlo presionado): portada grande, datos, temas
+// que cubre y su PDF (vincular uno del teléfono o quitarlo; el de Drive dice si ya está guardado y se
+// puede borrar). La acción principal, «Ver libro», abre la página del libro (con su «Ver PDF»)
 // color: el de la materia (la hoja se abre fuera de su página y no lo hereda)
-// materiaId: para apuntar el libro en los recientes al leerlo («Seguir leyendo» de Inicio)
+// materiaId: la materia desde la que se abre (la página del libro la usa para los recientes)
 export default function BookSheet({ b, caps, pdf, propio, color, materiaId, onClose }: {
   b: Libro; caps?: string[]; pdf: PdfFuente | null; propio: boolean; color: string; materiaId?: string; onClose: () => void;
 }) {
@@ -38,14 +39,8 @@ export default function BookSheet({ b, caps, pdf, propio, color, materiaId, onCl
 
   const vincular = async (f: File | undefined) => {
     if (!f) return;
-    if (f.type && f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) { setError('Elige un archivo PDF.'); return; }
     setBusy(true); setError('');
-    try {
-      await vincularPdf(b.id, f);
-      await portadaPdf(b.id, { libro: b.id });
-    } catch {
-      setError('No se pudo guardar el PDF (¿falta espacio?).');
-    } finally { setBusy(false); }
+    try { await vincularPdfLibro(b.id, f); } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
 
   // Quitar el PDF propio o la descarga de Drive (con confirmación); si falla, se avisa
@@ -55,7 +50,7 @@ export default function BookSheet({ b, caps, pdf, propio, color, materiaId, onCl
     try { await f(); } catch { setError('No se pudo borrar. Inténtalo de nuevo.'); } finally { setBusy(false); }
   };
 
-  const leer = () => { if (pdf) { onClose(); leerLibro(pdf, b, materiaId); } };
+  const verLibro = () => { onClose(); openLibro({ libroId: b.id, materiaId }); };
 
   return createPortal(
     <div className={`bk-sheet-wrap${shown ? ' in' : ''}`} style={{ '--c': color || undefined } as CSSProperties} onClick={close}>
@@ -71,9 +66,9 @@ export default function BookSheet({ b, caps, pdf, propio, color, materiaId, onCl
         </div>
         {caps && caps.length > 0 && <div className="mb-caps">{caps.map((c) => <i key={c}>{c}</i>)}</div>}
         <div className="bk-sheet-acts">
-          {pdf && <button type="button" className="ss-btn ss-primary" onClick={leer}>Leer</button>}
+          <button type="button" className="ss-btn ss-primary" onClick={verLibro}>Ver libro</button>
           {!propio && (
-            <button type="button" className={`ss-btn${pdf ? '' : ' ss-primary'}`} disabled={busy} onClick={() => input.current?.click()}>
+            <button type="button" className="ss-btn" disabled={busy} onClick={() => input.current?.click()}>
               {busy ? 'Guardando…' : pdf ? 'Usar mi PDF' : 'Vincular PDF'}
             </button>
           )}

@@ -1,0 +1,183 @@
+/* =====================================================================================
+   Noticias (muro de arXiv y divulgación: Quanta, Plus, Gaussianos). Dueño: agente diseno.
+   Se abre desde la pill .home-news de Inicio (inicio.css). Clases con el prefijo nt-.
+   El relleno de zona segura y de la barra inferior lo pone .content (base.css), como en las demás páginas.
+   Rendimiento en Android: el muro puede ser largo, así que las tarjetas NO desenfocan el fondo
+   (sin backdrop-filter), llevan una sombra ligera y content-visibility; las animaciones solo
+   mueven transform y opacity.
+   ===================================================================================== */
+
+.nt-page {
+  /* Acento de arXiv (su rojo, aclarado para leerse sobre negro): borde lateral e insignia de categoría */
+  --nt-arxiv: #f0776c;
+  display: flex; flex-direction: column;
+}
+
+/* ── Encabezado: título y «Actualizado hace…» a la izquierda, botón de actualizar a la derecha.
+   Funciona con el título y el subtítulo sueltos o dentro de un envoltorio; si lleva flecha atrás
+   (.icon-btn antes del título) se sale 10 px como .sub-header. ── */
+.nt-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: 4px; min-height: 40px; margin-bottom: 14px; }
+.nt-head > .icon-btn:first-child:not(.nt-actualizar) { margin-left: -10px; }
+.nt-head > div, .nt-head > hgroup { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nt-titulo { flex: 1; min-width: 0; font-size: var(--fs-title); font-weight: 700; line-height: 1.2; }
+.nt-head > div .nt-titulo, .nt-head > hgroup .nt-titulo { flex: none; }
+.nt-sub { order: 3; flex-basis: 100%; font-size: var(--fs-meta); color: var(--muted); font-variant-numeric: tabular-nums; }
+.nt-head > div .nt-sub, .nt-head > hgroup .nt-sub { flex-basis: auto; }
+.nt-actualizar { order: 2; margin: 0 -8px 0 auto; color: var(--muted); }
+.nt-actualizar svg { width: 20px; height: 20px; }
+/* Mientras carga, el ícono gira (añadir .cargando al botón) */
+.nt-actualizar.cargando svg { animation: nt-girar .9s linear infinite; }
+@keyframes nt-girar { to { transform: rotate(360deg); } }
+
+/* ── Control segmentado: Todo · arXiv · Divulgación · Guardados ── */
+.nt-seg {
+  display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill);
+  background: var(--glass); border: 1px solid var(--glass-border);
+}
+.nt-seg-btn {
+  flex: 1; min-width: 0; min-height: var(--ctl-h-sm); padding: 0 6px; border-radius: var(--radius-pill);
+  font-size: var(--fs-sm); font-weight: 700; color: rgba(255, 255, 255, .65); text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background .2s, color .2s, transform .15s;
+}
+.nt-seg-btn:active { transform: scale(.96); }
+.nt-seg-btn.on { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 360px) { .nt-seg-btn { font-size: 12px; padding: 0 3px; } }
+
+/* Filtro por materia (chips comunes .chip.sm): a sangre hasta el borde, como los carruseles */
+.chips.nt-materias { margin: 0 calc(-1 * var(--sp-page)); padding: 10px var(--sp-page) 2px; scrollbar-width: none; }
+
+/* ── Muro ── */
+.nt-muro { display: flex; flex-direction: column; gap: var(--gap-row); margin-top: 12px; }
+
+/* ── Tarjeta común (va sobre .glass) ── */
+.nt-card.glass {
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .35);
+}
+.nt-card {
+  position: relative; display: flex; flex-direction: column; gap: 8px;
+  padding: var(--sp-card); border-radius: var(--r-lg); overflow: hidden; text-align: left; color: inherit;
+  content-visibility: auto; contain-intrinsic-size: auto 260px;
+}
+.nt-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; font-size: var(--fs-meta); line-height: 1.3; }
+.nt-fuente { font-weight: 700; color: var(--accent); white-space: nowrap; }
+.nt-fecha { color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nt-meta > * + .nt-fecha::before { content: '·'; margin-right: 8px; color: var(--muted); }
+.nt-card-titulo { font-size: var(--fs-h3); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.nt-autores {
+  margin-top: -4px; font-size: var(--fs-meta); color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* Resumen: cuatro líneas como mucho; las fórmulas KaTeX en línea no deben ensanchar la tarjeta */
+.nt-resumen {
+  font-size: 14px; line-height: 1.5; color: rgba(255, 255, 255, .82); overflow-wrap: anywhere;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical;
+}
+.nt-resumen .katex { font-size: 1em; max-width: 100%; }
+.nt-resumen .katex-display { display: inline; margin: 0; }
+.nt-resumen .katex-display > .katex { display: inline; text-align: left; }
+
+/* Acciones: «Leer», «PDF»… y la estrella de guardar al final */
+.nt-acciones { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.nt-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: var(--ctl-h-sm); padding: 0 12px;
+  border-radius: var(--radius-pill); background: var(--glass); border: 1px solid var(--glass-border);
+  font-size: 12.5px; font-weight: 600; color: inherit; white-space: nowrap; transition: transform .15s var(--ease);
+}
+.nt-btn:active { transform: scale(.96); }
+.nt-btn svg { flex: none; width: 16px; height: 16px; }
+.nt-guardar {
+  margin-left: auto; width: 40px; height: 40px; margin-right: -8px; display: grid; place-items: center; flex: none;
+  color: var(--muted); transition: transform .15s var(--ease), color .15s;
+}
+.nt-guardar svg { width: 22px; height: 22px; }
+.nt-guardar:active { transform: scale(.88); }
+.nt-guardar.on { color: var(--accent); }
+.nt-guardar.on svg { fill: currentColor; }
+
+/* ── Divulgación: foto arriba a todo el ancho (16:9) y título más grande ── */
+.nt-card.divulgacion { padding-top: 0; }
+.nt-card.divulgacion .nt-img {
+  display: block; width: calc(100% + 2 * var(--sp-card)); max-width: none; aspect-ratio: 16 / 9;
+  margin: 0 calc(-1 * var(--sp-card)) 4px; object-fit: cover;
+  border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0;
+  background: linear-gradient(135deg, #1d2a24, #151c24 60%, #241f17);
+}
+.nt-img img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.nt-card.divulgacion .nt-card-titulo { font-size: var(--fs-sub); line-height: 1.25; }
+/* Sin foto (falló o no hay): la tarjeta recupera su relleno de arriba */
+.nt-card.divulgacion:not(:has(.nt-img)) { padding-top: var(--sp-card); }
+
+/* ── arXiv: sobria, sin foto, con un filo rojo a la izquierda y título con serifa, como un artículo ── */
+.nt-card.arxiv { padding-left: calc(var(--sp-card) + 2px); }
+.nt-card.arxiv::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--nt-arxiv); opacity: .85; pointer-events: none;
+}
+.nt-card.arxiv .nt-fuente { color: var(--nt-arxiv); }
+.nt-card.arxiv .nt-card-titulo { font-family: var(--font-serif, Georgia, serif); font-weight: 600; font-size: 17px; letter-spacing: -.005em; }
+.nt-card.arxiv .nt-resumen { color: rgba(255, 255, 255, .75); }
+/* Categoría arXiv (math.AG, math.NT…): insignia pequeña monoespaciada */
+.nt-cat {
+  display: inline-block; padding: 1px 7px; border-radius: var(--r-xs);
+  font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-xs); font-weight: 500; letter-spacing: 0;
+  color: var(--nt-arxiv, var(--muted)); background: color-mix(in srgb, var(--nt-arxiv, #fff) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nt-arxiv, #fff) 30%, transparent); white-space: nowrap;
+}
+
+/* ── Estados ── */
+.nt-estado {
+  display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 20px;
+  text-align: center; color: var(--muted); font-size: var(--fs-body); line-height: 1.45;
+}
+.nt-estado svg { width: 40px; height: 40px; opacity: .6; }
+.nt-estado b, .nt-estado strong { color: var(--text); font-size: var(--fs-lg); }
+.nt-reintentar {
+  min-height: var(--ctl-h); padding: 0 20px; border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700;
+  transition: transform .15s var(--ease);
+}
+.nt-reintentar:active { transform: scale(.96); }
+
+/* Aviso pequeño cuando una de las fuentes no respondió (el resto del muro sí se muestra) */
+.nt-aviso {
+  display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 8px 12px; border-radius: var(--r-md);
+  font-size: var(--fs-meta); line-height: 1.35; color: var(--examen);
+  background: color-mix(in srgb, var(--examen) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--examen) 25%, transparent);
+}
+.nt-aviso svg { flex: none; width: 16px; height: 16px; }
+
+/* Tarjeta esqueleto: foto, dos renglones de título y tres de resumen dibujados con degradados; el
+   brillo es una franja que se desplaza con transform (no se anima background-position). Si la
+   página pone hijos dentro, se pintan como barras grises. */
+.nt-skel {
+  position: relative; overflow: hidden; min-height: 300px; border-radius: var(--r-lg);
+  background: var(--glass); border: 1px solid var(--glass-border);
+}
+.nt-skel:empty::before {
+  content: ''; position: absolute; inset: 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, .07), rgba(255, 255, 255, .07)) 0 0 / 100% 56% no-repeat,
+    linear-gradient(rgba(255, 255, 255, .09), rgba(255, 255, 255, .09)) 16px calc(56% + 18px) / 30% 10px no-repeat,
+    linear-gradient(rgba(255, 255, 255, .11), rgba(255, 255, 255, .11)) 16px calc(56% + 42px) / 85% 14px no-repeat,
+    linear-gradient(rgba(255, 255, 255, .11), rgba(255, 255, 255, .11)) 16px calc(56% + 64px) / 60% 14px no-repeat,
+    linear-gradient(rgba(255, 255, 255, .07), rgba(255, 255, 255, .07)) 16px calc(56% + 92px) / 90% 10px no-repeat;
+}
+.nt-skel > * { display: block; height: 12px; margin: 12px 16px; border-radius: var(--r-xs); background: rgba(255, 255, 255, .09); }
+.nt-skel::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .07) 50%, transparent 70%);
+  transform: translateX(-100%); animation: nt-brillo 1.4s ease-in-out infinite;
+}
+@keyframes nt-brillo { to { transform: translateX(100%); } }
+
+/* Entrada suave de las tarjetas al llegar los datos (solo opacity y transform) */
+.nt-muro > .nt-card { animation: nt-entra .35s var(--ease) both; }
+@keyframes nt-entra { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nt-skel::after, .nt-actualizar.cargando svg, .nt-muro > .nt-card { animation: none; }
+  .nt-skel::after { display: none; }
+}

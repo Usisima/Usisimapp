@@ -1,11 +1,13 @@
 import { useState, type CSSProperties } from 'react';
-import { CalendarIcon, ChevronIcon, PlusIcon } from '../../components/Icons';
+import { CalendarIcon, ChevronIcon, NewsIcon, PlusIcon } from '../../components/Icons';
 import { avanceSemestre, fechaLarga, hoyIso, ordenarPendientes, useCalendario, type TipoPendiente } from '../../data/calendario';
+import { useTitularReciente } from '../../data/noticias';
 import { PendienteSheet } from '../calendario/Hojas';
 import { cuando } from '../calendario/piezas';
 
 // Pills de Inicio que llevan a otras páginas: el calendario (avance del semestre, hoy y lo próximo
-// que vence) y el campus (foto de portada a lo ancho).
+// que vence), el campus (foto de portada a lo ancho) y las noticias de matemáticas (arXiv y
+// divulgación, con el titular más reciente de la caché; es la única entrada a Noticias).
 
 export function CalendarioPill({ onOpen }: { onOpen: () => void }) {
   const { semestre, pendientes } = useCalendario();
@@ -60,6 +62,21 @@ export function CampusPill({ onOpen }: { onOpen: () => void }) {
     <button type="button" className={sinFoto ? 'home-campus sin-foto' : 'home-campus'} onClick={onOpen} aria-label="Campus">
       {!sinFoto && <img src={PORTADA} alt="" loading="lazy" decoding="async" onError={() => setSinFoto(true)} />}
       <span className="home-campus-label">Campus <span aria-hidden>→</span></span>
+    </button>
+  );
+}
+
+/** Pill de Noticias: lleva a la página de noticias y muestra el titular más reciente si ya hay caché. */
+export function NoticiasPill({ onOpen }: { onOpen: () => void }) {
+  const t = useTitularReciente();
+  return (
+    <button type="button" className="home-news glass" onClick={onOpen} aria-label="Noticias de matemáticas">
+      <span className="home-news-ico"><NewsIcon /></span>
+      <span className="home-news-text">
+        <b>Noticias</b>
+        <small className="home-news-sub">{t ? `${t.fuente} · ${t.titulo}` : 'Lo nuevo en arXiv y divulgación'}</small>
+      </span>
+      <ChevronIcon />
     </button>
   );
 }

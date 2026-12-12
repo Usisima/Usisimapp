@@ -9,7 +9,7 @@ import { goBack } from '../lib/back';
 import { stopScroll, tapProps } from '../lib/tap';
 import { materiaBlur, materiaColor, materiaImg, ubicacion, useMaterias, type Materia } from '../data/materias';
 import { isFavMateria, toggleFavMateria, useFavoritos } from '../data/favoritos';
-import { useTemario } from '../data/temarioCarga';
+import { bibliografia, useTemario } from '../data/temarioCarga';
 import { avanceDe, useAvance } from '../data/avance';
 import { tieneContenido } from '../data/contenido';
 import { settingsStore } from '../data/profile';
@@ -114,11 +114,12 @@ export default function MateriaPage({ materia: m, temaId, desdePdf }: { materia:
     if (r.d < 0) r.box.scrollTop += r.d;
   };
 
+  const nLibros = (b: ReturnType<typeof bibliografia>) => b.basica.length + b.complementaria.length;
   const pendientes = a.tareas.filter((x) => !x.hecha).length;
   const tabs: [Tab, string, number | null][] = [
     ['temario', 'Temario', t ? t.u.length : null],
     ['clase', 'Clase', null],
-    ['biblio', 'Bibliografía', t ? (t.b?.length ?? 0) + (t.c?.length ?? 0) || null : null],
+    ['biblio', 'Bibliografía', t !== undefined ? nLibros(bibliografia(t, m.id)) || null : null],
     ['avance', 'Avance', pendientes || null],
     ['resultados', 'Resultados', a.resultados.length || null],
   ];

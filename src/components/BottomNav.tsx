@@ -3,7 +3,7 @@ import { tapProps } from '../lib/tap';
 
 // Solo home, search y library tienen botón en la barra; las demás (lyrics, profile, settings,
 // calendario, campus…) se abren desde Inicio o el menú lateral
-export type Tab = 'home' | 'search' | 'library' | 'lyrics' | 'peliculas' | 'profile' | 'settings' | 'mate' | 'materia' | 'pdf' | 'social' | 'legal' | 'calendario' | 'campus';
+export type Tab = 'home' | 'search' | 'library' | 'lyrics' | 'peliculas' | 'profile' | 'settings' | 'mate' | 'materia' | 'pdf' | 'social' | 'legal' | 'calendario' | 'campus' | 'noticias';
 
 const tabs: { id: Tab; label: string }[] = [
   { id: 'home', label: 'Inicio' },

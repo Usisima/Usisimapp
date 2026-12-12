@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import FavStar from './MateriaFavStar';
 import { tapProps } from '../lib/tap';
 import { isFavTema, toggleFavTema, useFavoritos } from '../data/favoritos';
+import { pushTemaReciente } from '../data/temasRecientes';
 import type { Temario } from '../data/temarioCarga';
 import type { Materia } from '../data/plan';
 
@@ -51,7 +52,13 @@ export default function MateriaTemario({ m, t, temaId }: { m: Materia; t: Temari
   if (!t) return <p className="empty mp-none">Aún no tenemos el temario oficial de esta materia.</p>;
 
   const total = t.u.reduce((s, u) => s + u.s.length, 0);
-  const toggleUnidad = (n: string) => setOpen((s) => { const x = new Set(s); if (x.has(n)) x.delete(n); else x.add(n); return x; });
+  // Un tema cuenta como leído (para «Seguir leyendo» de Inicio) al desplegar su unidad o al tocar un
+  // subtema; desplazarse por la lista no registra nada
+  const leido = (temaId: string, titulo: string) => pushTemaReciente({ materiaId: m.id, temaId, titulo, tipo: 'Tema' });
+  const toggleUnidad = (n: string, titulo: string) => {
+    if (!open.has(n)) leido(n, titulo);
+    setOpen((s) => { const x = new Set(s); if (x.has(n)) x.delete(n); else x.add(n); return x; });
+  };
 
   return (
     <div className="tm-temario" ref={ref}>
@@ -66,7 +73,7 @@ export default function MateriaTemario({ m, t, temaId }: { m: Materia; t: Temari
         return (
           <section key={u.n} className={`tm-unit${on ? ' open' : ''}${flash === u.n ? ' flash' : ''}`}
             data-tema={u.n} style={{ '--i': ui } as CSSProperties}>
-            <div className="tm-unit-head" role="button" aria-expanded={on} {...tapProps(() => toggleUnidad(u.n))}>
+            <div className="tm-unit-head" role="button" aria-expanded={on} {...tapProps(() => toggleUnidad(u.n, u.t))}>
               <span className="tm-num">{u.n}</span>
               <span className="tm-unit-title">
                 <b>{u.t}</b>
@@ -81,7 +88,7 @@ export default function MateriaTemario({ m, t, temaId }: { m: Materia; t: Temari
                   {u.s.map((s, i) => {
                     const id = `${u.n}.${i + 1}`;
                     return (
-                      <li key={id} data-tema={id} className={flash === id ? 'flash' : undefined}>
+                      <li key={id} data-tema={id} className={flash === id ? 'flash' : undefined} {...tapProps(() => leido(id, s))}>
                         <span className="tm-sub">
                           <span className="tm-sub-text"><small>{id}</small>{s}</span>
                         </span>
